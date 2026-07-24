@@ -16,3 +16,7 @@ Pipeline:
 10. Leave live deployment and final publication behind a separate approval gate.
 
 The AI sends data, not command lines. Forge owns executable selection and argument construction.
+
+## Verified tool selection
+
+Before an adapter starts, Forge resolves an exact catalog capability to a configured executable, verifies its file name and SHA-256 pin, and refuses GUI/CLI substitution. Tool discovery recursively examines executables in directories and ZIP trees without launching them. Importable runtimes are copied transactionally into the private Tool Vault with sidecars and a provenance receipt. Configure-only proprietary tools stay in their legal installation. The Tool Vault is outside the repository and workspace and is excluded from every public package.
