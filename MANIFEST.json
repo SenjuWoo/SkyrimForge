@@ -39,8 +39,8 @@
     {
       "executable": false,
       "path": ".github/workflows/ci.yml",
-      "sha256": "9c22c4483c3c7a878aebb18b208daacc3c602ac2e1c88464ac17f45c4ebe6f8b",
-      "size": 7427
+      "sha256": "fa63ba11d3b1f44f46b9851f5268c8835397f4fee4f923592892da479c00c62b",
+      "size": 8064
     },
     {
       "executable": false,
@@ -57,14 +57,20 @@
     {
       "executable": false,
       "path": ".gitignore",
-      "sha256": "4644bf97fee8a51e8c3a0e096758e111188dffc20fb24e0c0076a8282a7bc6dd",
-      "size": 130
+      "sha256": "8d1fbc52fb1ea66c69cbbd7ae68e28f256bad4d2b3529b1a58065692ba9b2a09",
+      "size": 168
     },
     {
       "executable": false,
       "path": "CHANGELOG.md",
-      "sha256": "3d71108990e8f270e7bf82a82d9b2d316675e40cd0b1543a362f0531e61ca694",
-      "size": 7993
+      "sha256": "9ec226e63981404039e0fd99fbed755af425329e8d6793680a9e9493407c5d0b",
+      "size": 9766
+    },
+    {
+      "executable": false,
+      "path": "CHANGELOG.txt",
+      "sha256": "b870e9b871d495f0d0f1ff8dfd6627e0c8e7be0894219d7bae905c4170a78cd7",
+      "size": 748
     },
     {
       "executable": false,
@@ -104,6 +110,24 @@
     },
     {
       "executable": false,
+      "path": "CURRENT.txt",
+      "sha256": "af05c85adb0e255ae14fe4f678439f112437b0b618ce6fd619c8dba788377511",
+      "size": 6
+    },
+    {
+      "executable": false,
+      "path": "DECISIONS.md",
+      "sha256": "07b85d63473ad3b32ffff2e78be21b1891e870322438af135d9a7902f8128d36",
+      "size": 949
+    },
+    {
+      "executable": false,
+      "path": "docs/AI-INTEGRATION.md",
+      "sha256": "a9dbdb0a3e5aed866d1d7793e692a53774c3f9ec12717b52fbefdcd23047708c",
+      "size": 1406
+    },
+    {
+      "executable": false,
       "path": "docs/AUTOMATION-FABRIC.md",
       "sha256": "2a6d2268387780d299020da4199057378626515d62b24c70d4806aeecbf76322",
       "size": 1519
@@ -123,8 +147,8 @@
     {
       "executable": false,
       "path": "docs/CONFIGURATION.md",
-      "sha256": "fcd994fbf86d78da9d360953d06c38424b08a2b28233a3645d0d09c89dcd6ccc",
-      "size": 638
+      "sha256": "6d2bf21d9265a0b428a7ec63845da571f8d434f349de624a6a1e74268daaf198",
+      "size": 956
     },
     {
       "executable": false,
@@ -141,7 +165,7 @@
     {
       "executable": false,
       "path": "docs/FOMOD-ENGINEERING.md",
-      "sha256": "8a4c7395755ab18b998d742ab43ff2f9ad80d5b04e0aab4797c0baca002414f4",
+      "sha256": "6b01f3c414bd34225adb9c399a80bdf2e42b04e9c8a298b4f7e85231d27ecf16",
       "size": 5303
     },
     {
@@ -153,7 +177,7 @@
     {
       "executable": false,
       "path": "docs/GITHUB-RELEASE.md",
-      "sha256": "a315649717e9f5312a285757131fbccdafde10bb862fc2e80fcb5525a125647b",
+      "sha256": "99fe906ba13febab75a4dd18f29fea7a0e8ec98373ab0019b6bd5c8a10c2a457",
       "size": 327
     },
     {
@@ -367,7 +391,7 @@
       "size": 329
     },
     {
-      "executable": false,
+      "executable": true,
       "path": "Forge Doctor.bat",
       "sha256": "98414bf0e1aba55d59fce603ffa7f5bdbdf2d832dc2e484d1fbaf4e699e321e8",
       "size": 55
@@ -375,32 +399,38 @@
     {
       "executable": false,
       "path": "forge_build_backend.py",
-      "sha256": "d03490890ec0b0b62ecec25b691ae1b60ad1b56e6604799c6d4c01e94f65c8ae",
-      "size": 5108
+      "sha256": "00f111414720ab7c2544c093f14cfd528b0bb60f692cf32a2461ebd244808cc4",
+      "size": 5153
+    },
+    {
+      "executable": false,
+      "path": "Install-AI-Bridge.ps1",
+      "sha256": "13c90095e52d2ff1608eaff97bb6ce12056eeafe515877f48dff006dfdc51367",
+      "size": 1233
     },
     {
       "executable": false,
       "path": "Install-Forge-Skill.ps1",
-      "sha256": "116a72d30dc63d81aa7b62f55a9e319093353742f1efafe63da19baf1975c954",
-      "size": 4057
+      "sha256": "3b801a3bac84ea4247ad9c63422828524b1d5111e208e70382925c7ce444107e",
+      "size": 4742
     },
     {
       "executable": false,
       "path": "Install-or-Update.ps1",
-      "sha256": "08660a155eaa4363793c497c5b73e0f417602dc12d83521f76720622edb4f747",
-      "size": 3854
+      "sha256": "a7e9b8f15f951b54a608f364136d5fbdfead32a2f97fd3665111875f0f86e741",
+      "size": 11046
     },
     {
       "executable": false,
       "path": "integrations/skyrim-forge/AGENTS-SNIPPET.md",
-      "sha256": "fbcd25e96577f6c044db9ec68c51fd27eb58b310ab5e0b07d4781ac5d4fae36c",
-      "size": 2071
+      "sha256": "a972ad06e237bca778293a810719875c74922d657b7b59638fc9b8b544cbbe74",
+      "size": 2255
     },
     {
       "executable": false,
       "path": "integrations/skyrim-forge/SKILL.md",
-      "sha256": "622e32e1236945eb8de24674190afd8dc09a2b0be8b9b236c57a0fc711b4297a",
-      "size": 5935
+      "sha256": "083af87c94121c6ca5945e971454c39e5b02d12683a2a20ca7bea15c6181e5b9",
+      "size": 6473
     },
     {
       "executable": false,
@@ -416,6 +446,12 @@
     },
     {
       "executable": false,
+      "path": "PLAN.md",
+      "sha256": "09af312671596289cb3c7099cabb7f3a92f38504f017f09457cfd94854a28d31",
+      "size": 465
+    },
+    {
+      "executable": false,
       "path": "PowerShell-Parse-Gate.ps1",
       "sha256": "bed144eccb0c0c89e12e1591fbed63c5dce4b5ba1cd31b98d938e62583186a52",
       "size": 1538
@@ -423,20 +459,20 @@
     {
       "executable": false,
       "path": "PUBLISH-TO-GITHUB.md",
-      "sha256": "38b512304224db1e57e57dc6419d16ec6502c9d3a5955728a69f414ed1597eb8",
+      "sha256": "395c86234a309f28ed66f6e6613cb0942c8c4279229110381cd68339a1570fd9",
       "size": 794
     },
     {
       "executable": false,
       "path": "pyproject.toml",
-      "sha256": "d9208593e7116b77bff5043d280ae960cbcd26760438de288d6b2b0b25288e0f",
+      "sha256": "09a56680b218ec9d7381e17fa4614ca19ba31ddb94988ac61a29366823d852ce",
       "size": 856
     },
     {
       "executable": false,
       "path": "README.md",
-      "sha256": "7fbcab5b19c210a1374b260be67b4847ad066d752a56c684844e104ca3c51779",
-      "size": 11071
+      "sha256": "43702b099a59055aa67ec025281a8847682aeff27a6e80bb9d9f85cb85373b41",
+      "size": 11914
     },
     {
       "executable": false,
@@ -495,8 +531,8 @@
     {
       "executable": false,
       "path": "Register-MCP.ps1",
-      "sha256": "b5e633bd1203f09979417261353d5fef50b9d9f894df83906480b54066ee7942",
-      "size": 1002
+      "sha256": "50674a3eafd4a7cf05f7512f8e63720e94524e61deedb8de07a5db9907283c15",
+      "size": 6611
     },
     {
       "executable": false,
@@ -517,7 +553,7 @@
       "size": 498
     },
     {
-      "executable": false,
+      "executable": true,
       "path": "Run Tests.bat",
       "sha256": "df8ffd988e5b7f4f128a10d4b4240a062693ff80c21b67292dbd78e10a4760a5",
       "size": 629
@@ -573,20 +609,20 @@
     {
       "executable": false,
       "path": "scripts/build_release_archive.py",
-      "sha256": "f358b9df1004a408b7fdd879f83e7c1590a523ea2333eac9cf81c63741b57065",
-      "size": 1640
+      "sha256": "babcdae0d4f401aec05ec1fc6adc4e430f209576b56401ea12de60e8de0f0293",
+      "size": 1682
     },
     {
       "executable": false,
       "path": "scripts/rebuild_native_helpers.py",
-      "sha256": "c529133505a188261a7ad8799a67232afd98d0db0e9d73b1d0a7f102b06491b7",
-      "size": 1584
+      "sha256": "8e7c2a93a00310a0eb267e8895b99f4a018fa7e9e2e762652fc6a62b4465afb3",
+      "size": 1651
     },
     {
       "executable": false,
       "path": "scripts/validate_repository.py",
-      "sha256": "62ea3f817c2360c2f1fa725fcbef4d134cae5815918b18e973e8ca07273d5beb",
-      "size": 26641
+      "sha256": "73b141ffcdee6868c5b09167806ae67cc13f267da07cb617bd77c101b2015aaa",
+      "size": 26828
     },
     {
       "executable": false,
@@ -595,19 +631,19 @@
       "size": 417
     },
     {
-      "executable": false,
+      "executable": true,
       "path": "Skyrim Forge GUI.bat",
       "sha256": "23c896d85819bcb26176d9d65df9ccd3cdada73986a840fbd1a4af1013abaf43",
       "size": 45
     },
     {
-      "executable": false,
+      "executable": true,
       "path": "Skyrim Forge MCP.bat",
       "sha256": "dfad2b04ae42f55649181600f0df0e0433f9d3fd34d7f057f96fa4ad1e26ed60",
       "size": 45
     },
     {
-      "executable": false,
+      "executable": true,
       "path": "Skyrim Forge.bat",
       "sha256": "283e54dbc7d81697459112b25706aa8b43d11ee8121449211842f2b90c606bcb",
       "size": 171
@@ -649,15 +685,15 @@
       "size": 12114
     },
     {
-      "executable": true,
+      "executable": false,
       "path": "skyrim_forge/bin/linux-x64/SkyrimForge.Native",
-      "sha256": "dd267404642a55af825096b3f1dfe58e8083c955ff95091398bfa381c3ede688",
+      "sha256": "2cafd9feecabd16c07589ebbf75b23dd1ed1244ff4f40224e4d17f6084e5fb62",
       "size": 1839239
     },
     {
       "executable": true,
       "path": "skyrim_forge/bin/win-x64/SkyrimForge.Native.exe",
-      "sha256": "bc9502f70cf160e9860b117dbae674ff2d69fb80e92cf1cee60037e348255bef",
+      "sha256": "19c1d560f3e4a7b3504bcd666d300a46d275aa90e3d88866caf9165e6778d90d",
       "size": 1955328
     },
     {
@@ -675,8 +711,8 @@
     {
       "executable": false,
       "path": "skyrim_forge/config.py",
-      "sha256": "c6a7f1785ed89c4377139960b8570f312f73424c93d555c68b421ca1a8b3932a",
-      "size": 13711
+      "sha256": "4840c0a25aad110b3574642e2bd91816589f4ec14f1854bf2bfd7284ff2545be",
+      "size": 14090
     },
     {
       "executable": false,
@@ -699,7 +735,7 @@
     {
       "executable": false,
       "path": "skyrim_forge/docs/FOMOD-ENGINEERING.md",
-      "sha256": "8a4c7395755ab18b998d742ab43ff2f9ad80d5b04e0aab4797c0baca002414f4",
+      "sha256": "6b01f3c414bd34225adb9c399a80bdf2e42b04e9c8a298b4f7e85231d27ecf16",
       "size": 5303
     },
     {
@@ -1065,7 +1101,7 @@
     {
       "executable": false,
       "path": "skyrim_forge/version.py",
-      "sha256": "849711e5aff69a19a306a72966654c80b90bf44a3291d35dc9496a35beacd7f8",
+      "sha256": "2ec3673f66626ff46e0d9a1623c25e706c44074e3f8ec149aafa9739edd1098b",
       "size": 18
     },
     {
@@ -1087,10 +1123,16 @@
       "size": 7569
     },
     {
-      "executable": false,
+      "executable": true,
       "path": "START-HERE.bat",
-      "sha256": "c543675e9189fb035ba686a8e6a5315a476b1db6864f62000b69a82e12f32c21",
-      "size": 2236
+      "sha256": "359bf7667ea3d27ecf24e0ed23c7e1779f63169ba1f239ec2543fb9b7169bea7",
+      "size": 2283
+    },
+    {
+      "executable": false,
+      "path": "STATE.md",
+      "sha256": "23f89d684748e739038ea16e2a67851439d528f48850b26678929bb5a277a9f7",
+      "size": 1102
     },
     {
       "executable": false,
@@ -1107,8 +1149,8 @@
     {
       "executable": false,
       "path": "tests/test_core.py",
-      "sha256": "396cc232739ac24f12d3ff926941361db05b8c0479d170d87c246428f1536099",
-      "size": 9146
+      "sha256": "daefac9ab586c72021421c44ca32a6265740789f3dd661fa2a47421da45ed8f0",
+      "size": 9960
     },
     {
       "executable": false,
@@ -1137,8 +1179,8 @@
     {
       "executable": false,
       "path": "tests/test_native_vcs_reproducibility.py",
-      "sha256": "3ce1711b21bfbc170c3507584d2fda1408297eb8e7a41cab0af932cd0db06ffc",
-      "size": 2267
+      "sha256": "39cd2698264b5223ee5b8c534f136f6ff8a294b3ce9149f0231ab182ee3ee793",
+      "size": 2408
     },
     {
       "executable": false,
@@ -1149,14 +1191,14 @@
     {
       "executable": false,
       "path": "tests/test_packaging.py",
-      "sha256": "00ad2212f52215e19ebb1beaed059c8dde52696246e9e41761a4b26375ae151c",
-      "size": 937
+      "sha256": "1b9f1adb35252afe70885afb53d82566ee89311bf8cdf95bd983c31cb3f5ed54",
+      "size": 1238
     },
     {
       "executable": false,
       "path": "tests/test_powershell_release.py",
-      "sha256": "629e78fbfcf2d62d08ffa4ee89c9ea2ad3e1d4f1e71089dfc27743f775522a1b",
-      "size": 4061
+      "sha256": "a6baf3235bd9cb558e79770095eeedfb75bdd303acc36511276b00c5ae4147ec",
+      "size": 6263
     },
     {
       "executable": false,
@@ -1184,6 +1226,18 @@
     },
     {
       "executable": false,
+      "path": "VALIDATION.md",
+      "sha256": "6f283d156b4e36764e1213e107ff2a5ac25a6d780b93da92f57fed17fa1c8cb1",
+      "size": 1997
+    },
+    {
+      "executable": false,
+      "path": "VERSION.txt",
+      "sha256": "c999bf4494c5e35c9075cfe91d04c22ab38dfbf0a1d52a3e367698626c977c62",
+      "size": 95
+    },
+    {
+      "executable": false,
       "path": "workers/README.md",
       "sha256": "459280a83715be80692c0c0354d0cf29a5bd0cdbd24a63f4b66c90477e3a44da",
       "size": 881
@@ -1196,6 +1250,12 @@
     },
     {
       "executable": false,
+      "path": "WORKSPACE_OWNERSHIP.md",
+      "sha256": "f6893fa88dd9dcaf26150745442d258aa67332ca1449c11558a8acdab0b567e4",
+      "size": 576
+    },
+    {
+      "executable": false,
       "path": "writer/native-go/go.mod",
       "sha256": "3734d1f8ed952e9458c3fd6e01c7fba9bf54b80199f98951f0f4a872cb952fb4",
       "size": 37
@@ -1203,7 +1263,7 @@
     {
       "executable": false,
       "path": "writer/native-go/main.go",
-      "sha256": "086bc9f38d6cb48f9b988190191c76e1ea9166d7d6a669c29d5b679381ce8dbf",
+      "sha256": "740f9137a7cb34b576a74c84744b6c36af01c97efad8347eb62a55e9fc186b4b",
       "size": 3633
     },
     {
@@ -1213,18 +1273,18 @@
       "size": 571
     },
     {
-      "executable": true,
+      "executable": false,
       "path": "writer/published/linux-x64/SkyrimForge.Native",
-      "sha256": "dd267404642a55af825096b3f1dfe58e8083c955ff95091398bfa381c3ede688",
+      "sha256": "2cafd9feecabd16c07589ebbf75b23dd1ed1244ff4f40224e4d17f6084e5fb62",
       "size": 1839239
     },
     {
       "executable": true,
       "path": "writer/published/win-x64/SkyrimForge.Native.exe",
-      "sha256": "bc9502f70cf160e9860b117dbae674ff2d69fb80e92cf1cee60037e348255bef",
+      "sha256": "19c1d560f3e4a7b3504bcd666d300a46d275aa90e3d88866caf9165e6778d90d",
       "size": 1955328
     }
   ],
   "product": "Skyrim Forge",
-  "version": "4.2.4"
+  "version": "4.2.5"
 }
