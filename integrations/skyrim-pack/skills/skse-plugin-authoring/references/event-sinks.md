@@ -105,7 +105,7 @@ Destroy a still-registered sink and the next `SendEvent` virtual-calls into free
 legal patterns, and only two:
 
 1. **Static-lifetime singleton sink (the default).** Never destroyed during gameplay, so it never needs
-   removal. This is why every global sink in the corpus derives from `REX::Singleton<T>` (a function-local
+   removal. This is why every global sink in the corpus derives from `REX::TSingleton<T>` (`REX::Singleton<T>` before CommonLibSSE-NG v17, deprecated since; a function-local
    static with a protected constructor and deleted copy/move — the ready-made base) or clib_util's
    equivalent. You register it once and forget it; there is no teardown path to get wrong.
 2. **Dynamic sink** (tied to some object that comes and goes). Must call `RemoveEventSink(this)` before it
@@ -359,7 +359,7 @@ namespace MyPlugin
     using EventResult = RE::BSEventNotifyControl;
 
     class MyEventSink final :
-        public REX::Singleton<MyEventSink>,                  // static lifetime: never removed
+        public REX::TSingleton<MyEventSink>,                 // static lifetime: never removed (REX::Singleton before NG v17)
         public RE::BSTEventSink<RE::TESQuestStartStopEvent>,
         public RE::BSTEventSink<RE::TESObjectLoadedEvent>
     {
@@ -380,7 +380,7 @@ namespace MyPlugin
 }
 ```
 
-*The singleton multi-event sink: `REX::Singleton<Self>` for lifetime, one `BSTEventSink<T>` base per
+*The singleton multi-event sink: `REX::TSingleton<Self>` for lifetime, one `BSTEventSink<T>` base per
 event, and one templated `AddEventSink<T>` per base.*
 
 ```cpp

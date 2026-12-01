@@ -190,6 +190,8 @@ if(NOT EXISTS "${{COMMONLIBSSE_NG_ROOT}}/CMakeLists.txt")
     message(FATAL_ERROR "Set COMMONLIBSSE_NG_ROOT to a CommonLibSSE-NG checkout (Forge: <sdk-vault>/commonlibsse_ng)")
 endif()
 set(BUILD_TESTS OFF CACHE BOOL "Do not build CommonLibSSE-NG's own tests" FORCE)
+# v17 links a downloaded prebuilt library on a clean tag in CI; build it here with the pinned toolchain instead.
+set(COMMONLIB_PREBUILT OFF CACHE BOOL "Always compile CommonLibSSE-NG from the pinned source" FORCE)
 add_subdirectory("${{COMMONLIBSSE_NG_ROOT}}" CommonLibSSE EXCLUDE_FROM_ALL)
 # A source build does not define the helper; including it again after a prebuilt build is harmless.
 if(NOT COMMAND add_commonlibsse_plugin)

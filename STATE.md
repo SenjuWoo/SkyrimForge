@@ -2,15 +2,15 @@
 
 ## Current state
 
-- Version: 6.13.1. The release page holds the published commit, assets and checksums.
+- Version: 6.14.0 (in release). Last good release: 6.13.1. The release page holds the published commit, assets and checksums.
 - Interface: one CLI (`forge`, 115 commands, JSON output, exit 0 ok / 1 findings / 2 named failure / 3 bug) and an opt-in MCP server (75 tools; the 6.13 commands are CLI-only so far). `doctor`, `capabilities`, `plan`, `facts`, `architect-recommend` and `quality-plan` are the cold-start commands; see `AGENTS.md`.
 - Health on the maintainer machine: `forge doctor` PASS from both the source checkout and the installed copy; 18 self-tests PASS.
-- This release: two field-report fixes (Champollion 1.0.1 decompile, HEDR 1.70 plugins on the AE Skyrim.esm in the pack's header audit) and a README rebuilt around real terminal output. 6.13.0 brought parity with Fallout 4 Forge 0.1.1 - Mutagen records worker, Spriggit YAML, native BSA, PEX + shared Papyrus diagnostics, NIF + PyNifly, one-command voice, deploy/undeploy, Creation Kit jobs, evidence tiers, tiered facts and routes, Nexus lookups, tool lock, BodySlide/INI validators, CLI exit-code contract.
+- This release (6.14.0): CommonLibSSE-NG v14.1.0 -> v17.0.0 with a real `native-build` of a scaffolded plugin, Go 1.27.3 -> 1.27.4 with rebuilt helpers, houseCARL 2.1.2 -> 2.2.0 installed and checked; `sdk-install` retains an older-pin checkout; `Install-HouseCarl.ps1` installs the plugin files beside `server\`. 6.13.1 brought two field-report fixes and a README built on real output.
 
 ## Verified by execution
 
 - Unit suite, repository validator (`--scope full`) and exact-commit CI for every release listed below.
-- Native path: a scaffolded SKSE plugin built with MSVC, CMake, Ninja and vcpkg against the pinned CommonLibSSE-NG, and inspected with `skse-inspect-pe` (6.11.7).
+- Native path: a scaffolded SKSE plugin built by `forge native-build` (MSVC 19.52, CMake, Ninja, vcpkg) against CommonLibSSE-NG v17.0.0, PE audit PASS and `skse-inspect-pe` exports (6.14.0; v14.1.0 by hand in 6.11.7).
 - Launchers: run from a folder named with `!`, a space, parentheses and a non-ASCII letter, delayed expansion off and on (6.12.4).
 
 ## Not verified
@@ -21,6 +21,11 @@
 - The scheduled maintenance task and the Visual C++ environment import rely on the system default for delayed expansion; only the launchers and the two direct `cmd.exe` calls are pinned.
 
 ## Next
+
+NEXT ACTION: finish 6.14.0 per `PLAN.md` (R2 full gate -> R3 push/CI/release -> R4 live update + doctor -> C5 live SDK vault migration).
+
+Build/run: `forge.cmd self-test`; gate `python scripts/validate_repository.py --scope full --write-reports`; logs `~/.skyrim-forge/logs/` (invocations.jsonl) and `%LOCALAPPDATA%\Skyrim-Forge\logs\housecarl-install.log`.
+
 
 1. Runtime proof for the commands that only have static evidence (see `PLAN.md`).
 2. After each bundle update, run the ecosystem check and `forge doctor` against the installed copy.

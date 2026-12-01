@@ -465,14 +465,14 @@ reach the helpers through whichever namespace you're already inside.
 |---|---|
 | `report_and_fail` | `[[noreturn]]` fail-loud (see above) |
 | `utf8_to_utf16` / `utf16_to_utf8` | `optional<wstring>` / `optional<string>`; `nullopt` on failure |
-| `enumeration<E,U>` | type-safe flag-enum wrapper over `REX::EnumSet` (the type behind record/form flag fields) |
+| `enumeration<E,U>` | type-safe flag-enum wrapper over `REX::TEnumSet` (`REX::EnumSet` before NG v17; the type behind record/form flag fields) |
 | `unrestricted_cast<To>(From)` | compile-time-dispatched "reinterpret anything" escape hatch |
 | `adjust_pointer<T>(U*, ptrdiff_t)` | cv-correct byte-offset pointer adjust (multiply-inheriting RE types) |
 | `emplace_vtable<T>(T*)` | write `T`'s real game vtable ptr into slot 0 |
 | `atomic_ref<T>` / `scope_exit` | `std::atomic_ref` over `volatile T&` / RAII cleanup-on-scope-exit |
 
 Note: **`to_underlying` is `std::to_underlying`** (C++23), **not** a CommonLib helper. Both live lineages
-carry `REX::EnumSet` and the `enumeration` shim identically, so verify the namespace against **code**, not
+carry the REX flag-enum set (`REX::TEnumSet` in NG v17+, `REX::EnumSet` earlier and in other lineages) and the `enumeration` shim, so verify the namespace against **code**, not
 the wiki.
 
 ### Config-file parsing — SimpleIni, pick one route

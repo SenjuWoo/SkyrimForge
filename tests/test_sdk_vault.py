@@ -85,6 +85,40 @@ class InstallTests(unittest.TestCase):
         self.assertEqual((again["result"], again["results"][0]["action"]), ("INCOMPLETE", "refused"))
         self.assertEqual((self.dest / "probe.txt").read_text(encoding="utf-8"), "edited")
 
+    def _advance_pin(self):
+        old = self.commit
+        (self.upstream / "probe.txt").write_text("sdk v2", encoding="utf-8")
+        _git(self.upstream, "commit", "--quiet", "-am", "next pin")
+        self.lock["sdks"][0]["commit"] = _git(self.upstream, "rev-parse", "HEAD")
+        return old
+
+    def test_clean_checkout_of_an_older_pin_is_retained_and_the_new_pin_fetched(self):
+        # 6.13.1 refused this, so every vault was stuck after a lock bump (CommonLibSSE-NG v14.1.0 -> v17.0.0).
+        self.install()
+        (self.dest / "untracked-note.txt").write_text("mine", encoding="utf-8")
+        old = self._advance_pin()
+        result = self.install()
+        self.assertEqual((result["result"], result["results"][0]["action"]), ("PASS", "fetched"), result)
+        retained = Path(result["results"][0]["retained"])
+        self.assertEqual(retained.name, f"fixture.pin-{old[:12]}")
+        self.assertEqual(_git(retained, "rev-parse", "HEAD"), old)
+        self.assertEqual((retained / "untracked-note.txt").read_text(encoding="utf-8"), "mine")
+        self.assertEqual(_git(self.dest, "rev-parse", "HEAD"), self.lock["sdks"][0]["commit"])
+        self.assertEqual(sdk_rows(self.config, self.lock)[0]["state"], "current")
+
+    def test_modified_older_pin_or_occupied_retention_name_is_refused(self):
+        self.install()
+        old = self._advance_pin()
+        (self.dest / "probe.txt").write_text("edited", encoding="utf-8")
+        refused = self.install()
+        self.assertEqual(refused["results"][0]["action"], "refused")
+        self.assertEqual((self.dest / "probe.txt").read_text(encoding="utf-8"), "edited")
+        _git(self.dest, "checkout", "--quiet", "--", "probe.txt")
+        (self.dest.parent / f"fixture.pin-{old[:12]}").mkdir()
+        occupied = self.install()
+        self.assertEqual(occupied["results"][0]["action"], "refused")
+        self.assertEqual(_git(self.dest, "rev-parse", "HEAD"), old)
+
     def test_wrong_commit_fails_cleanly_without_leaving_partial_state(self):
         self.lock["sdks"][0]["commit"] = "0" * 40
         result = self.install()

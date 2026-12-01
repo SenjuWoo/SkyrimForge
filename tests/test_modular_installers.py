@@ -46,5 +46,76 @@ if($location.mcp -ne $serverExe -or $location.root -ne (Join-Path $env:HC_FIXTUR
             result=subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(script)],env=env,capture_output=True,text=True,timeout=30)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows path fixture')
+    def test_housecarl_refreshes_plugin_files_beside_server_and_keeps_user_files(self):
+        # 6.13.1 replaced only server\, leaving 2.1.x skills that call a tool 2.2.0 refuses.
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            payload, root = base / 'payload', base / 'root'
+            for folder, version, skill in ((payload, '2.2.0', 'housecarl_layer'), (root, '2.1.1', 'housecarl_skypatcher_layer')):
+                (folder / '.claude-plugin').mkdir(parents=True)
+                (folder / '.claude-plugin/plugin.json').write_text(json.dumps({'version': version}), encoding='utf-8')
+                (folder / 'skills/skypatcher-authoring').mkdir(parents=True)
+                (folder / 'skills/skypatcher-authoring/SKILL.md').write_text(skill, encoding='utf-8')
+            (root / 'skills/old-only').mkdir()
+            (root / 'notes.txt').write_text('mine', encoding='utf-8')
+            script = base / 'test.ps1'
+            script.write_text(r"""$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile($env:HC_SOURCE,[ref]$tokens,[ref]$errors)
+if($errors.Count){throw ($errors|Out-String)}
+foreach($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$false)){Invoke-Expression $fn.Extent.Text}
+$root=Join-Path $env:HC_FIXTURE 'root'
+if((Get-HouseCarlPluginVersion $root) -ne [version]'2.1.1'){throw 'old plugin version not read'}
+if($null -ne (Get-HouseCarlPluginVersion (Join-Path $env:HC_FIXTURE 'missing'))){throw 'missing manifest must be null'}
+Update-HouseCarlPluginPayload -PayloadRoot (Join-Path $env:HC_FIXTURE 'payload') -Root $root -Backup (Join-Path $env:HC_FIXTURE 'backup')
+if((Get-HouseCarlPluginVersion $root) -ne [version]'2.2.0'){throw 'plugin files not refreshed'}
+""", encoding='utf-8')
+            env = dict(os.environ, HC_SOURCE=str(ROOT / 'Install-HouseCarl.ps1'), HC_FIXTURE=td)
+            result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)],
+                                    env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual((root / 'skills/skypatcher-authoring/SKILL.md').read_text(encoding='utf-8'), 'housecarl_layer')
+            self.assertFalse((root / 'skills/old-only').exists(), 'skills folder is replaced as a whole')
+            self.assertEqual((root / 'notes.txt').read_text(encoding='utf-8'), 'mine')
+            self.assertEqual((base / 'backup/skills/skypatcher-authoring/SKILL.md').read_text(encoding='utf-8'),
+                             'housecarl_skypatcher_layer')
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows file locking fixture')
+    def test_housecarl_plugin_rollback_removes_added_items_and_bad_manifest_is_stale(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            payload, root = base / 'payload', base / 'root'
+            for folder, version in ((payload, '2.2.0'), (root, '2.1.1')):
+                (folder / '.claude-plugin').mkdir(parents=True)
+                (folder / '.claude-plugin/plugin.json').write_text(json.dumps({'version': version}), encoding='utf-8')
+                (folder / 'skills/a').mkdir(parents=True)
+                (folder / 'skills/a/SKILL.md').write_text(version, encoding='utf-8')
+            (payload / 'CHANGELOG.md').write_text('new', encoding='utf-8')
+            (payload / 'LICENSE').write_text('new', encoding='utf-8')
+            (base / 'bad').mkdir()
+            (base / 'bad/.claude-plugin').mkdir()
+            (base / 'bad/.claude-plugin/plugin.json').write_text('{not json', encoding='utf-8')
+            script = base / 'test.ps1'
+            script.write_text(r"""$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile($env:HC_SOURCE,[ref]$tokens,[ref]$errors)
+if($errors.Count){throw ($errors|Out-String)}
+foreach($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$false)){Invoke-Expression $fn.Extent.Text}
+if((Get-HouseCarlPluginVersion (Join-Path $env:HC_FIXTURE 'bad') 3>$null) -ne [version]'0.0.0'){throw 'malformed manifest must read as stale'}
+$lock=[IO.File]::Open((Join-Path $env:HC_FIXTURE 'payload\LICENSE'),'Open','Read','None')
+$failed=$false
+try { Update-HouseCarlPluginPayload -PayloadRoot (Join-Path $env:HC_FIXTURE 'payload') -Root (Join-Path $env:HC_FIXTURE 'root') -Backup (Join-Path $env:HC_FIXTURE 'backup') } catch { $failed=$true } finally { $lock.Dispose() }
+if(-not $failed){throw 'locked payload file did not fail the copy'}
+""", encoding='utf-8')
+            env = dict(os.environ, HC_SOURCE=str(ROOT / 'Install-HouseCarl.ps1'), HC_FIXTURE=td)
+            result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)],
+                                    env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse((root / 'CHANGELOG.md').exists(), 'an item added before the failure must be removed')
+            self.assertFalse((root / 'LICENSE').exists())
+            self.assertEqual((root / 'skills/a/SKILL.md').read_text(encoding='utf-8'), '2.1.1')
+            self.assertIn('2.1.1', (root / '.claude-plugin/plugin.json').read_text(encoding='utf-8'))
+
 if __name__ == '__main__':
     unittest.main()

@@ -22,7 +22,7 @@ when its MCP is absent, erroring, or the task is outside what houseCARL exposes.
 | `nif_inspect` `nif_set` | `nif-info`, `nif-refs` (header, blocks, texture sets); `nif-blender` (PyNifly import/export) | **partial**: read is native, edits go through Blender |
 | `compile_script` `decompile_script` | `papyrus-compile`, `champollion-decompile`, `papyrus-analyze` | **covered** (needs pinned compiler/Champollion) |
 | `bsa_list` `bsa_extract` `bsa_repack` | `bsa-info` `bsa-extract` `bsa-pack` (native, no external tool), `bsarch-*` | **covered** |
-| `skypatcher_layer` | `framework-plan-validate` / `framework-build` / `lint` (SkyPatcher 6.4.2 core rules) | **partial**: no replay of the INI layer onto records |
+| `layer` (2.2+, was `skypatcher_layer`; also reads SPID, KID, BOS, FLM INIs) | `framework-plan-validate` / `framework-build` / `lint` (SkyPatcher 6.4.2 core rules) | **partial**: no replay of the INI layer onto records |
 | `skse` | `native-scaffold` `native-audit` `native-build` `native-binary-audit`, `sdk-status` | **partial**: authoring/building is covered, installed-plugin inventory is not |
 | `nexus_search` `nexus_mod` `nexus_graphql` `nexus_check_updates` `nexus_identify` | `nexus-find`, `nexus-mod` (public GraphQL v2, no key) | **partial**: no update check or file identification |
 | `set_mo2_instance` `set_tool_path` `load_order_status` `update_status` | `config-set`, `tool-configure`, `load-order`, `doctor` | **covered** |

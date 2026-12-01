@@ -2,8 +2,8 @@
 [CmdletBinding()]
 param([string]$SourceZip, [switch]$SkipSetup, [switch]$CheckOnly)
 $ErrorActionPreference='Stop'
-$version=[version]'2.1.2'
-$digest='4e69494cc4cadd1e040a0762318d6e0ad0ac7082f68c413ffa96e8fbd879be96'
+$version=[version]'2.2.0'
+$digest='677c0c2eadedc4c55135fcb5cf1afe5a6efe5a5f2e27b2c65d0a42e43e4dab20'
 function Get-HouseCarlCandidates([string[]]$McpPaths,[string[]]$Roots) {
     $all=@($McpPaths)
     foreach ($hint in $Roots) {
@@ -17,6 +17,40 @@ function Get-HouseCarlLocation([string]$Executable) {
     $owner=if ((Split-Path -Leaf $directory) -ieq 'server') { Split-Path -Parent $directory } else { $directory }
     return [pscustomobject]@{root=$owner;server=$directory;mcp=$Executable}
 }
+function Get-HouseCarlPluginVersion([string]$Root) {
+    $manifest=Join-Path $Root '.claude-plugin\plugin.json'
+    if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { return $null }
+    # An unreadable manifest counts as stale (0.0.0) so the pinned plugin files replace it, with a backup.
+    try { $text=[string](Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).version } catch { $text='' }
+    if ($text -notmatch '^(\d+\.\d+\.\d+)') { Write-Warning "Unreadable houseCARL plugin version in $manifest; treating it as stale."; return [version]'0.0.0' }
+    return [version]$Matches[1]
+}
+# The upstream plugin files that sit beside server\. Before 6.14.0 only server\ was replaced, so a
+# 2.2.0 server ran under 2.1.x skills that call a tool 2.2.0 refuses (housecarl_skypatcher_layer).
+# Anything else in the root (user notes, .cbmignore) is never touched.
+function Update-HouseCarlPluginPayload([string]$PayloadRoot,[string]$Root,[string]$Backup,
+        [string[]]$Items=@('skills','.claude-plugin','.mcp.json','README.md','CHANGELOG.md','LICENSE','THIRD-PARTY-NOTICES.txt')) {
+    New-Item -ItemType Directory -Force -Path $Backup | Out-Null
+    $touched=New-Object System.Collections.Generic.List[string]
+    try {
+        foreach ($name in $Items) {
+            $source=Join-Path $PayloadRoot $name
+            if (-not (Test-Path -LiteralPath $source)) { continue }
+            $target=Join-Path $Root $name
+            $touched.Add($name)
+            if (Test-Path -LiteralPath $target) { Move-Item -LiteralPath $target -Destination (Join-Path $Backup $name) }
+            Copy-Item -LiteralPath $source -Destination $target -Recurse -Force
+        }
+    } catch {
+        # Undo every item this run touched: restore what was moved aside, delete what was newly added.
+        foreach ($name in $touched) {
+            $target=Join-Path $Root $name; $saved=Join-Path $Backup $name
+            if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+            if (Test-Path -LiteralPath $saved) { Move-Item -LiteralPath $saved -Destination $target }
+        }
+        throw
+    }
+}
 $candidates=Get-HouseCarlCandidates -McpPaths @($env:HOUSECARL_MCP,[Environment]::GetEnvironmentVariable('HOUSECARL_MCP','User')) -Roots @($env:HOUSECARL_ROOT,[Environment]::GetEnvironmentVariable('HOUSECARL_ROOT','User'),(Join-Path $env:LOCALAPPDATA 'houseCARL'))
 $existing=@($candidates | ForEach-Object {
     $text=[Diagnostics.FileVersionInfo]::GetVersionInfo($_).FileVersion
@@ -25,25 +59,39 @@ $existing=@($candidates | ForEach-Object {
 } | Sort-Object version -Descending) | Select-Object -First 1
 $location=if($existing) { Get-HouseCarlLocation $existing.path } else { Get-HouseCarlLocation (Join-Path $env:LOCALAPPDATA 'houseCARL\server\housecarl-mcp.exe') }
 $root=$location.root; $server=$location.server; $mcp=$location.mcp
-if ($CheckOnly) { if (-not $existing -or $existing.version -lt $version) { throw 'houseCARL install/update required.' }; Write-Host "houseCARL $($existing.version) verified: $mcp"; return }
+# A flat layout (exe directly in the root) has no plugin files to manage.
+$layered=$root -ne $server
+$pluginVersion=if ($layered) { Get-HouseCarlPluginVersion $root } else { $null }
+$needServer=(-not $existing) -or ($existing.version -lt $version)
+# Plugin files are refreshed only for the pinned server; a newer server keeps its own.
+$stalePlugin=[bool]($layered -and $pluginVersion -and ($pluginVersion -lt $version) -and ((-not $existing) -or ($existing.version -le $version)))
+$needPlugin=($layered -and -not $existing) -or $stalePlugin
+if ($CheckOnly) {
+    if ($needServer) { throw 'houseCARL install/update required.' }
+    if ($stalePlugin) { throw "houseCARL plugin files $pluginVersion are older than server $($existing.version); their skills can name tools the server refuses. Rerun Install-HouseCarl.ps1." }
+    $pluginNote=if ($pluginVersion) { "; plugin $pluginVersion" } else { '' }
+    Write-Host "houseCARL $($existing.version) verified: $mcp$pluginNote"; return
+}
 $work=Join-Path $env:LOCALAPPDATA ('Skyrim-Forge\housecarl-work\'+[guid]::NewGuid().ToString('N'))
 try {
-    if (-not $existing -or $existing.version -lt $version) {
+    if ($needServer -or $needPlugin) {
         if ([IO.Path]::GetFullPath($server).TrimEnd('\') -eq [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($server)).TrimEnd('\')) { throw 'Refusing a drive-root tool installation.' }
+        if (Test-Path -LiteralPath (Join-Path $root '.git')) { throw 'Update this houseCARL source checkout with Git; installer will not replace it.' }
 
         New-Item -ItemType Directory -Force -Path $work | Out-Null
         if (-not $SourceZip) {
-            $SourceZip=Join-Path $work 'houseCARL-2.1.2.zip'
-            Invoke-WebRequest 'https://github.com/Avick3110/houseCARL/releases/download/v2.1.2/houseCARL-2.1.2.zip' -OutFile $SourceZip -UseBasicParsing
+            $SourceZip=Join-Path $work 'houseCARL-2.2.0.zip'
+            Invoke-WebRequest 'https://github.com/Avick3110/houseCARL/releases/download/v2.2.0/houseCARL-2.2.0.zip' -OutFile $SourceZip -UseBasicParsing
         }
         if ((Get-FileHash -LiteralPath $SourceZip -Algorithm SHA256).Hash -ine $digest) { throw 'houseCARL archive checksum mismatch.' }
         $extract=Join-Path $work 'extract'
         Expand-Archive -LiteralPath $SourceZip -DestinationPath $extract
         $payload=@(Get-ChildItem -LiteralPath $extract -Filter housecarl-mcp.exe -File -Recurse)
         if ($payload.Count -ne 1) { throw 'houseCARL archive must contain one server.' }
-        $stage=Join-Path (Split-Path -Parent $server) ('.housecarl-stage-'+[guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Force -Path $root | Out-Null
-        if (Test-Path -LiteralPath (Join-Path $root '.git')) { throw 'Update this houseCARL source checkout with Git; installer will not replace it.' }
+    }
+    if ($needServer) {
+        $stage=Join-Path (Split-Path -Parent $server) ('.housecarl-stage-'+[guid]::NewGuid().ToString('N'))
         if (Test-Path -LiteralPath $server) { Copy-Item -LiteralPath $server -Destination $stage -Recurse } else { New-Item -ItemType Directory -Path $stage | Out-Null }
         Copy-Item -Path (Join-Path $payload[0].DirectoryName '*') -Destination $stage -Recurse -Force
         # App settings are user-owned; payload updates never replace them.
@@ -64,7 +112,14 @@ try {
             throw
         }
         Write-Host "houseCARL $version installed; last good server retained at $backup"
-    } else { Write-Host "houseCARL $($existing.version) kept: $root" }
+    }
+    if ($needPlugin) {
+        $payloadRoot=Split-Path -Parent $payload[0].DirectoryName
+        $pluginBackup=Join-Path $root ('.housecarl-plugin-backup-'+[guid]::NewGuid().ToString('N'))
+        Update-HouseCarlPluginPayload -PayloadRoot $payloadRoot -Root $root -Backup $pluginBackup
+        Write-Host "houseCARL $version plugin files installed; previous files retained at $pluginBackup"
+    }
+    if (-not ($needServer -or $needPlugin)) { Write-Host "houseCARL $($existing.version) kept: $root" }
     [Environment]::SetEnvironmentVariable('HOUSECARL_ROOT',$root,'User')
     [Environment]::SetEnvironmentVariable('HOUSECARL_MCP',$mcp,'User')
     $env:HOUSECARL_ROOT=$root; $env:HOUSECARL_MCP=$mcp

@@ -1,46 +1,114 @@
 {
   "schema_version": "1.1.0",
-  "reviewed": "2026-10-27",
+  "reviewed": "2026-12-01",
   "policy": "Pinned upstream sources define generated native project contracts. The CommonLibSSE-NG commit here must equal the commonlibsse_ng pin in SDK-LOCK.json. Update only after source review and a real build of a scaffolded plugin.",
   "commonlibsse_ng": {
     "repository": "alandtse/CommonLibSSE-NG",
     "branch": "ng",
-    "tag": "v14.1.0",
-    "commit": "896f6d02e465576b6d044b36fd441835aa9c8bf6",
+    "tag": "v17.0.0",
+    "commit": "0048f7342416deabaa547771aa743948f993ec9a",
     "sdk_id": "commonlibsse_ng",
-    "consumption": "add_subdirectory of the pinned SDK vault checkout via COMMONLIBSSE_NG_ROOT; the add_commonlibsse_plugin helper is included explicitly because a source build does not define it",
+    "consumption": "add_subdirectory of the pinned SDK vault checkout via COMMONLIBSSE_NG_ROOT, always built from source (COMMONLIB_PREBUILT OFF); the add_commonlibsse_plugin helper is included explicitly when the source build has not defined it",
     "cmake_options": {
-      "BUILD_TESTS": "OFF"
+      "BUILD_TESTS": "OFF",
+      "COMMONLIB_PREBUILT": "OFF"
     },
     "vcpkg_default_registry": "https://github.com/microsoft/vcpkg.git",
     "vcpkg_baseline": "00c5775211f45cd08b37fce0484b4cb940e422ab",
     "vcpkg_triplet": "x64-windows-static-md",
     "vcpkg_dependencies": [
-      {"name": "directxmath", "version>=": "2025-04-03"},
-      {"name": "directxtk", "version>=": "2025-10-27"},
-      {"name": "fmt", "version>=": "12.1.0"},
-      {"name": "nlohmann-json", "version>=": "3.12.0"},
-      {"name": "rapidcsv", "version>=": "8.90"},
-      {"name": "simpleini", "version>=": "4.25"},
-      {"name": "spdlog", "version>=": "1.16.0"},
-      {"name": "toml11", "version>=": "4.4.0"},
-      {"name": "xbyak", "version>=": "7.28"}
+      {
+        "name": "directxmath",
+        "version>=": "2025-04-03"
+      },
+      {
+        "name": "directxtk",
+        "version>=": "2025-10-27"
+      },
+      {
+        "name": "rapidcsv",
+        "version>=": "8.90"
+      },
+      {
+        "name": "spdlog",
+        "version>=": "1.16.0",
+        "default-features": false,
+        "features": [
+          "wchar"
+        ]
+      },
+      {
+        "name": "xbyak",
+        "version>=": "7.28"
+      }
     ],
     "locked_claims": [
-      "add_commonlibsse_plugin creates the shared library and injects SKSE plugin declarations.",
+      "add_commonlibsse_plugin creates the shared library and injects SKSE plugin declarations; cmake/CommonLibSSE.cmake is byte-identical between v14.1.0 and v17.0.0.",
       "Address Library/signature scanning cannot be combined with explicit compatible runtimes.",
       "Explicit runtime lists support at most 16 versions.",
       "STRUCT_DEPENDENT changes the plugin declaration and must be opted into only when evidence requires it.",
       "SKSEPluginLoad must initialize SKSE before accessing interfaces.",
       "Data-dependent registration is delayed until kDataLoaded.",
       "Upstream builds every dependency with the x64-windows-static-md triplet (static libraries, dynamic CRT) for both host and target; the default x64-windows triplet would make a plugin depend on loose DLLs.",
-      "Source builds need spdlog, rapidcsv and directxtk from vcpkg and fetch MinHook v1.3.4 (hde64) at configure time while SKSE_SUPPORT_PATCH_SAFETY is on.",
-      "The dependency list above equals the upstream vcpkg.json at the pinned commit, minus the host-only vcpkg-cmake-config and the Catch2 test feature."
+      "Source builds need spdlog, rapidcsv and directxtk from vcpkg, fetch commonlib-shared (REX) by SHA512 when no installed package provides it, and fetch MinHook v1.3.4 (hde64) at configure time while SKSE_SUPPORT_PATCH_SAFETY is on.",
+      "On a clean release tag in CI, or with COMMONLIB_PREBUILT set, v17 links a downloaded prebuilt CommonLibSSE.lib instead of compiling it; scaffolds set COMMONLIB_PREBUILT OFF so every build is compiled by the local pinned MSVC/vcpkg.",
+      "fmt, nlohmann-json, simpleini and toml11 are no longer dependencies; spdlog formats with std::format. REX::INI, REX::JSON (glaze), REX::TOML and REX::TRandom are opt-in through COMMONLIB_INI/JSON/TOML/RANDOM and their vcpkg packages (simpleini, glaze, toml11, xoshiro-cpp).",
+      "The dependency list above equals the upstream vcpkg.json at the pinned commit, minus the host-only vcpkg-cmake-config, the Catch2 test feature and the overlay-only commonlib-shared."
     ],
     "superseded_lineage": {
       "repository": "CharmedBaryon/CommonLibSSE-NG",
       "vcpkg_registry": "https://gitlab.com/colorglass/vcpkg-colorglass",
       "reason": "Unmaintained since 2024-09; upstream documents the vcpkg and Conan routes as not maintained. Forge 6.3.x scaffolds resolved this lineage; audit now warns when a project still does."
+    },
+    "commonlib_shared": {
+      "repository": "libxse/commonlib-shared",
+      "ref": "def5f6c93db28d20307d8e55a62118fc1c4f0b6c",
+      "sha512": "79e7fed14f077daa1903a5aa45763e8babc66c81fa32e37836adedc9c7e098779bfcfd787dfdb8a7183fc3b1bb75995786270b954b4b356ceb623c947e2e372d",
+      "source": "cmake/ports/commonlib-shared/pin.cmake at the pinned CommonLibSSE-NG commit",
+      "consumption": "Not listed in the scaffold's vcpkg.json: it is an overlay port in upstream cmake/ports, not a registry port. With no installed commonlib-shared package, cmake/CommonLibShared.cmake fetches this ref by URL and SHA512 at configure time and builds REX as a static library."
+    },
+    "previous_pin": {
+      "tag": "v14.1.0",
+      "commit": "896f6d02e465576b6d044b36fd441835aa9c8bf6",
+      "vcpkg_dependencies": [
+        {
+          "name": "directxmath",
+          "version>=": "2025-04-03"
+        },
+        {
+          "name": "directxtk",
+          "version>=": "2025-10-27"
+        },
+        {
+          "name": "fmt",
+          "version>=": "12.1.0"
+        },
+        {
+          "name": "nlohmann-json",
+          "version>=": "3.12.0"
+        },
+        {
+          "name": "rapidcsv",
+          "version>=": "8.90"
+        },
+        {
+          "name": "simpleini",
+          "version>=": "4.25"
+        },
+        {
+          "name": "spdlog",
+          "version>=": "1.16.0"
+        },
+        {
+          "name": "toml11",
+          "version>=": "4.4.0"
+        },
+        {
+          "name": "xbyak",
+          "version>=": "7.28"
+        }
+      ],
+      "route": "Projects scaffolded by Forge 6.13.x and earlier pin v14.1.0. sdk-install keeps that clean checkout as <sdk-vault>/commonlibsse_ng.pin-896f6d02e465 when it fetches v17.0.0; configure such a project with -DCOMMONLIBSSE_NG_ROOT pointing at it and keep its own vcpkg.json (it lists fmt, nlohmann-json, simpleini and toml11). Moving it to v17 means re-scaffolding or applying the v17 dependency list and the v15-v17 breaking changes in docs/NATIVE-SOURCE-LOCK.md."
     }
   },
   "evidence_limits": [

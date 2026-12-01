@@ -34,7 +34,7 @@ resolve or the idioms you copy from a template won't compile. Four lineages coex
 
 | Lineage | Repo | vcpkg name | CMake package | VR? | State |
 |---|---|---|---|---|---|
-| **alandtse NG** (the one to use) | `alandtse/CommonLibSSE-NG` branch `ng` (the old `CommonLibVR` URL redirects) | `commonlibsse-ng` (name in its `vcpkg.json`; tags v14.x, v14.1.0 on 2026-10-27) | `CommonLibSSE` → `CommonLibSSE::CommonLibSSE` | SE+AE+VR, **single DLL** | Live |
+| **alandtse NG** (the one to use) | `alandtse/CommonLibSSE-NG` branch `ng` (the old `CommonLibVR` URL redirects) | `commonlibsse-ng` (name in its `vcpkg.json`; tags v17.x, v17.0.0 on 2026-11-30; REX moved to libxse/commonlib-shared in v17) | `CommonLibSSE` → `CommonLibSSE::CommonLibSSE` | SE+AE+VR, **single DLL** | Live |
 | CharmedBaryon (frozen origin) | `CharmedBaryon/CommonLibSSE-NG` | `commonlibsse-ng` @ 3.7.0 | `CommonLibSSE` | SE+AE+VR | Frozen since 2023-05 |
 | powerof3 dev | `powerof3/CommonLibSSE` branch `dev` | `commonlibsse` @ "1" | `CommonLibSSE` | **SE/AE only** | Active, different lineage |
 | libxse | `libxse/commonlibsse` | (xmake-only) | — | unverified | Early fork of po3 |
@@ -91,9 +91,9 @@ git submodule add -b ng https://github.com/alandtse/CommonLibSSE-NG.git lib/comm
 git submodule update --init --recursive
 ```
 
-**Forge scaffold:** `forge native-scaffold` now generates a CMake project that consumes this checkout through `-DCOMMONLIBSSE_NG_ROOT=<sdk-vault>/commonlibsse_ng` and `add_subdirectory` (not a vcpkg port), and `forge native-build` refuses unless the vault copy is the clean pinned commit. A scaffolded probe compiled and linked against the pinned v14.1.0 checkout on MSVC 19.51 (built by hand with the same arguments; `native-build` itself and in-game loading are untested); the xmake route below remains the battle-tested one.
+**Forge scaffold:** `forge native-scaffold` now generates a CMake project that consumes this checkout through `-DCOMMONLIBSSE_NG_ROOT=<sdk-vault>/commonlibsse_ng` and `add_subdirectory` (not a vcpkg port), and `forge native-build` refuses unless the vault copy is the clean pinned commit. Forge 6.14.0 moved the pin to v17.0.0 and a scaffolded probe was built end to end by `forge native-build` (see `docs/NATIVE-SOURCE-LOCK.md` for the toolchain and DLL audit); in-game loading is untested and the xmake route below remains the battle-tested one. Projects scaffolded at v14.1.0 keep building against the retained `<sdk-vault>/commonlibsse_ng.pin-896f6d02e465` checkout.
 
-**Reference copy on a Forge machine:** `forge sdk-status` shows a hash-pinned checkout at `<home>\.skyrim-forge\sdk-vault\commonlibsse_ng` (v14.1.0, commit `896f6d0`; lock `references/SDK-LOCK.json`), fetched by `forge sdk-install --approve`. Read `include/RE`, `include/REL`, `include/SKSE` and the upstream `AGENTS.md`/`CLAUDE.md` there for exact API. It is read-only reference: vendor your own pinned submodule per project, and never edit the vault copy. `forge sdk-install --all` adds the libxse and powerof3 lineages for reworking plugins that pin them.
+**Reference copy on a Forge machine:** `forge sdk-status` shows a hash-pinned checkout at `<home>\.skyrim-forge\sdk-vault\commonlibsse_ng` (v17.0.0, commit `0048f73`; lock `references/SDK-LOCK.json`), fetched by `forge sdk-install --approve`. Read `include/RE`, `include/REL`, `include/SKSE` and the upstream `AGENTS.md`/`CLAUDE.md` there for exact API. It is read-only reference: vendor your own pinned submodule per project, and never edit the vault copy. `forge sdk-install --all` adds the libxse and powerof3 lineages for reworking plugins that pin them.
 
 That single command is the difference between building the live library and silently pinning a frozen 2023
 fork. When you audit an unfamiliar plugin's build, check *how* it acquires CommonLib before trusting that
@@ -142,9 +142,12 @@ builds fine in isolation, but fails to compile when consumed as a dependency." T
 propagates this flag for you; a hand-assembled build must set it explicitly.
 
 From your **own** `vcpkg.json` you must also supply CommonLib's public/transitive header deps — a source
-build does not vendor them: always `spdlog`, `fmt`, `directxtk`, `directxmath`; plus `rapidcsv` whenever VR
-support is on (the default); `xbyak` only if you enable xbyak support; and `simpleini` / `nlohmann-json` /
-`toml11` only with the matching REX option. Field note: in practice a source checkout's `find_package` calls
+build does not vendor them. For NG v17+: always `spdlog` (`default-features: false`, feature `wchar`; it formats
+with `std::format`, so `fmt` is no longer needed), `directxtk`, `directxmath`, `rapidcsv`, `xbyak`; REX itself comes
+from `commonlib-shared`, which the source build fetches by SHA512 when no package provides it; `simpleini`, `glaze`,
+`toml11` or `xoshiro-cpp` only with `COMMONLIB_INI` / `_JSON` / `_TOML` / `_RANDOM` (the v14 `REX_OPTION_*` names are
+gone). For v14.x it was `spdlog`, `fmt`, `directxtk`, `directxmath`, `rapidcsv`, `xbyak`, and `simpleini` /
+`nlohmann-json` / `toml11` with the matching REX option. Field note: in practice a source checkout's `find_package` calls
 often demand `rapidcsv` and `xbyak` even in configurations that don't obviously use them — when a configure
 fails on a missing package config, add the dep rather than papering over it with include paths; the vcpkg
 binary cache keeps the cost at seconds.
