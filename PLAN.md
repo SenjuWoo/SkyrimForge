@@ -1,6 +1,30 @@
-# Current plan (2026-11-15)
+# Current plan (2026-12-01)
 
-Released: 6.13.1. Earlier per-release plans are in Git history; `STATE.md` holds the verified outcome of each release.
+Released: 6.13.1. In progress: 6.14.0 (three pin moves, each with its own gate). Earlier per-release plans are in Git history; `STATE.md` holds the verified outcome of each release.
+
+## 6.14.0: pin moves (start `47df12c`)
+
+| ID | Task | Status | Depends on | Verify | Evidence |
+|---|---|---|---|---|---|
+| P1 | Go 1.27.3 -> 1.27.4 in ci.yml/release.yml/docs/tests; rebuild both helpers | complete | - | `cmd:python scripts/rebuild_native_helpers.py` twice, equal SHA-256 | `cmd:python scripts/rebuild_native_helpers.py` x2 @ 47df12c+wip exit=0; linux cf7e3682..., win 7ef1a63e... both runs (superseded by the 6.14.0 rebuild in R2) |
+| P2 | houseCARL 2.1.2 -> 2.2.0 pin (installer, PACK.json, pin file); release asset SHA-256 | complete | - | `cmd:FORGE_HOUSECARL_ONLINE=1 python -m unittest tests.test_housecarl_pin` | @ 47df12c+wip exit=0; asset 677c0c2e... equals GitHub digest |
+| P3 | Installer refreshes the plugin files beside server\ (skills were 2.1.1 and call the refused housecarl_skypatcher_layer); -CheckOnly fails on stale plugin files | complete | P2 | `cmd:python -m unittest tests.test_modular_installers` | @ 47df12c+wip exit=0; new test fails on the 6.13.1 installer |
+| P4 | Live install: Install-HouseCarl.ps1 -SourceZip, then -CheckOnly, then MCP handshake | complete | P3 | `cmd:Install-HouseCarl.ps1 -CheckOnly` | exit=0 "houseCARL 2.2.0 verified ...; plugin 2.2.0"; handshake serverInfo houseCARL 2.2.0, 31 tools, housecarl_layer present, housecarl_skypatcher_layer absent |
+| P5 | Pack skills: houseCARL 2.2 tool/parameter renames (layer, provider=) | complete | P2 | `file:integrations/skyrim-pack/skills/skypatcher-authoring/SKILL.md` | names checked against the live 2.2.0 tools/list schema |
+| C1 | SDK vault: clean checkout of an older pin is retained as `<id>.pin-<12>` and the new pin fetched | complete | - | `cmd:python -m unittest tests.test_sdk_vault` | @ 47df12c+wip exit=0; retain test fails on 6.13.1 |
+| C2 | CommonLibSSE-NG v14.1.0 -> v17.0.0 in both locks; deps per upstream vcpkg.json; COMMONLIB_PREBUILT OFF; previous_pin route | complete | C1 | `cmd:python -m unittest tests.test_native_sdk_integration` | @ 47df12c+wip exit=0 |
+| C3 | Real build: scaffold + `forge native-build` against v17 with pinned MSVC/vcpkg; PE audit | complete | C2 | `cmd:forge native-build C:\sf17\ws\ForgeProbe17 C:\sf17\ws\out --approve` | `cmd:forge native-build ... --approve` @ 47df12c+wip exit=0; MSVC 19.52.37029.0, 546/546, ForgeProbe17.dll 489,472 B sha256 1721f11d..., PE audit PASS, 3 SKSE exports, no prebuilt |
+| C4 | Docs/skills for v17 (NATIVE-SOURCE-LOCK.md, toolchain-setup, REX::TSingleton/TEnumSet) | complete | C3 | `file:docs/NATIVE-SOURCE-LOCK.md` | - |
+| C5 | Live SDK vault migration via sdk-install (retains v14.1.0 checkout) | pending | C1 | `cmd:forge sdk-install commonlibsse_ng --approve` | - |
+| R1 | Version 6.14.0 mirrors, CHANGELOG.md/txt, DECISIONS, STATE | complete | P1-C5 | `cmd:python scripts/preflight.py` | `cmd:python scripts/preflight.py` @ 47df12c+wip exit=0 PASS |
+| R2 | Full gate | complete | R1 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | `cmd:python scripts/validate_repository.py --scope full --write-reports` @ 47df12c+wip exit=0 PASS x2 (517 tests, 7 skipped); first run caught a form feed in STATE.md and stale version strings in README.md and main.go, fixed and helpers rebuilt (linux d007fbbc..., win 893afd1d..., byte-identical twice) |
+| R3 | Commit, push, exact-SHA CI, release, asset hashes vs SHA256SUMS.txt | pending | R2 | `cmd:gh run list --commit <sha>` | - |
+| R4 | Update-Forge.ps1 -ReleaseVersion 6.14.0; skyrim-forge doctor | pending | R3 | `cmd:skyrim-forge doctor` | - |
+
+Decisions: commonlib-shared comes from upstream's SHA512-pinned FetchContent route (portable; the overlay port would need a machine path). Scaffolds force COMMONLIB_PREBUILT OFF. Version is 6.14.0 because the native SDK line changes.
+Assumptions: the local Go toolchain folder named go1.27.3 actually holds go1.27.4 (its VERSION file says so); GOTOOLCHAIN pins the exact version anyway.
+Risks: no in-game SKSE load of a v17 DLL; CI must reproduce the new helper hashes.
+
 
 ## Done in 6.13.0: parity with Fallout 4 Forge 0.1.1
 

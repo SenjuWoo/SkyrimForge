@@ -21,7 +21,7 @@ appearance edits into a new override plugin (`housecarl_read_record`, `housecarl
 data values *inside* the winning facegen `.nif`** (`housecarl_nif_inspect`) — its baked shape names, the
 embedded texture-set paths (the FaceTint `.dds` path at slot 6 and the skin diffuse/normal at slots 0/1),
 NiAVObject flags + scale, alpha property, BSDismember partitions, bones, node tree, and header strings. It
-resolves the mesh through the same VFS (winner by default; `mod=` for a specific provider), so you can read
+resolves the mesh through the same VFS (winner by default; `provider=` for a specific provider, `mod=` before houseCARL 2.2), so you can read
 the copy the game actually uses. And it can now **write a whitelisted set of those `.nif` data values back**
 (`housecarl_nif_set`): rewrite a `BSShaderTextureSet` slot (`set_path` — the embedded FaceTint slot 6 or skin
 slots 0/1), rename a baked shape or node (`rename_shape` / `rename_node`), and set `NiAVObject` flags
@@ -287,7 +287,7 @@ worse than a clear non-answer. Prefer the honest gap and the right external tool
   `nif_set set_path texture_slot=6` to the correct path. So on a compaction/renumber, the file rename and the
   embedded-path rewrite are both at the data layer; only the CK re-bake (new geometry) still leaves the tool.
 - **Read from the winning copy, or a named provider.** `nif_inspect` resolves through the VFS like
-  `asset_status` (winner by default; `mod=` for a specific provider), so you can compare two mods' baked
+  `asset_status` (winner by default; `provider=` for a specific provider, `mod=` before houseCARL 2.2), so you can compare two mods' baked
   facegen — "does the file that *wins* carry this NPC's shape names, or is a different mod's copy on top?" —
   without leaving the data layer. Real read of the Lucien facegen (`FaceGeom\lucien.esp\00005900.nif`):
   shapes `LucienHead / LucienHair / LucienHairLine / LucienEyes / LucienLashes / LucienBrows /

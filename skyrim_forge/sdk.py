@@ -141,6 +141,11 @@ def sdk_status(config: ForgeConfig, lock: dict[str, Any] | None = None) -> dict[
     return {"result": "PASS", "sdk_vault_root": str(sdk_root(config)), "sdks": sdk_rows(config, lock), "host_tools": host, "msvc_cpp_tools": msvc_install_path(), "public_binary_bundling": "disabled"}
 
 
+def _clean_checkout(dest: Path) -> bool:
+    """No tracked-file edits; untracked files travel with a rename, so they do not block it."""
+    return not _git(["status", "--porcelain", "--untracked-files=no"], dest)
+
+
 def _fetch(entry: dict[str, Any], dest: Path) -> None:
     # A unique owned stage keeps retries and concurrent fetches away from one another's recovery data.
     partial = Path(tempfile.mkdtemp(prefix=f".{dest.name}.", suffix=".partial", dir=dest.parent))
@@ -201,6 +206,17 @@ def sdk_install(config: ForgeConfig, ids: list[str], *, approved: bool, everythi
                 result.update(result="PASS", action="fetched", commit=entry["commit"])
             elif state == "current":
                 result.update(result="PASS", action="kept", commit=head)
+            elif state == "mismatch" and _clean_checkout(dest) and not (retained := dest.with_name(f"{dest.name}.pin-{head[:12]}")).exists():
+                # A clean checkout of an earlier pin is renamed, never deleted: it stays the documented
+                # route for projects that still build against that pin, and the new pin is fetched beside it.
+                dest.rename(retained)
+                try:
+                    _fetch(entry, dest)
+                except BaseException:
+                    if not dest.exists():
+                        retained.rename(dest)
+                    raise
+                result.update(result="PASS", action="fetched", commit=entry["commit"], retained=str(retained), retained_commit=head)
             else:  # never overwrite: the directory may hold the user's edits or another pin
                 result.update(result="FAIL", action="refused", state=state, reason="existing vault directory is not the clean pinned commit; inspect or remove it yourself")
             if result["result"] == "PASS" and bootstrap and entry.get("bootstrap"):

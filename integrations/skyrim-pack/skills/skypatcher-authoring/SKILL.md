@@ -77,7 +77,7 @@ Read grammar-core once plus the one record file you need — don't bulk-load eve
      your ops APPLIED with the intended before → after values. A typo'd filter or operation
      classifies **Unknown with a loud warning** here — the same line SkyPatcher itself would skip
      *silently* in game — and a subtly-valid-but-wrong op shows up as the wrong field changing.
-   - `housecarl_skypatcher_layer` for the file-level checks: your INI listed as APPLIED (not
+   - `housecarl_layer` (houseCARL 2.2+; `housecarl_skypatcher_layer` before 2.2) for the file-level checks: your INI listed as APPLIED (not
      BSA-only, not filename-gated off, not shadowed by a same-path file from another mod), in the
      apply-order position you expect, no new same-field set conflict against another INI, and
      none of the three ITM classes pointing at your file: an intra-file dead write (a later line
@@ -135,5 +135,5 @@ gap and the leads recorded there; do not guess OMOD syntax.
 - **Conflict model.** SkyPatcher's low-conflict property is real but not magic: same-field set
   operations still resolve by filename order; only add/remove operations truly accumulate. Mention
   this when a user layers multiple patches on one record (`grammar-core.md` §2).
-  `housecarl_skypatcher_layer` reports these same-field set collisions across the whole load
+  `housecarl_layer` (houseCARL 2.2+; `housecarl_skypatcher_layer` before 2.2) reports these same-field set collisions across the whole load
   order (winner named); `housecarl_skypatcher_read` shows the resolved end state for one record.

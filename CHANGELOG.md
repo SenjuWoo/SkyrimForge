@@ -1,3 +1,11 @@
+## 6.14.0 (2026-12-01)
+
+- CommonLibSSE-NG pin moves from v14.1.0 to v17.0.0 (`0048f73`). Scaffolds list upstream's v17 dependencies (directxmath, directxtk, rapidcsv, spdlog without default features plus `wchar`, xbyak; fmt, nlohmann-json, simpleini and toml11 are gone), build REX from libxse/commonlib-shared through upstream's SHA512-pinned fetch, and set `COMMONLIB_PREBUILT OFF` so a build never links a downloaded library. A scaffolded plugin built end to end with `forge native-build` (MSVC 19.52, 546/546 steps); the DLL passes the PE audit and exports the three SKSE entry points. The template needed no source change. `docs/NATIVE-SOURCE-LOCK.md` lists the v15-v17 breaking changes plugin code meets; `previous_pin` in the lock keeps the v14.1.0 route.
+- `sdk-install` no longer leaves a vault stuck after a lock bump: a clean checkout of an earlier pin is renamed to `<id>.pin-<12 hex>` (kept, never deleted) and the new pin is fetched. A checkout with edits is still refused.
+- houseCARL pin moves from 2.1.2 to 2.2.0 (`houseCARL-2.2.0.zip`, SHA-256 `677c0c2e...`). `Install-HouseCarl.ps1` now also installs the plugin files beside `server\` (skills, `.claude-plugin`, `.mcp.json`, docs) with a backup; before, a 2.2.0 server ran under 2.1.x skills that call `housecarl_skypatcher_layer`, which 2.2.0 refuses. `-CheckOnly` fails when those files are older than the server. Pack skills use the 2.2 names (`housecarl_layer`, `provider=`).
+- Go 1.27.3 -> 1.27.4: both native helpers rebuilt with the pinned toolchain; two builds are byte-identical.
+- SKSE skill notes: `REX::TSingleton` / `REX::TEnumSet` (the old names are deprecated in v17) and the v17 dependency rules.
+
 ## 6.13.1 (2026-11-25)
 
 - `champollion-decompile` works with Champollion 1.0.1. Forge always passed `-d`, which 1.0.1 rejects ("unrecognised option '-d'"), so every decompile with that build failed. Forge now reads the configured build's own `--help` and passes `-d` (debug and compiler-generated functions) and `-r` only when the build lists them, so the pinned 1.3.2 behaves as before. `--recursive` on a build without it is a named error instead of a failed run. Checked against the real 1.0.1 binary and an installed `actor.pex`.

@@ -1,13 +1,13 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-11-25T22:15:21Z",
+    "created": "2026-11-25T22:32:30Z",
     "creators": [
-      "Tool: Skyrim Forge validator 6.13.1"
+      "Tool: Skyrim Forge validator 6.14.0"
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.13.1/cdd55a1d06ad",
+  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.14.0/47df12c52db2",
   "files": [
     {
       "SPDXID": "SPDXRef-File-.editorconfig",
@@ -104,7 +104,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "220a23537ed0fd2188a45c659bd72c63ced85821325174327f1a3f7d8b7f58cb"
+          "checksumValue": "4dd342b1c933569081500c4f8d5bb1fa6fcd2eef8f523a5978f17e9535c5bca0"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -149,7 +149,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "c8761e140ffe3e7b148daada7e9d94c9734aeef886bfd997e63553c8acd50f62"
+          "checksumValue": "224697d694ae39bd5952440acbe675dfecb1a6a5b81e33f0bc029a6e4ae1de6b"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -239,7 +239,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "6568a5a1734d9d3cbf2deca9bc9f9b38213e0e73bb1af7fea3e295c5f361f362"
+          "checksumValue": "ae89d9b125f78a58a9fa503714e910d19614eddcc0823528f92e9d83328d288a"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -254,7 +254,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "2a2b889dfc7bf42e852d73b166e6e7f2d6a42c4655830d45d5dfc0eae05e2c51"
+          "checksumValue": "7ec6d617068c9dea5f6a6d1be393a50c55ca0789f766c68026d78e128a43de8b"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -359,7 +359,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "8fcf94ed3c517028fc89559ffebf53c5e240478efa9237fe8c63447e4071834c"
+          "checksumValue": "181251f2ad67f7dae6287bc01b39deb0f7838b5a8b884174acc331cec6158902"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -374,7 +374,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b76c07f752494f897db9e9307b6b0847394411270efbb8be578a4378b870a6c8"
+          "checksumValue": "12d5514317703b36ab9df2288ccb12f62415011a48c8e06ed14e0c553dbbcba5"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -479,7 +479,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "2aa4724e98b2201bb40c43d93519409bfd04c9beb3dc1041e7da903fd4dfccdb"
+          "checksumValue": "6ef20ff3b5960d077f855f29ff87dd0e75a526342c35b5c35f113e1780017dcf"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -584,7 +584,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "3dac2dc8f909046c24aa7ce2ba25c835fcf9f5744999361ce0f42f91b907f300"
+          "checksumValue": "cf7578f90b8c333de6e8dd93947ec4e36dc973eb7468fabf812970bd4400aa9c"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -629,7 +629,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b0a7a9c5427560e76ab1b7c0bdaf7e99039cb8c428ab4d938640f10939de312b"
+          "checksumValue": "fbe7fa2b8a08c29c5c42b87592f75846b93be14d90b00b78821cc02bf6c41c89"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -734,7 +734,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b1be0fd2268e1923617e5c6408557ceb04137ef248df1937d5ca160efb0d571c"
+          "checksumValue": "4b84ee3acecb78e6e4d78214c5ed1c6cd629d68a33742c1439f26dcf1be90698"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -1439,7 +1439,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "7fec06ed715e0fc2b1ce992dd2dcf084fb29f6a207f0627ec3b50633180efb97"
+          "checksumValue": "4708e2e1baaf736e8b98905dbdd99f1757892aa6a091b4f08f9e7205a628e422"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -1499,7 +1499,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "437c3d7617a496eba39737fed247c13e08eceef02e5fcb3b671ec08c3e0aff1f"
+          "checksumValue": "5dddb8c0179cf9bfafdb78f82e530b5d53726874e6e2c700947b20b3ddec2953"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -1529,7 +1529,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "ba83d6598eca188785b4267984cbf6f385c553685e6a9e75b3455a5895bc2967"
+          "checksumValue": "0145484dad04960b59324f2098be5c81446a4d80e1b5dfe1e76876dff28e3821"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -1694,7 +1694,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "f4e1dd34396d48aedb9a51214f756f2e8239ef3c74d1cfaa7445f2f8b24f0afa"
+          "checksumValue": "c9eed59f38e30583291ad4c89d1fea56bac028f69d4771cdac032ba294cccbfd"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -1709,7 +1709,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "f4575130550d355abe91f9fd85d78da80a13a62ba47545dd2f98a8c662a53420"
+          "checksumValue": "3f4d51cb5f91b8dd61e0a59f5ee92e743d529c7bd1f050059219757160e95838"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -1814,7 +1814,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "9163e5d1cb78109d1a74620013db9131c52c0c78376a5c7f7f35fdb7266219a5"
+          "checksumValue": "ff4541f557315b27ea6795fa42727660bc5ad1b096620f7925600ca277b3f3ec"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5099,7 +5099,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "775cc2c02e3afff62b83d6ac9257e9d80ff20ec9e33341309c397b689cf89e6c"
+          "checksumValue": "93e0671f124ee27fbac543257cf9d8e413645106872785b7d35d5e00f575b481"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5204,7 +5204,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "3f17896939ce4d9c85b18588356ad782b2ffc5751d03dbba539d28fa679cc280"
+          "checksumValue": "88c7e52cf56c3f908e70c3aaec2b8ac6005d2346cba103957e553ec2c74278db"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5219,7 +5219,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "c9895d10fb8faf6f4d67255322666466723fa1b3d5f36a6ebb07608aee4301df"
+          "checksumValue": "bc224036dfaa2d37b11a512efed53ef8f613a7a4b05eb65c8f7433278842cd9c"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5714,7 +5714,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "c8b4bf1506e4ef7429dbdcffc20459850ff2f70417b68569c3b5eabd618d0c87"
+          "checksumValue": "11fc80a9f7642f1ae72ecde0d521dbf794c76a260395649a852a2a9693f67669"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -6509,7 +6509,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "5b4e654ccee5cd8b0fd62021bfe552b5f69aa74f6cbb9cba9e13fc4264f2f399"
+          "checksumValue": "7e510d587518d5349bbdf35f4ca649728a82a8620e00779dcd13c57b894f5529"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7184,7 +7184,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "770790540fe31b11a2f3edc11da9bfaee04a6f739ab73c760362f8c255acaf87"
+          "checksumValue": "352743cdd7485bea0d908d2db32c43019e25871e8084ddfaaaae9e8a0ef1a70f"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7229,7 +7229,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "d294357f8b89ab441ec9bb838befce65fe3383cd602c5806416727da9c55400d"
+          "checksumValue": "99592106949df1277516e6bd05471bd48acfbf19c4bde9ae4baa94583b81d7d8"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7244,7 +7244,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "5e7693723167cb33b23d2e563c4d577ccdd6694f9a8da5204cfa3d55c2e33ace"
+          "checksumValue": "993c9f527cafd090d0ab49e1da111a41001156900f252217d32dadeb272f5b2a"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7319,7 +7319,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "c087aaab41aa8eaf41b0f5d0980c0bac6c1e8d016e8cc74b5d058dd0ae796633"
+          "checksumValue": "3fba10a517af0ae556ae9609434bb2092f4bf90b764b8abf28454c31684e43a5"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7364,7 +7364,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "18b17e4a80a66c6999af7227c9873bf4de0bc6211511f9f2e89132218f81d925"
+          "checksumValue": "697bd839c679373be7bd093a4165504079703860b12b3f130861d32d33448845"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7394,7 +7394,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "464460cfd70fee13052e36a2016026c78c1e1d54600bbbc31c6d8b2c3c448aa6"
+          "checksumValue": "7aac9ff54d01f839389b9b4656ac923ab427ede4b089882e6997ae4b3ce9d71c"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7844,7 +7844,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "e6401319eb9589b164f3997237cf019cb8b3391d729baced5cd51478b90b1a39"
+          "checksumValue": "44adacdd23d22d1509d34c1620840b0cec86c995a8f1e63264e691cb1508fa69"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -8024,7 +8024,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "11e2fbf5cc73fd0fe99b9e9f7fc201f12c591223e8206a89e19eb317696d9a8b"
+          "checksumValue": "d007fbbcb1fc40414a5056c6ea110e302f95d680d4d2f32b2667f33469f5b0ea"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -8039,7 +8039,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "a437aa6b91528d8508f118766d1be2ea95f1968f874a166a933276b5d03ffc84"
+          "checksumValue": "893afd1d9c8a3571763b12e2572a1e1a744018ce9a173c75f63c8597734cb8a8"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -8279,7 +8279,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "3dac2dc8f909046c24aa7ce2ba25c835fcf9f5744999361ce0f42f91b907f300"
+          "checksumValue": "cf7578f90b8c333de6e8dd93947ec4e36dc973eb7468fabf812970bd4400aa9c"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -8324,7 +8324,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b1be0fd2268e1923617e5c6408557ceb04137ef248df1937d5ca160efb0d571c"
+          "checksumValue": "4b84ee3acecb78e6e4d78214c5ed1c6cd629d68a33742c1439f26dcf1be90698"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -8669,7 +8669,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "a74a8a39a3e9cbdf965d1dde5289b81ddcd04c4f0e800c00946d5b3d9bc30d40"
+          "checksumValue": "f645d7f7e630ea48bed316580095c7991dcf85c1112b408895baaf8eeefc383c"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -8954,7 +8954,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "c087aaab41aa8eaf41b0f5d0980c0bac6c1e8d016e8cc74b5d058dd0ae796633"
+          "checksumValue": "3fba10a517af0ae556ae9609434bb2092f4bf90b764b8abf28454c31684e43a5"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -8999,7 +8999,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "18b17e4a80a66c6999af7227c9873bf4de0bc6211511f9f2e89132218f81d925"
+          "checksumValue": "697bd839c679373be7bd093a4165504079703860b12b3f130861d32d33448845"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -9284,7 +9284,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "581d106483508761d640e6f9c3bef07ec65ffb6f35ac7f7d4c130d9b6fe5efd2"
+          "checksumValue": "64dd20af2141663b64d06a1003b53ef5ecb8f4c093e61df8038a605856cce515"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -9539,7 +9539,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "7ead4be9ca31191caf99bcb18f41f04358131d92d0274d1a07300c891cfb12ac"
+          "checksumValue": "e8abf7bd8638d68d9e6521da3d09ec4c10babfe0d874f38d4906f45e1aec88a6"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -9614,7 +9614,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "24376e6e7dfa7716c94e871fbdaca2b0f64882a6475f37f2e38a55b964157ea7"
+          "checksumValue": "981216f6c833e50c13909cf895a13bc198b58b296967c5c949c776b28637956f"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -9629,7 +9629,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "39664457dc0a48bfb46a6041761fed972f21a757d91ef9617267853c57c2d182"
+          "checksumValue": "841ceb1fbedfde9082b7a6946d286c54263ace7227056ff50d4721d086b3d62c"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -9734,7 +9734,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "cc376de66e9f4d4cfc691ab0b690dddf63dc8cfd4192129bfd4a5e6c832e6eb6"
+          "checksumValue": "6e47562ea7501c6a12a9be54b2523a630ff310aa5605f602f88b5126a93b88de"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -10019,7 +10019,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "71259f8e6286f062d7ed92611a9c58dd2367aaa49e85dfa73fac894a1f3d5a4a"
+          "checksumValue": "2ec2a1745ee6cd6a9e5abae657419c43b49170dd3b5e80da337933299cf1ee89"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -10064,7 +10064,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "27be6c265d53192422f7c73779071a94edea488d09221d700ec334ce2ad9c273"
+          "checksumValue": "1f1b53ae9ccccc938bf3524d55cf9fe5abca7232f2e66864cb9a02cba7000a11"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -10379,7 +10379,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b32ba90fd940d33cef73f1e7550b2767f1329c5fd957e521fa972e307923938d"
+          "checksumValue": "5241268563b1e76a74fb2acece39dc082dae7098d50bc8b2b4bcb80e5ea346fc"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -10604,7 +10604,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "82a552f22d98f46b27130aaf2cfca08d9aa55ad19b28aebe801825228db77555"
+          "checksumValue": "53cba24cbdf39a54b2336fdcbd17d45d69b3030885af51b55702691646ef4009"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -10724,7 +10724,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "5de78a4c7cbb81bd0cf80c1f23a11f21d0f182c4208d013b8a1d92cf50bf7ae2"
+          "checksumValue": "9e67b5fefc20bb28598733697261e980d96148804bf7c8402efc1f04f410789b"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -10754,7 +10754,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "11e2fbf5cc73fd0fe99b9e9f7fc201f12c591223e8206a89e19eb317696d9a8b"
+          "checksumValue": "d007fbbcb1fc40414a5056c6ea110e302f95d680d4d2f32b2667f33469f5b0ea"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -10769,7 +10769,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "a437aa6b91528d8508f118766d1be2ea95f1968f874a166a933276b5d03ffc84"
+          "checksumValue": "893afd1d9c8a3571763b12e2572a1e1a744018ce9a173c75f63c8597734cb8a8"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -10780,7 +10780,7 @@
       ]
     }
   ],
-  "name": "Skyrim-Forge-6.13.1",
+  "name": "Skyrim-Forge-6.14.0",
   "packages": [
     {
       "SPDXID": "SPDXRef-Package-Forge",
@@ -10794,9 +10794,9 @@
       ],
       "name": "Skyrim Forge",
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "f56f6aab710adf64893a353bdd56d4b7d4288b91"
+        "packageVerificationCodeValue": "0f627dffdee80e18bf34df7fc977e173abad8eaf"
       },
-      "versionInfo": "6.13.1"
+      "versionInfo": "6.14.0"
     },
     {
       "SPDXID": "SPDXRef-Package-HouseCARL-Skills",
@@ -10810,9 +10810,9 @@
       ],
       "name": "houseCARL-derived skills",
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "3615770292165f9139d2c3bd9855aaa91daf33db"
+        "packageVerificationCodeValue": "849a604ee7fa545bb838976497930800812eda6a"
       },
-      "versionInfo": "6.13.1"
+      "versionInfo": "6.14.0"
     },
     {
       "SPDXID": "SPDXRef-Package-SPDX-Schema",
