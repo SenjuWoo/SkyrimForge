@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Version: 6.14.0 (in release). Last good release: 6.13.1. The release page holds the published commit, assets and checksums.
+- Version: 6.14.0. Last good release: 6.14.0 (6.13.1 retained as the installer's backup). The release page holds the published commit, assets and checksums.
 - Interface: one CLI (`forge`, 115 commands, JSON output, exit 0 ok / 1 findings / 2 named failure / 3 bug) and an opt-in MCP server (75 tools; the 6.13 commands are CLI-only so far). `doctor`, `capabilities`, `plan`, `facts`, `architect-recommend` and `quality-plan` are the cold-start commands; see `AGENTS.md`.
 - Health on the maintainer machine: `forge doctor` PASS from both the source checkout and the installed copy; 18 self-tests PASS.
 - This release (6.14.0): CommonLibSSE-NG v14.1.0 -> v17.0.0 with a real `native-build` of a scaffolded plugin, Go 1.27.3 -> 1.27.4 with rebuilt helpers, houseCARL 2.1.2 -> 2.2.0 installed and checked; `sdk-install` retains an older-pin checkout; `Install-HouseCarl.ps1` installs the plugin files beside `server\`. 6.13.1 brought two field-report fixes and a README built on real output.
@@ -22,7 +22,7 @@
 
 ## Next
 
-NEXT ACTION: finish 6.14.0 per `PLAN.md` (R2 full gate -> R3 push/CI/release -> R4 live update + doctor -> C5 live SDK vault migration).
+NEXT ACTION: none open for 6.14.0. Runtime proof (in-game SKSE load of a v17 DLL) remains the standing gap.
 
 Build/run: `forge.cmd self-test`; gate `python scripts/validate_repository.py --scope full --write-reports`; logs `~/.skyrim-forge/logs/` (invocations.jsonl) and `%LOCALAPPDATA%\Skyrim-Forge\logs\housecarl-install.log`.
 
@@ -33,6 +33,17 @@ Build/run: `forge.cmd self-test`; gate `python scripts/validate_repository.py --
 ## Release log
 
 Newest first. Each entry records what was verified for that release at the time.
+
+### Forge 6.14.0 pin moves: CommonLibSSE-NG 17, Go 1.27.4, houseCARL 2.2.0 (2026-12-01)
+- Start: `47df12c` (6.13.1). `check_freshness.py --online` reported DRIFT for all three pins.
+- CommonLibSSE-NG v14.1.0 -> v17.0.0 (`0048f73`): both locks, upstream v17 dependency list, commonlib-shared `def5f6c` via upstream's SHA512 fetch, `COMMONLIB_PREBUILT OFF`. Real build with an isolated config: `forge native-scaffold` + `forge native-build --approve` end to end, MSVC 19.52.37029.0, CMake 4.5.0-rc1, Ninja, vcpkg baseline `00c5775`, 546/546 steps, no prebuilt; `ForgeProbe17.dll` 489,472 B (sha256 `1721f11d...`), PE audit PASS, exports SKSEPlugin_Load/Query/Version, imports only Windows/UCRT/VC runtime. Template unchanged. `previous_pin` and `docs/NATIVE-SOURCE-LOCK.md` keep the v14.1.0 route and list the v15-v17 breaks.
+- `sdk-install` retains a clean older-pin checkout as `<id>.pin-<12>`. Live vault: v14.1.0 kept at `commonlibsse_ng.pin-896f6d02e465`, v17.0.0 fetched, all five SDKs `current`.
+- Go 1.27.4: helpers rebuilt twice byte-identical (linux `d007fbbc...`, win `893afd1d...`); CI "Reproducible repository gate" reproduced them on the pushed SHA.
+- houseCARL 2.2.0: asset SHA-256 `677c0c2e...` equals the GitHub digest (online pin test PASS). The 6.13.1 installer replaced only `server\`, leaving 2.1.1 skills that call the refused `housecarl_skypatcher_layer`; the installer now installs the plugin files too (backup, full rollback; verifier found and the fix closed a rollback gap for newly added items). Live: `-CheckOnly` failed on the stale plugin files, the rerun installed them, `-CheckOnly` then PASS ("houseCARL 2.2.0 ... plugin 2.2.0"); MCP handshake serverInfo houseCARL 2.2.0, 31 tools, `housecarl_layer` present, old name absent. Pack skills use `housecarl_layer` and `provider=` (checked against the live tools/list schema).
+- Gate: `validate_repository.py --scope full --write-reports` PASS (517 tests, 7 skipped; the first run caught a form feed in STATE.md and stale version strings in README.md and main.go), preflight PASS.
+- Shipped: pushed `704717d25c18bb96e224304f331c767ca4c59c6f`; every check on that SHA success (CI incl. reproducible gate and Windows installer, CodeQL x4, Dependabot, Publish release); tag `v6.14.0` on that SHA with 8 assets, all matching `SHA256SUMS.txt`; the extracted ZIP runs `forge.cmd version` (6.14.0), `doctor` PASS with 0 warnings and an MCP session (75 tools) from outside its folder. 0 open Dependabot/code-scanning/secret-scanning alerts.
+- Live install: `Update-Forge.ps1 -ReleaseVersion 6.14.0` (config backed up first; 6.13.1 kept as last good); 617/617 files match the release manifest; `skyrim-forge doctor` PASS with 0 warnings; self-test PASS; `config.toml` changed only in the version string.
+- Not verified: no v17 DLL loaded in Skyrim; houseCARL 2.2.0 tools beyond the handshake were not exercised against the load order.
 
 ### Forge 6.13.1 field-report fixes and presentation (2026-11-25)
 - Start: `109a8f3` (6.13.0). Baseline: preflight PASS, `validate_repository.py --scope full` PASS (509 tests), 0 open Dependabot/code-scanning/secret-scanning alerts, no open PRs.

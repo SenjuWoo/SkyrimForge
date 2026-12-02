@@ -1,6 +1,6 @@
 # Current plan (2026-12-01)
 
-Released: 6.13.1. In progress: 6.14.0 (three pin moves, each with its own gate). Earlier per-release plans are in Git history; `STATE.md` holds the verified outcome of each release.
+Released: 6.14.0 (three pin moves, each with its own gate). Earlier per-release plans are in Git history; `STATE.md` holds the verified outcome of each release.
 
 ## 6.14.0: pin moves (start `47df12c`)
 
@@ -15,11 +15,11 @@ Released: 6.13.1. In progress: 6.14.0 (three pin moves, each with its own gate).
 | C2 | CommonLibSSE-NG v14.1.0 -> v17.0.0 in both locks; deps per upstream vcpkg.json; COMMONLIB_PREBUILT OFF; previous_pin route | complete | C1 | `cmd:python -m unittest tests.test_native_sdk_integration` | @ 47df12c+wip exit=0 |
 | C3 | Real build: scaffold + `forge native-build` against v17 with pinned MSVC/vcpkg; PE audit | complete | C2 | `cmd:forge native-build C:\sf17\ws\ForgeProbe17 C:\sf17\ws\out --approve` | `cmd:forge native-build ... --approve` @ 47df12c+wip exit=0; MSVC 19.52.37029.0, 546/546, ForgeProbe17.dll 489,472 B sha256 1721f11d..., PE audit PASS, 3 SKSE exports, no prebuilt |
 | C4 | Docs/skills for v17 (NATIVE-SOURCE-LOCK.md, toolchain-setup, REX::TSingleton/TEnumSet) | complete | C3 | `file:docs/NATIVE-SOURCE-LOCK.md` | - |
-| C5 | Live SDK vault migration via sdk-install (retains v14.1.0 checkout) | pending | C1 | `cmd:forge sdk-install commonlibsse_ng --approve` | - |
+| C5 | Live SDK vault migration via sdk-install (retains v14.1.0 checkout) | complete | C1 | `cmd:forge sdk-install commonlibsse_ng --approve` | `cmd:skyrim-forge sdk-install commonlibsse_ng --approve` @ 704717d exit=0; retained commonlibsse_ng.pin-896f6d02e465, v17 current |
 | R1 | Version 6.14.0 mirrors, CHANGELOG.md/txt, DECISIONS, STATE | complete | P1-C5 | `cmd:python scripts/preflight.py` | `cmd:python scripts/preflight.py` @ 47df12c+wip exit=0 PASS |
 | R2 | Full gate | complete | R1 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | `cmd:python scripts/validate_repository.py --scope full --write-reports` @ 47df12c+wip exit=0 PASS x2 (517 tests, 7 skipped); first run caught a form feed in STATE.md and stale version strings in README.md and main.go, fixed and helpers rebuilt (linux d007fbbc..., win 893afd1d..., byte-identical twice) |
-| R3 | Commit, push, exact-SHA CI, release, asset hashes vs SHA256SUMS.txt | pending | R2 | `cmd:gh run list --commit <sha>` | - |
-| R4 | Update-Forge.ps1 -ReleaseVersion 6.14.0; skyrim-forge doctor | pending | R3 | `cmd:skyrim-forge doctor` | - |
+| R3 | Commit, push, exact-SHA CI, release, asset hashes vs SHA256SUMS.txt | complete | R2 | `cmd:gh run list --commit <sha>` | `cmd:gh api .../commits/704717d.../check-runs` all success; v6.14.0 on 704717d, 8 assets OK vs SHA256SUMS.txt |
+| R4 | Update-Forge.ps1 -ReleaseVersion 6.14.0; skyrim-forge doctor | complete | R3 | `cmd:skyrim-forge doctor` | `cmd:skyrim-forge doctor` @ 704717d exit=0 PASS 0 warnings; 617/617 manifest |
 
 Decisions: commonlib-shared comes from upstream's SHA512-pinned FetchContent route (portable; the overlay port would need a machine path). Scaffolds force COMMONLIB_PREBUILT OFF. Version is 6.14.0 because the native SDK line changes.
 Assumptions: the local Go toolchain folder named go1.27.3 actually holds go1.27.4 (its VERSION file says so); GOTOOLCHAIN pins the exact version anyway.
