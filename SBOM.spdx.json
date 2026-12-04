@@ -1,13 +1,13 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-12-04T00:36:45Z",
+    "created": "2026-12-04T08:40:34Z",
     "creators": [
       "Tool: Skyrim Forge validator 6.15.1"
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.15.1/9f42af900d54",
+  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.15.1/1b483569fcea",
   "files": [
     {
       "SPDXID": "SPDXRef-File-.editorconfig",
@@ -6220,6 +6220,21 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-File-tests-test-nexus-changelog.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "917f6d88ab4a785d083eb19f754a741c3d7d28106db7e3f7c61aa2649a880268"
+        }
+      ],
+      "copyrightText": "NOASSERTION",
+      "fileName": "./tests/test_nexus_changelog.py",
+      "licenseConcluded": "MIT",
+      "licenseInfoInFiles": [
+        "MIT"
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-File-tests-test-nexus-publication.py",
       "checksums": [
         {
@@ -7014,7 +7029,7 @@
       ],
       "name": "Skyrim Forge",
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "e458b93bd5d13c338c7f2ebce7c0d99aff95b2d5"
+        "packageVerificationCodeValue": "16a3c8e0d0b4abf87b3c68f74e2e530162476597"
       },
       "versionInfo": "6.15.1"
     },
@@ -9134,6 +9149,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-File-tests-test-native-vcs-reproducibility.py",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-Forge"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-File-tests-test-nexus-changelog.py",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-Package-Forge"
     },

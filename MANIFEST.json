@@ -2486,6 +2486,12 @@
     },
     {
       "executable": false,
+      "path": "tests/test_nexus_changelog.py",
+      "sha256": "917f6d88ab4a785d083eb19f754a741c3d7d28106db7e3f7c61aa2649a880268",
+      "size": 3674
+    },
+    {
+      "executable": false,
       "path": "tests/test_nexus_publication.py",
       "sha256": "51a09e8876379b5038fe919ea3afdf821275d9df2235453dc5c94d45982e3dbb",
       "size": 18192
