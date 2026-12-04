@@ -39,6 +39,8 @@ Target: 6.15.0, an owner upgrade pass (start `cc37864`, 6.14.0). Earlier per-rel
 | R1 | Version 6.15.0 mirrors, changelogs, DECISIONS, STATE; full gate twice | complete | F1-F15 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | `cmd:python scripts/validate_repository.py --scope full --write-reports @ c888a40 exit=0` (twice, then a confirming run) |
 | R2 | Verifier pass on the diff | complete | R1 | verifier verdict | verifier: gates pass; 2 should-fix and 1 nit fixed before the commit |
 | R3 | Commit, push, exact-SHA CI, release, asset hashes, `Update-Forge.ps1`, doctor | complete | R2 | `cmd:skyrim-forge doctor` | `cmd:skyrim-forge doctor @ c888a40 exit=0`; tag `v6.15.0`, 7/7 asset hashes, 367/367 installed files |
+| P1 | 6.15.1: `nexus-changelog`, undeploy/deploy backups, FOMOD exclusivity, batched Papyrus compile, portable light plugins, SPID `A+B` lint, `-ReplaceEdited`; full gate twice | complete | R3 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | `cmd:python scripts/validate_repository.py --scope full --write-reports @ 6435275 exit=0` (twice, then a confirming run; 577 tests) |
+| P2 | 6.15.1: push, exact-SHA CI, release, asset hashes, `Update-Forge.ps1`, doctor | complete | P1 | `cmd:skyrim-forge doctor` | `cmd:skyrim-forge doctor @ 6435275 exit=0`; tag `v6.15.1`, 7/7 asset hashes; first push `1b48356` failed preflight and published nothing |
 
 ## Decisions
 

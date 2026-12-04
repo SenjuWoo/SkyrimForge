@@ -50,6 +50,10 @@ Newest first. Each entry records what was verified for that release at the time.
 - SPID lint: several `A+B` terms in one filter field (both linters).
 - Declined: `bsa-extract` writing outside the workspace (the write boundary is deliberate; since 6.15.0 the refusal names the accepted folder and the fix).
 - `Install-Skyrim-Pack.ps1 -ReplaceEdited`. The lesson's other half (register the MCP server at project scope) is declined: see `DECISIONS.md`.
+- Gate: `validate_repository.py --scope full --write-reports` twice plus a confirming run, all PASS (577 tests); preflight PASS; one verifier pass (ten findings: changelog group names outside the usual list, a wrapped line that starts with a version, `[v1.2.0]`, a footer after a rule, the stale HEDR line in `PLUGIN-INVARIANTS.md`, `form_id_layout` missing from the schema and its type check fixed before the commit; left: `[Unreleased]` is skipped without a note, older `changed_backup` copies are not pruned, a batch compile timeout names no script).
+- Shipped: the first push `1b48356` failed CI preflight (the manifest was written while the new test file was untracked) and published nothing. Fixed in `64352754b2a3e413c70ca4c2f00a83a8f19462b0`: CI and release success on that SHA; tag `v6.15.1` on it with 8 assets, 7/7 matching `SHA256SUMS.txt`; the extracted ZIP runs `forge.cmd version` (6.15.1), `doctor` PASS, `nexus-changelog --help` and an MCP session listing 75 tools from outside its folder. 0 open Dependabot/code-scanning/secret-scanning alerts.
+- Live install: `Update-Forge.ps1 -ReleaseVersion 6.15.1` (config backed up first; 6.15.0 kept as last good); `version` 6.15.1, doctor PASS (exit 0, `tool:xmake` listed as before), self-test PASS; `config.toml` changed only in the version string. Installed files were not compared against the manifest this time.
+- Not verified: `undeploy`, `deploy` and `plugin-build` output were not exercised in a game; `nexus-changelog` output was not pasted into a real Nexus page.
 
 ### Forge 6.15.0 owner pass: errors, startup, uninstall, houseCARL skills from its release (2026-12-03)
 - Start: `cc37864` (6.14.0). Baseline and ranked findings: `PLAN.md`.
