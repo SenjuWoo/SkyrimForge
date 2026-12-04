@@ -11,7 +11,9 @@ Short runbook for agents. The repository is the product; a release is a separate
 | Native SDK pins | `references/NATIVE-SOURCE-LOCK.json`, `references/SDK-LOCK.json` |
 | Go toolchain | `go-version` in `.github/workflows/ci.yml` and `release.yml` |
 | MCP protocol revisions | `MODERN_PROTOCOL` / `LEGACY_PROTOCOLS` in `skyrim_forge/mcp_server.py` |
-| Current state | `STATE.md` (version, done, gaps, evidence) |
+| houseCARL tool surface the pack skills are checked against | `integrations/skyrim-pack/housecarl-tools.json` (regenerate on every houseCARL pin move) |
+| houseCARL's own skills | not in this repository: `Install-Skyrim-Pack.ps1` installs them from the installed houseCARL release (`housecarl.skills` in `PACK.json` lists the names) |
+| Current state | `STATE.md` (version, done, gaps, evidence); older releases in `RELEASE-LOG.md` |
 
 Never bump a pin because a newer tag exists. Change one only with the gate named in `scripts/check_freshness.py --online`.
 
@@ -32,7 +34,9 @@ Never bump a pin because a newer tag exists. Change one only with the gate named
 | Native BSA, PEX, NIF, data kinds | `skyrim_forge/bsa.py`, `pex.py`, `nif.py`, `nif_blender.py`, `datakinds.py` |
 | Spriggit, voice, deploy, Creation Kit | `skyrim_forge/spriggit.py`, `audio.py`, `deploy.py`, `ck.py` |
 | Evidence tiers, facts/routes, Nexus API, tool lock | `skyrim_forge/check.py`, `facts.py` + `references/SKYRIM-FACTS.json`, `nexus_api.py`, `tools_lock.py` + `references/TOOLS-LOCK.json` |
-| CLI contract (exit codes, invocation log) | `skyrim_forge/cli.py` |
+| CLI contract (exit codes, error JSON, invocation log) | `skyrim_forge/cli.py`, `errors.py`; per-command help and examples in `cli_help.py` |
+| Doctor groups and failures | `skyrim_forge/environment.py` |
+| Install, update, uninstall, AppData guard | `Install-or-Update.ps1`, `Update-Forge.ps1`, `Uninstall-Forge.ps1`, `scripts/Forge-AppData.ps1` |
 | Release publication | `scripts/publish_release.py`, `.github/workflows/release.yml` |
 
 ## Loop
@@ -44,9 +48,10 @@ python -m unittest discover -s tests -q   # SBOM schema test needs: pip install 
 python scripts/validate_repository.py --scope full --write-reports
 .\forge architect-recommend request.json   # route before writing
 .\forge quality-plan --types papyrus,native  # relevant checks only
+python scripts/measure_startup.py        # cold-start and doctor timings, JSON
 ```
 
-`preflight.py` is the cheap gate; `validate_repository.py --scope full` is the release gate and writes `VALIDATION.json`. Do not claim `PASS` for a category that was skipped or blocked.
+`preflight.py` is the cheap gate; `validate_repository.py --scope full` is the release gate and writes `VALIDATION.json`. Its output ends with `failures` (check, file, cause). A new command needs a `cli_help.py` entry; `tests/test_cli_examples.py` fails without one. Do not claim `PASS` for a category that was skipped or blocked.
 
 ## Boundaries
 

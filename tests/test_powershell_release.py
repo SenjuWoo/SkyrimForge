@@ -5,6 +5,10 @@ import unittest
 from pathlib import Path
 
 
+import os
+# Installer tests must not pick up a houseCARL installed on this machine.
+os.environ.setdefault('SKYRIM_FORGE_HOUSECARL_ROOT', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'no-housecarl-here'))
+
 ROOT = Path(__file__).resolve().parents[1]
 
 from _workflows import workflows_dir

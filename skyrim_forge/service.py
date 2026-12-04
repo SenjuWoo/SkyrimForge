@@ -1,47 +1,115 @@
 from __future__ import annotations
 
 from dataclasses import asdict, is_dataclass
+from importlib import import_module
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
-from .archive import inspect_archive
-from .architecture import recommend as recommend_architecture
-from .knowledge import lookup as knowledge_lookup, status as knowledge_status
-from .performance import compare_reports, metrics as performance_metrics, presentmon_csv
-from .quality import audit as quality_audit, plan as quality_plan
-from .audio import create_fuz as audio_create_fuz, extract_fuz as audio_extract_fuz, inspect as audio_inspect, validate_voice_tree
-from .textures import generate as texture_generate, inspect as texture_inspect
-from .maintenance import install_schedule, remove_schedule, run as maintenance_run, schedule_status
-from .automation import run_job, validate_job
-from .capabilities import get_capability, registry as capability_registry
 from .config import ForgeConfig, configure_value, load_config, save_config
-from .environment import discover_tools, doctor
-from .frameworks import lint_paths, self_test as framework_self_test
-from .framework_builder import build as build_framework, validate_plan as validate_framework_plan
-from .fomod import build_fomod, self_test as fomod_self_test, simulate_plan, validate_fomod, validate_plan as validate_fomod_plan, write_scaffold
-from .conflicts import find_records, mo2_sources, resolve_load_order
 from .errors import ApprovalError, ValidationError
-from .loadorder import parse_plugins_file
-from .seq import build_seq
-from .modtree import inspect_mod_directory
-from .native import audit_binary as audit_native_binary, audit_project as audit_native_project, build_project as build_native_project, scaffold as scaffold_native, validate_plan as validate_native_plan
-from .papyrus import analyze_sources, compile_scripts
-from .nexus import audit_plan as audit_nexus_plan, build_publication_bundle, load_and_validate_plan as load_nexus_plan, policy_status as nexus_policy_status, render_mod_page, self_test as nexus_self_test, write_scaffold as write_nexus_scaffold
-from .plugin_header import inspect_plugin_header
-from .plugin_writer import build_plugin, validate_plan
-from .records import query_records
-from .release import build_release, validate_release_tree
-from .sdk import sdk_install, sdk_status
-from .skse_pe import audit_imports as pe_audit_imports, inspect as pe_inspect, verify_reproducible as pe_verify_reproducible
 from .strictjson import dumps, load
-from .telemetry import correlate as correlate_framework_logs
-from .tools import tool_status, resolve_tool
-from .toolchain import scan_tool_source, import_tool, import_all_tools, configure_existing_tool, resolve_capability, toolchain_status, reuse_reverse_tools
-from .tool_adapters import bsarch_info, bsarch_unpack, bsarch_pack, deadmesh_scan, champollion_decompile, synthesis_run
-from .vfs_sandbox import test_install as sandbox_test_install
 from .version import VERSION
 from .safety import require_approval, require_read, require_within
 from .util import atomic_write_text
+
+
+def _lazy(module: str, name: str) -> Callable[..., Any]:
+    """Stand-in for `from .module import name` that imports the module on first call.
+
+    Importing every subsystem up front cost ~135 ms on each `forge` start, including
+    `version`, `--help` and usage errors. The stand-in keeps the module-level name (so
+    `mock.patch("skyrim_forge.service.<name>")` still works) and forwards the call unchanged.
+    """
+    def call(*args: Any, **kwargs: Any) -> Any:
+        return getattr(import_module(f".{module}", __package__), name)(*args, **kwargs)
+    call.__name__ = call.__qualname__ = name
+    call.__module__ = f"{__package__}.{module}"
+    return call
+
+
+inspect_archive = _lazy("archive", "inspect_archive")
+recommend_architecture = _lazy("architecture", "recommend")
+knowledge_lookup = _lazy("knowledge", "lookup")
+knowledge_status = _lazy("knowledge", "status")
+compare_reports = _lazy("performance", "compare_reports")
+performance_metrics = _lazy("performance", "metrics")
+presentmon_csv = _lazy("performance", "presentmon_csv")
+quality_audit = _lazy("quality", "audit")
+quality_plan = _lazy("quality", "plan")
+audio_create_fuz = _lazy("audio", "create_fuz")
+audio_extract_fuz = _lazy("audio", "extract_fuz")
+audio_inspect = _lazy("audio", "inspect")
+validate_voice_tree = _lazy("audio", "validate_voice_tree")
+texture_generate = _lazy("textures", "generate")
+texture_inspect = _lazy("textures", "inspect")
+install_schedule = _lazy("maintenance", "install_schedule")
+remove_schedule = _lazy("maintenance", "remove_schedule")
+maintenance_run = _lazy("maintenance", "run")
+schedule_status = _lazy("maintenance", "schedule_status")
+run_job = _lazy("automation", "run_job")
+validate_job = _lazy("automation", "validate_job")
+get_capability = _lazy("capabilities", "get_capability")
+capability_registry = _lazy("capabilities", "registry")
+discover_tools = _lazy("environment", "discover_tools")
+doctor = _lazy("environment", "doctor")
+lint_paths = _lazy("frameworks", "lint_paths")
+framework_self_test = _lazy("frameworks", "self_test")
+build_framework = _lazy("framework_builder", "build")
+validate_framework_plan = _lazy("framework_builder", "validate_plan")
+build_fomod = _lazy("fomod", "build_fomod")
+fomod_self_test = _lazy("fomod", "self_test")
+simulate_plan = _lazy("fomod", "simulate_plan")
+validate_fomod = _lazy("fomod", "validate_fomod")
+validate_fomod_plan = _lazy("fomod", "validate_plan")
+write_scaffold = _lazy("fomod", "write_scaffold")
+find_records = _lazy("conflicts", "find_records")
+mo2_sources = _lazy("conflicts", "mo2_sources")
+resolve_load_order = _lazy("conflicts", "resolve_load_order")
+parse_plugins_file = _lazy("loadorder", "parse_plugins_file")
+build_seq = _lazy("seq", "build_seq")
+inspect_mod_directory = _lazy("modtree", "inspect_mod_directory")
+audit_native_binary = _lazy("native", "audit_binary")
+audit_native_project = _lazy("native", "audit_project")
+build_native_project = _lazy("native", "build_project")
+scaffold_native = _lazy("native", "scaffold")
+validate_native_plan = _lazy("native", "validate_plan")
+analyze_sources = _lazy("papyrus", "analyze_sources")
+compile_scripts = _lazy("papyrus", "compile_scripts")
+audit_nexus_plan = _lazy("nexus", "audit_plan")
+build_publication_bundle = _lazy("nexus", "build_publication_bundle")
+load_nexus_plan = _lazy("nexus", "load_and_validate_plan")
+nexus_policy_status = _lazy("nexus", "policy_status")
+render_mod_page = _lazy("nexus", "render_mod_page")
+nexus_self_test = _lazy("nexus", "self_test")
+write_nexus_scaffold = _lazy("nexus", "write_scaffold")
+inspect_plugin_header = _lazy("plugin_header", "inspect_plugin_header")
+build_plugin = _lazy("plugin_writer", "build_plugin")
+validate_plan = _lazy("plugin_writer", "validate_plan")
+query_records = _lazy("records", "query_records")
+build_release = _lazy("release", "build_release")
+validate_release_tree = _lazy("release", "validate_release_tree")
+sdk_install = _lazy("sdk", "sdk_install")
+sdk_status = _lazy("sdk", "sdk_status")
+pe_audit_imports = _lazy("skse_pe", "audit_imports")
+pe_inspect = _lazy("skse_pe", "inspect")
+pe_verify_reproducible = _lazy("skse_pe", "verify_reproducible")
+correlate_framework_logs = _lazy("telemetry", "correlate")
+tool_status = _lazy("tools", "tool_status")
+resolve_tool = _lazy("tools", "resolve_tool")
+scan_tool_source = _lazy("toolchain", "scan_tool_source")
+import_tool = _lazy("toolchain", "import_tool")
+import_all_tools = _lazy("toolchain", "import_all_tools")
+configure_existing_tool = _lazy("toolchain", "configure_existing_tool")
+resolve_capability = _lazy("toolchain", "resolve_capability")
+toolchain_status = _lazy("toolchain", "toolchain_status")
+reuse_reverse_tools = _lazy("toolchain", "reuse_reverse_tools")
+bsarch_info = _lazy("tool_adapters", "bsarch_info")
+bsarch_unpack = _lazy("tool_adapters", "bsarch_unpack")
+bsarch_pack = _lazy("tool_adapters", "bsarch_pack")
+deadmesh_scan = _lazy("tool_adapters", "deadmesh_scan")
+champollion_decompile = _lazy("tool_adapters", "champollion_decompile")
+synthesis_run = _lazy("tool_adapters", "synthesis_run")
+sandbox_test_install = _lazy("vfs_sandbox", "test_install")
 
 
 def plain(value: Any) -> Any:
@@ -237,7 +305,7 @@ class ForgeService:
         import_paths = [self._read(item) for item in configured_imports]
         flags_value = flags_file or (str(self.config.papyrus_flags) if self.config.papyrus_flags else "")
         if not flags_value:
-            raise ValueError("Papyrus flags file is not configured; pass --flags-file or set papyrus.flags")
+            raise ValidationError("Papyrus flags file is not configured; pass --flags-file or set papyrus.flags")
         return compile_scripts(
             self.config,
             source_paths,
@@ -286,7 +354,7 @@ class ForgeService:
         release_root = self._read(root)
         if target == "nexus":
             if not publication_plan:
-                raise ValueError("--publication-plan is required for target=nexus")
+                raise ValidationError("--publication-plan is required for target=nexus")
             plan_path = self._read(publication_plan)
             return audit_nexus_plan(load_nexus_plan(plan_path), release_root, evidence_base=plan_path.parent)
         return validate_release_tree(release_root)
@@ -295,7 +363,7 @@ class ForgeService:
         release_root = self._read(root)
         if target == "nexus":
             if not publication_plan:
-                raise ValueError("--publication-plan is required for target=nexus")
+                raise ValidationError("--publication-plan is required for target=nexus")
             return build_publication_bundle(self._read(publication_plan), release_root, Path(output), self.config.workspace_root, approved=approved)
         return build_release(release_root, require_within(Path(output), self.config.workspace_root), self.config.workspace_root, approved=approved)
 
@@ -371,7 +439,7 @@ class ForgeService:
                                     day=day, time=time)
         if action == "remove":
             return remove_schedule()
-        raise ValueError(f"Unknown schedule action: {action}")
+        raise ValidationError(f"Unknown schedule action: {action}")
 
     def texture_inspect(self, path: str) -> dict[str, Any]:
         return texture_inspect(self._read(path))

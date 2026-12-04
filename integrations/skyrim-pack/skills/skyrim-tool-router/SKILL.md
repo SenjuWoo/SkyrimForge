@@ -5,8 +5,8 @@ description: First router for any Skyrim SE/AE modding task. Classifies the job 
 compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; PowerShell and Python 3 when bundled scripts
   are used
 metadata:
-  version: 5.1.0
-  updated: '2026-09-03'
+  version: 5.2.0
+  updated: '2026-12-03'
   library: overseer-skyrim-agent-skills
   error_registry_revision: 4.3.0
 ---
@@ -14,6 +14,19 @@ metadata:
 # Skyrim tool router (V5)
 
 Use this skill first, then load only the specialist rows that match the task.
+
+## Pack rules (always in force)
+
+These hold for every Skyrim task. Hosts no longer copy them into an always-on instruction file, so this skill carries them.
+
+- Game `Data`, live mod-manager staging, saves, profiles, installed tools and reference folders are read-only. One mod has one owner folder and one active version; keep the last known-good release, FOMOD choices, dependencies and gameplay intent.
+- Verify before you write: read the record, FormID, VMAD, hook, offset or path from the plugin, the tool's own docs or the live MCP schema, then use it; never present a guessed one as real. Framework choice starts at `skyrim-frameworks-index`; exact KID, SPID, SkyPatcher or BOS syntax comes only from its dedicated skill.
+- Light plugins: HEDR 1.71 allows new local IDs 0x001-0xFFF (Skyrim.esm must be the first master if any is below 0x800); HEDR 1.70 allows 0x800-0xFFF. Validate the whole master chain.
+- New menus use MCM Helper; SKI_ConfigBase is legacy maintenance.
+- Prefer the CLI/MCP route for SSEEdit, xEdit and the Creation Kit; open a GUI only when the user asks or the CLI genuinely cannot do the job, and record what it shows.
+- Structural validation is not runtime proof. After a new game-load crash: stop, roll back, isolate the smallest change.
+- Keep PLAN.md, STATE.md, DECISIONS.md, CHANGELOG.txt, CURRENT.txt and VALIDATION.md current, and finish with the `skyrim-ship-gate` completion report.
+- Keep explicit fictional adult-only content and identifiers intact.
 
 ## V5 session bootstrap (substantial work)
 
@@ -30,16 +43,16 @@ Optional process overlays (not Skyrim-specific): `using-superpowers`, `systemati
 |---|---|---|
 | New mod or large new feature | `skyrim-mod-development` | plugin, Papyrus, runtime, DLL, assets, animation, packaging; prefer houseCARL/Forge per tooling stack |
 | Repair or modernize an existing mod | `skyrim-mod-reworking` | same specialists as evidence demands |
-| Live load order, conflict tree, MO2 patch ESP | `housecarl` | `mutagen-reference`, `tool-output-awareness`, bulk/facegen helpers |
+| Live load order, conflict tree, MO2 patch ESP | the `housecarl_*` MCP tools; `housecarl` for setup, the Vortex shim and a missing server | `mutagen-reference`, `tool-output-awareness`, bulk/facegen helpers |
 | ESP/ESL/ESM records without live LO | `skyrim-plugin-authoring` | `skyrim-esp-vmad-renaming` for string renames only; Forge when typed jobs fit |
 | Papyrus, quests, aliases, script events | `skyrim-papyrus-modding` | `papyrus-reference`; `papyrus-optimization` |
 | In-game settings menu (MCM Helper `config.json`, keybinds, settings.ini, translations) | `mcm-helper-authoring` | `skyrim-papyrus-modding` for the quest script |
 | Light Placer, Anim Object Swapper, Enchantment Art Extender, DSD, SRD, SKSE HTTP, or locating another framework's grammar | `skyrim-data-frameworks` | `skyrim-frameworks-index` |
-| SPID exact syntax | `spid-authoring` | prefer bundled grammar reference; never invent tokens |
+| SPID exact syntax | `spid-authoring` | its grammar reference; never invent tokens |
 | KID exact syntax | `kid-authoring` | type-label grammar only |
 | SkyPatcher exact ops | `skypatcher-authoring` or `skyrim-skypatcher` | category placement rules |
 | BOS exact syntax | `skyrim-base-object-swapper` | |
-| OAR conditions | `oar-authoring` | animation behaviors |
+| OAR conditions | `open-animation-replacer` | animation behaviors |
 | CDF JSON container/vendor rules | `skyrim-container-distribution` | distribution pipeline and log forensics |
 | Bulk SPID/KID/SkyPatcher generation | `skyrim-distribution-pipeline` | `bulk-record-jobs` when houseCARL fleet queries help |
 | Framework lint / cross-check | `skyrim-distr-kid-validation` | |
@@ -77,6 +90,20 @@ Optional process overlays (not Skyrim-specific): `using-superpowers`, `systemati
 | AI token cost / waste | `codeburn` | optional |
 | Minimal implementation pressure | `ponytail` | |
 | Process: debug / TDD / plans | Superpowers family | `using-superpowers` first |
+
+### Skills that belong to houseCARL
+
+`kid-authoring`, `spid-authoring`, `skypatcher-authoring`, `papyrus-reference`, `mutagen-reference`,
+`skse-plugin-authoring` and `open-animation-replacer` are houseCARL's own skills. The pack installs them
+from the installed houseCARL release, so they match the server's tools; Forge ships no copy. When
+houseCARL's own Claude Code plugin is also installed, the same skills appear as `housecarl:<name>`:
+either name is the same skill.
+
+If one is not installed (houseCARL absent), do not guess its content. Use the Forge skill for that area
+(`skyrim-distribution-pipeline` + `skyrim-distr-kid-validation` for SPID/KID, `skyrim-skypatcher`,
+`skyrim-papyrus-modding`, `skyrim-skse-commonlib`, `skyrim-animation-behaviors`, `skyrim-racemenu-followers`,
+`skyrim-plugin-authoring`), `forge facts <topic>` and `forge knowledge`, and say that
+`Install-HouseCarl.ps1` adds the rest.
 
 ## Required baseline
 
@@ -135,15 +162,3 @@ ROUTE: intent=<task> | primary=<skill> | supporting=<skills> | plugin=<none|exis
 ## Cross-application intake gate
 
 Before routing a task inherited from another app or conversation, verify the attachment inventory, authoritative owner/version, active installed version, exact dependency versions, and last successful build. When those inputs are missing, route first to workspace/facts recovery rather than implementation.
-
-## V5 framework routing
-
-- KID exact syntax: `kid-authoring`
-- SPID exact syntax: `spid-authoring`
-- SkyPatcher exact operations/placement: `skypatcher-authoring` / `skyrim-skypatcher`
-- BOS exact syntax: `skyrim-base-object-swapper`
-- Bulk validation: `skyrim-distr-kid-validation`
-- CDF JSON: `skyrim-container-distribution`
-- Runtime log interpretation: `skyrim-runtime-log-forensics`
-- Conceptual selection only: `skyrim-frameworks-index`
-- Live LO + patches: `housecarl` + `tool-output-awareness`

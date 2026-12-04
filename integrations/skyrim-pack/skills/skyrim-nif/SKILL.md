@@ -5,13 +5,13 @@ description: Read and manipulate NIF 3D mesh files. Use when the user wants to i
 
 # Skyrim NIF Module
 
-Read and manipulate Skyrim SE/AE NIF (`NetImmerse Format`, version `20.2.0.7`, BS version `100`) 3D mesh files using **houseCARL 2.2.0** (`housecarl_nif_inspect`, `housecarl_nif_set`) and **Skyrim Forge** (`dmscan`, `NIF Optimizer`, `NIFAnalyzer`, `NifSkope`).
+Read and manipulate Skyrim SE/AE NIF (`NetImmerse Format`, version `20.2.0.7`, BS version `100`) 3D mesh files using **houseCARL 2.2.1** (`housecarl_nif_inspect`, `housecarl_nif_set`) and **Skyrim Forge** (`dmscan`, `NIF Optimizer`, `NIFAnalyzer`, `NifSkope`).
 
 ## Tool Routing
 
 1. **houseCARL MCP (`housecarl_nif_inspect`, `housecarl_nif_set`)**:
    - Inspects NIF blocks, node hierarchy, `BSLightingShaderProperty` / `BSEffectShaderProperty` flags (`ShaderFlags1`, `ShaderFlags2`), `BSShaderTextureSet` slots, string table entries, and FaceGen eye/tint flags directly across VFS or mod folders.
-   - Modifies texture paths, shader flags, alpha/parallax/PBR properties, node transforms, and string table entries safely with backup preservation.
+   - `housecarl_nif_set` writes one whitelisted value per call, verified before it lands: `set_path` (a `BSShaderTextureSet` slot with `texture_slot=`, or a header string such as a `.bgsm`, `.tri` or physics-xml reference without it), `rename_shape` / `rename_node`, `set_flags` (NiAVObject flags), `set_scale`, `set_partition`, `set_alpha`, `set_shader_value` (glossiness, specular, emissive, alpha). It does not edit `ShaderFlags1`/`ShaderFlags2` bits or node transforms beyond scale; use NifSkope or Blender for those. The edited mesh goes into a new houseCARL mod folder by default (original untouched); `in_place=true` overwrites the loose copy with no backup.
    - Note: `housecarl_nif_set` is excluded in the `Lean` and `ReadOnly` Hermes toolsets by default to save schema bytes; call it via `toolbox` or enable the `Full` toolset when mutating NIFs via MCP.
 2. **Skyrim Forge CLI (`forge`)**:
    - Runs `dmscan` / `NIFAnalyzer` for mesh validation, `SSE NIF Optimizer` / `Cathedral Assets Optimizer` for LE-to-SE conversion and headpart/BSTriShape optimization, and `bsarch` for BSA extraction/packing.
@@ -29,7 +29,7 @@ Use `housecarl_nif_inspect` on a file path or VFS-resolved mesh path (`meshes\..
 - Reports `ShaderFlags1` and `ShaderFlags2` bitmasks and decoded flag names, highlighting FaceGen eye-environment mapping bugs (`Eye_Environment_Mapping` vs `Environment_Mapping`).
 
 ### 2. Rewrite Texture Paths or Shader Flags
-Use `housecarl_nif_set` (or a targeted Python/NifSkope pass in an owned workspace):
+Use `housecarl_nif_set` for texture-slot paths, header strings and names (or a targeted Python/NifSkope pass in an owned workspace; shader flag bits need NifSkope or Python):
 - **Texture replacement**: Update `BSShaderTextureSet` slots (`0` Diffuse, `1` Normal, `2` Glow/Skin/Soft lighting, `3` Parallax/Height, `4` Cubemap, `5` EnvMask, `6` Subsurface/Inner layer, `7` Backlight/Specular).
 - **Node/String renaming**: Rename `NiNode` / `BSTriShape` names in the NIF header string table (e.g., when cloning FaceGen `BSFaceGenNiNode` headparts).
 - **Shader flag fixes**:

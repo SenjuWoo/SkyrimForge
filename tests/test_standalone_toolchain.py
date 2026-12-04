@@ -13,6 +13,9 @@ from skyrim_forge.config import ForgeConfig, ToolConfig, default_tools, save_con
 from skyrim_forge.toolchain import reuse_reverse_tools, resolve_capability
 from skyrim_forge.errors import SafetyError
 
+# Installer tests must not pick up a houseCARL installed on this machine.
+os.environ.setdefault('SKYRIM_FORGE_HOUSECARL_ROOT', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'no-housecarl-here'))
+
 ROOT=Path(__file__).resolve().parents[1]
 PS=Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32/WindowsPowerShell/v1.0/powershell.exe'
 
@@ -48,7 +51,7 @@ class ReverseReuseTests(unittest.TestCase):
         self.assertTrue(all(not r['copied'] for r in report['configured']))
         self.assertEqual(resolve_capability(self.cfg,'texture.dds.convert')['result'],'PASS')
         self.assertTrue(self.cfg.seven_zip.samefile(self.kit/'sandbox/tools/7zip/7z.exe'))
-        self.assertTrue(list(self.root.glob('config.toml.before-reverse-*.bak')))
+        self.assertEqual([p.name for p in self.root.glob('config.toml.before-reverse*.bak')], ['config.toml.before-reverse.bak'])
         self.assertFalse((self.root/'tool-vault').exists())
 
     def test_user_paths_and_pins_are_preserved(self):

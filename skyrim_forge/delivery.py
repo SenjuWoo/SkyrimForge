@@ -14,6 +14,7 @@ PRODUCT_FILES = {
     "Configure-Forge.ps1", "Configure-Toolchain.ps1", "Install-AI-Bridge.ps1",
     "Install-Forge-Skill.ps1", "Install-HouseCarl.ps1", "Install-Skyrim-Pack.ps1",
     "Install-or-Update.ps1", "Register-MCP.ps1", "Update-Forge.ps1", "PowerShell-Parse-Gate.ps1", "Run Tests.bat", "scripts/Provider-Skills.ps1", "scripts/Prune-ForgeBackups.ps1",
+    "Uninstall-Forge.ps1", "Uninstall Forge.bat", "scripts/Forge-AppData.ps1", "uabs-companion.json",
 }
 PRODUCT_PREFIXES = ("skyrim_forge/", "integrations/", "references/", "resources/",
     "schemas/", "workers/", "assets/", "examples/", "docs/", "writer/published/")
@@ -53,6 +54,15 @@ def source_files(root: Path) -> list[Path]:
                 raise ValueError(f"Source manifest mismatch: {name}")
         paths.append(path)
     return sorted(paths, key=lambda p: p.relative_to(root).as_posix().casefold())
+
+# GitHub edits CI configuration itself (Dependabot pull requests). Hashing it into MANIFEST.json made every
+# such pull request fail the manifest check before a maintainer saw it, so the hashed inventory leaves it out.
+UNHASHED_PREFIXES = (".github/",)
+
+def inventory_files(root: Path) -> list[Path]:
+    """Tracked source files recorded in MANIFEST.json and the SBOM: everything except reports and CI configuration."""
+    root = root.resolve(strict=True)
+    return [p for p in source_files(root) if p.name not in REPORTS and not p.relative_to(root).as_posix().startswith(UNHASHED_PREFIXES)]
 
 def is_product_file(name: str) -> bool:
     # Templates are product inputs; developer progress/changelogs are not mod payloads.

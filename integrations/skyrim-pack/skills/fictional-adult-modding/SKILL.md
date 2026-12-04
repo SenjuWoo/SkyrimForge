@@ -34,7 +34,7 @@ skill; it adds none.
 | New OStim or SL scene / quest | `skyrim-papyrus-modding` + `papyrus-reference` on the **installed** scripts |
 | Armor, 3BA / BHUNP, SOS, slot 52 | `biped-slot-reference` + `skyrim-assets-pbr` / `skyrim-nif` |
 | Adult follower from a preset | `skyrim-racemenu-followers` |
-| Animation conditions | `oar-authoring` + `skyrim-animation-behaviors` |
+| Animation conditions | `open-animation-replacer` + `skyrim-animation-behaviors` |
 | Records / VMAD | `skyrim-plugin-authoring` or houseCARL |
 
 Look up the installed version. Similar names are not the same lifecycle.

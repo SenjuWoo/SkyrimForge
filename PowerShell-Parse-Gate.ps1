@@ -18,9 +18,12 @@ $ResolvedRoot = (Resolve-Path -LiteralPath $CandidateRoot -ErrorAction Stop).Pat
 
 $Scripts = @(
     Get-ChildItem -LiteralPath $ResolvedRoot -File -Filter '*.ps1' -Force
-    $Workers = Join-Path $ResolvedRoot 'workers'
-    if (Test-Path -LiteralPath $Workers -PathType Container) {
-        Get-ChildItem -LiteralPath $Workers -File -Filter '*.ps1' -Force
+    # Dot-sourced helpers (scripts\) break every installer that loads them, so they are gated too.
+    foreach ($Folder in @('workers', 'scripts')) {
+        $Child = Join-Path $ResolvedRoot $Folder
+        if (Test-Path -LiteralPath $Child -PathType Container) {
+            Get-ChildItem -LiteralPath $Child -File -Filter '*.ps1' -Force
+        }
     }
 ) | Sort-Object FullName -Unique
 $Scripts = @($Scripts)

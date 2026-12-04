@@ -17,20 +17,22 @@ tools.
 
 **What houseCARL CAN do:**
 - Create topics and lines, including a topic AND all its lines in ONE call with sibling cross-links
-  (`housecarl_bulk_create`), or one nested line under an existing topic (`housecarl_create_record`).
+  (`housecarl_create` with `records=[…]`), or one nested line under an existing topic (`housecarl_create`
+  with `parent=` the topic's FormID).
 - Compose a line's contents — conditions, spoken responses, prompt, speaker, `LinkTo` chain, the result-
   script `VirtualMachineAdapter` — all as ordinary field writes (confirm field paths with
   `mutagen-reference`).
 - Compile a result (TIF) script `.psc` → `.pex` (`housecarl_compile_script`).
 - Write the start-game-enabled-quest `.seq` (`housecarl_write_seq`).
 - Check each voiced line for its `.fuz` on disk and report a **WILL BE SILENT** line (built into create;
-  re-checked by `housecarl_validate_dialogue`).
-- Validate a topic's or quest's whole dialogue graph and read the load-order-winning records
-  (`housecarl_validate_dialogue`, `housecarl_read_record`, `housecarl_cross_plugin_query`).
+  re-checked by the dialogue check, `housecarl_check findings=["dialogue"]`).
+- Validate a topic's or quest's whole dialogue graph, read the load-order-winning records, and read the
+  merged INFO order across plugins (`housecarl_check findings=["dialogue"] seeds=[…]`, `housecarl_records`,
+  `housecarl_records project={"form": "info_order"}`).
 
 **What houseCARL CANNOT do — say it, never paper over it:**
 - **Evaluate `Conditions` (CTDA).** Conditions decide *when* a line fires. houseCARL **can** statically catch a
-  meaningful subset of **malformed** conditions — `housecarl_validate_dialogue` flags a dangling form reference,
+  meaningful subset of **malformed** conditions — the dialogue check flags a dangling form reference,
   a dead quest-alias index, an unset Run On reference, and a `GetIsID` pointed at a placed instance (it recognizes
   the engine-implicit `PlayerRef` `000014`/`Player` `000007` forms, so a standard player-state gate — `HasSpell` or
   an actor-value check Run On `PlayerRef` — validates clean, not false-flagged as missing) — and it can
@@ -82,7 +84,7 @@ any of them wrong produces dialogue that looks right and plays wrong:
 
 ## Player-topic semantics — where each piece of text goes
 
-A player-choice topic can be byte-perfect — every subrecord present, `housecarl_validate_dialogue` green —
+A player-choice topic can be byte-perfect — every subrecord present, `housecarl_check findings=["dialogue"]` green —
 and still play absurdly, because these rules govern *what the player sees and hears*, which no data-layer
 check can evaluate. They cost a shipped dialogue mod a full rework; internalise them before composing a
 conversation, then reason each line through by hand.
@@ -118,8 +120,8 @@ globals — each a complete exchange. The click just selects the INFO the pre-ro
 | # | Job | How | Gotcha |
 |---|-----|-----|--------|
 | 1 | Wire topic ↔ branch ↔ quest | set `DialogTopic.Quest`/`Subtype`/`Category`; author a `DialogBranch` whose `StartingTopic` points at the topic (its entry point) | a `Custom` topic with no inbound branch or `LinkTo` is byte-valid but **never entered**; `Subtype`/`Category` enum values via `mutagen-reference` |
-| 1b | SNAM subtype marker | just set `Subtype` — `housecarl_bulk_create`/`housecarl_create_record` **auto-fill** the `SubtypeName` (SNAM) marker from it (Custom→`CUST`, Hello→`HELO`, Goodbye→`GBYE`…) and report it | the game buckets topics by this 4-char marker, so a **new** topic with a `Subtype` but a **blank** marker (0000) is a **load CTD**; only set `SubtypeName` by hand to override, or when editing a topic outside the create path (then `housecarl_validate_dialogue` flags a blank one) |
-| 1c | CK-parity subrecords | the create tools **auto-fill** the nullable subrecords the CK always writes but Mutagen omits, and report each — **crash-fixers:** INFO `FavorLevel` (CNAM)→`None` + `Flags` (ENAM)→empty, DLVW `DNAM`→`00` / `ENAM`→`00000000`; **byte-parity:** DLBR `Category` (TNAM)→`Player`, DIAL `Priority` (PNAM)→`50`, QUST `NextAliasID` (ANAM) + each objective's `Flags` (FNAM)→`0` | an INFO with no CNAM/ENAM **crashes the Creation Kit** when its topic is opened (the game tolerates it); a bare DLVW crashes the CK **Dialogue Views** editor. All are **non-override** — an explicit value always wins (incl. `Priority=0`, or `Category=Command` for a bribe/intimidate branch). `Branch` (BNAM) can't be auto-derived, so it stays yours — set it to the owning `DialogBranch`; `housecarl_validate_dialogue` **warns** a `Custom` topic with no BNAM (the same CK-views crash). `Goodbye` enders still need `Flags.Flags=Goodbye` set by hand |
+| 1b | SNAM subtype marker | just set `Subtype` — `housecarl_create` **auto-fills** the `SubtypeName` (SNAM) marker from it (Custom→`CUST`, Hello→`HELO`, Goodbye→`GBYE`…) and report it | the game buckets topics by this 4-char marker, so a **new** topic with a `Subtype` but a **blank** marker (0000) is a **load CTD**; only set `SubtypeName` by hand to override, or when editing a topic outside the create path (then the dialogue check flags a blank one) |
+| 1c | CK-parity subrecords | the create tools **auto-fill** the nullable subrecords the CK always writes but Mutagen omits, and report each — **crash-fixers:** INFO `FavorLevel` (CNAM)→`None` + `Flags` (ENAM)→empty, DLVW `DNAM`→`00` / `ENAM`→`00000000`; **byte-parity:** DLBR `Category` (TNAM)→`Player`, DIAL `Priority` (PNAM)→`50`, QUST `NextAliasID` (ANAM) + each objective's `Flags` (FNAM)→`0` | an INFO with no CNAM/ENAM **crashes the Creation Kit** when its topic is opened (the game tolerates it); a bare DLVW crashes the CK **Dialogue Views** editor. All are **non-override** — an explicit value always wins (incl. `Priority=0`, or `Category=Command` for a bribe/intimidate branch). `Branch` (BNAM) can't be auto-derived, so it stays yours — set it to the owning `DialogBranch`; the dialogue check **warns** a `Custom` topic with no BNAM (the same CK-views crash). `Goodbye` enders still need `Flags.Flags=Goodbye` set by hand |
 | 2 | Order / chain the lines | `Responses` list order + `Conditions`; `LinkTo` for topic→topic | set `PreviousDialog` ONLY for a real forced sequence |
 | 3 | Result (TIF) scripts | compose the line's `VirtualMachineAdapter` binding, then `housecarl_compile_script` | create-time teeth check the binding + `.pex` presence |
 | 4 | SEQ for start-game-enabled quests | set the quest's Start-Game-Enabled flag, then `housecarl_write_seq` | ticking the flag alone does nothing |
@@ -133,10 +135,10 @@ this skill's job.
 
 1. **Resolve the targets.** Identify the speaker (an NPC or a quest alias — its voice type matters for the
    voice check), the quest the dialogue is gated on, and whether you need a new branch or are attaching to
-   an existing topic. Read existing records with `housecarl_read_record` / `housecarl_cross_plugin_query`
-   and confirm every field path with `mutagen-reference` before composing.
+   an existing topic. Read existing records with `housecarl_records` (`formids=` for a known record,
+   `types=` + `where=` to find one) and confirm every field path with `mutagen-reference` before composing.
 
-2. **Author the topic and its lines in one call** with `housecarl_bulk_create` — declare the `DialogTopic`
+2. **Author the topic and its lines in one call** with `housecarl_create` — declare the `DialogTopic`
    first, then each `DialogResponses` with `parent` naming the topic's editorid (that nests the line into
    the topic's `Responses`, so a line cannot stand alone). A worked example — a player-choice topic with two
    lines, the second chaining on to another topic:
@@ -144,33 +146,33 @@ this skill's job.
    ```json
    records=[
      { "record_type": "DialogTopic", "editorid": "MyMod_AskRing",
-       "operations": [
+       "ops": [
          { "field_path": "Quest",   "value": "001A2B:MyMod.esp" },
          { "field_path": "Subtype", "value": "Custom" },
          { "field_path": "Name",    "value": "Tell me about the ring." } ] },
 
      { "record_type": "DialogResponses", "editorid": "MyMod_AskRing_L1", "parent": "MyMod_AskRing",
-       "operations": [
+       "ops": [
          { "field_path": "Prompt",    "value": "Tell me about the ring." },
          { "field_path": "Speaker",   "value": "0008F2:MyMod.esp" },
-         { "field_path": "Responses", "verb": "Add",
+         { "field_path": "Responses", "op": "Add",
            "compose": { "type": "DialogResponse",
                         "fields": { "Text": "It is older than this city.", "ResponseNumber": "1" } } } ] },
 
      { "record_type": "DialogResponses", "editorid": "MyMod_AskRing_L2", "parent": "MyMod_AskRing",
-       "operations": [
+       "ops": [
          { "field_path": "Speaker",   "value": "0008F2:MyMod.esp" },
-         { "field_path": "Responses", "verb": "Add",
+         { "field_path": "Responses", "op": "Add",
            "compose": { "type": "DialogResponse",
                         "fields": { "Text": "Take it, and be careful.", "ResponseNumber": "1" } } },
-         { "field_path": "LinkTo",    "verb": "Add", "value": "00C3D4:MyMod.esp" } ] }
+         { "field_path": "LinkTo",    "op": "Add", "value": "00C3D4:MyMod.esp" } ] }
    ]
    ```
 
    Three points about the shape, each checked against the write surface:
    - **`parent`** nests a line into its topic's `Responses` — how the one-shot says "this line belongs to
      that topic."
-   - **A spoken row is a composed struct:** `verb:"Add"` with `compose:{ "type":"DialogResponse", "fields":{…} }`.
+   - **A spoken row is a composed struct:** `op:"Add"` with `compose:{ "type":"DialogResponse", "fields":{…} }`.
      The `type` is required and the values sit under `fields` as **strings** (coerced server-side), so
      `"ResponseNumber":"1"`, not `1`. (`DialogResponse`, singular, is the spoken-row struct; `DialogResponses`
      is the INFO record.)
@@ -216,14 +218,16 @@ this skill's job.
    or removal prunes a master, the on-disk FormIDs shift and the existing `.seq` goes stale — houseCARL flags
    this in the write's read-back note so you re-run `housecarl_write_seq` (it flags, never silently rewrites).
 
-7. **Validate, then verify.** Run `housecarl_validate_dialogue` on the topic (a DIAL FormID) or the whole
-   quest (a QUST FormID). It checks what it can — quest/branch wiring, `LinkTo` and PNAM resolve, voice
+7. **Validate, then verify.** Run `housecarl_check` with `findings=["dialogue"]` and `seeds=` the topic (a
+   DIAL FormID) or the whole quest (a QUST FormID); a patch not yet enabled is folded in with
+   `source="<patch>.esp"`. It checks what it can — quest/branch wiring, `LinkTo` and PNAM resolve, voice
    present, scripts bound, and every `<Global=X>` text-replacement tag backed by a global in the quest's
    `TextDisplayGlobals` (an unbacked tag renders as `[...]` in game — a silent failure it now warns on) — and
    **prints a standing-limits footer for what it cannot** (the CTDA conditions,
    lip-sync, and the dropped-line caveat). Treat the footer as real: a clean pass is not "this will play."
-   Read the new records back (`full_readback` on the create call) before telling the user to enable + sort
-   the patch in MO2.
+   Which line answers first — the merged INFO order across every plugin touching the topic — is not a
+   finding; read it with `housecarl_records` `project={"form": "info_order"}`. Read the new records back
+   (`readback=true` on the create call) before telling the user to enable + sort the patch in MO2.
 
 ## Do you need to open the Creation Kit? No.
 
@@ -246,12 +250,12 @@ already written the bytes.
 Because DIAL wins wholesale, overriding a vanilla or modded topic to add one line means your override
 becomes the authoritative line set — and any line the original topic had that you don't re-list is **dropped
 in game**. So when extending an existing topic, carry forward every line it should still have, not just your
-new one. `housecarl_validate_dialogue` validates the *winning* topic's `Responses` and warns about this,
+new one. The dialogue check validates the *winning* topic's `Responses` and warns about this,
 but a record-only glance won't show the loss. This is the classic "two mods touched one topic and lines
 vanished" conflict.
 
 **The in-place lane sidesteps this trap.** If the topic lives in a plugin you own (or are willing to edit
-directly), the write tools' in-place lane (`target=<plugin>`, `in_place=true`, `acknowledge=`) edits the
+directly), the write tools' in-place lane (`in_place="<plugin>.esp"`, `acknowledge=true`) edits the
 original DIAL/INFO records instead of authoring an override — so there is no override line-set to keep
 complete and no line can be dropped. The override lane above (the default, originals untouched) is still the
 right choice for patching a *third-party* plugin you don't want to rewrite — there you must carry forward
@@ -259,8 +263,8 @@ every line the topic should keep.
 
 ## Write-side recipes — clone a condition gate, write a CK-refused subtype
 
-Three repeatedly-needed edits to *existing* dialogue ride the write tools you already have —
-`housecarl_bulk_apply` and `housecarl_set_field` — each with one sharp edge worth stating once.
+Three repeatedly-needed edits to *existing* dialogue ride the write tool you already have —
+`housecarl_apply` — each with one sharp edge worth stating once.
 
 **Recipe A — clone a verified condition gate onto N empty Infos. NEVER hand-synthesize the operator bytes.**
 A `Condition` (CTDA) is a polymorphic struct — a `ConditionFloat` carrying a `CompareOperator`, a
@@ -268,16 +272,16 @@ A `Condition` (CTDA) is a polymorphic struct — a `ConditionFloat` carrying a `
 operator/comparison by hand is exactly what once wrote 26 broken conditions onto one gate. So don't — **read
 a known-good gate back and replay its rows verbatim**:
 
-1. Build the gate once (in CK, or on one Info you've validated) and read it back with `housecarl_read_record`
-   (`Conditions`, deep). That array is your source of truth — every field below is **copied, nothing computed**.
+1. Build the gate once (in CK, or on one Info you've validated) and read it back with `housecarl_records`
+   (`project={"form": "rows", "fields": ["Conditions"]}`, one line per row with every sub-field). That array is your source of truth — every field below is **copied, nothing computed**.
 2. For each target Info, **read it first and skip any that already carry `Conditions`** — there is no
    idempotent verb, so the read-then-skip is yours to do, and it is what makes a re-run safe.
 3. Replay each source row as a composed `Add` into the target's `Conditions`. One `Add` per row; the
    polymorphic element composes by its concrete arm, with `Data` composed by *its* arm:
 
    ```json
-   operations=[
-     { "formid": "0A12C4:MyMod.esp", "field_path": "Conditions", "verb": "Add",
+   ops=[
+     { "formid": "0A12C4:MyMod.esp", "field_path": "Conditions", "op": "Add",
        "compose": { "type": "ConditionFloat",
                     "fields": { "CompareOperator": "GreaterThanOrEqualTo", "ComparisonValue": "20" },
                     "sets": [ { "path": "Data",
@@ -289,17 +293,17 @@ a known-good gate back and replay its rows verbatim**:
    ]
    ```
 
-   Pass `full_readback=true` and confirm the written rows match the source before enabling the patch.
+   Pass `readback=true` and confirm the written rows match the source before enabling the patch.
    (Conditions-only edits do **not** need a `.seq` regen.)
 
 **Recipe B — write an INFO subtype CK's dropdown refuses to offer.** CK's player-dialogue subtype dropdown
 only lists subtypes already present in the branch, so you cannot pick e.g. `ForceGreet` there. The subtype
 lives on the **topic, not the line** — it is `DialogTopic.Subtype` (the DIAL); `DialogResponses` (the INFO)
 has no `Subtype` field. Copy the exact value from a known-good ForceGreet topic and write it with
-`housecarl_set_field`:
+`housecarl_apply`:
 
    ```json
-   housecarl_set_field( formid="0B77E0:MyMod.esp", field_path="Subtype", value="ForceGreet" )
+   housecarl_apply( ops=[ { "formid": "0B77E0:MyMod.esp", "field_path": "Subtype", "value": "ForceGreet" } ] )
    ```
 
    (`ForceGreet` is the Mutagen spelling of xEdit's `PFGT` subtype — confirm the enum value in
@@ -307,10 +311,10 @@ has no `Subtype` field. Copy the exact value from a known-good ForceGreet topic 
    enabling + sorting in MO2.
 
 **Recipe C — un-bind a result-script fragment from an INFO.** Clearing a fragment binding is a supported
-`Remove` now — no `remove_record` + recreate. `Remove` the whole result-script adapter:
+`Remove` now — no `housecarl_remove` + recreate. `Remove` the whole result-script adapter:
 
    ```json
-   housecarl_set_field( formid="0A12C4:MyMod.esp", field_path="VirtualMachineAdapter", verb="Remove" )
+   housecarl_apply( ops=[ { "formid": "0A12C4:MyMod.esp", "field_path": "VirtualMachineAdapter", "op": "Remove" } ] )
    ```
 
    That nulls the entire `VirtualMachineAdapter` (all scripts + fragments) on the INFO. To drop only the
@@ -339,7 +343,7 @@ has no `Subtype` field. Copy the exact value from a known-good ForceGreet topic 
 - **Overriding a topic and dropping its other lines** (the DIAL-wins-wholesale trap above).
 - **Hand-synthesizing CTDA operator/comparison bytes** instead of cloning a verified `Conditions` array
   verbatim — computing the encoded operator once wrote 26 broken conditions. Read a good gate back with
-  `housecarl_read_record` and replay its rows (the write-side recipe above).
+  `housecarl_records` and replay its rows (the write-side recipe above).
 - **Hand-rolling the Papyrus compile** instead of `housecarl_compile_script` — hand-rolled calls mangle
   spaced paths and can hit originals; the tool quotes them and lands a reviewable `.pex`.
 - **Reaching for this skill when the user means distribution or a field edit.** Distributing a form to NPCs
@@ -351,7 +355,7 @@ has no `Subtype` field. Copy the exact value from a known-good ForceGreet topic 
 - **Field names and enums via `mutagen-reference`.** `DialogTopic.Subtype`/`Category` are enums and
   `Conditions`/`Responses` are composed lists — confirm spellings and legal values there, don't guess.
 - **Quest scaffolding rides along.** A flat `QUST` and its stages/aliases/objectives are createable today
-  with `housecarl_create_record`/`housecarl_bulk_create`; this skill is the dialogue layer that wires onto
+  with `housecarl_create`; this skill is the dialogue layer that wires onto
   it. Set the quest up first, then author the topics that reference it.
 - **Result-script review.** For the TIF fragment's Papyrus, `papyrus-reference` has the signatures and
   `papyrus-optimization` grades the script — a result script that stack-dumps is its own silent failure.

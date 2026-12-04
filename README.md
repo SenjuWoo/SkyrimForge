@@ -2,7 +2,7 @@
 
 ![Skyrim Forge: the ice-blue Forge mark beside the tagline 'Typed, safety-first Skyrim SE/AE mod engineering for AI agents. Offline, free, MCP-ready.' and the note that game Data, saves and mod-manager staging stay read-only](docs/presentation/hero.png)
 
-# Skyrim Forge 6.14.0
+# Skyrim Forge 6.15.0
 
 [![CI](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/SkyrimForge?label=release&color=8EC8E8&labelColor=0d1117)](https://github.com/SenjuWoo/SkyrimForge/releases/latest)
@@ -21,11 +21,11 @@ It runs **outside** the game and never installs into `Data`. Live game files, sa
 ## What you get
 
 - **Answers read from your own install.** Plugin headers, records, FormIDs, load order and conflicts come from Forge's own parser; compiled scripts, BSA archives and NIF meshes are read natively with the standard library. Nothing is guessed from a wiki.
-- **One command line, JSON out.** 115 CLI commands, each printing one JSON object with stable exit codes (0 ok, 1 findings, 2 a named failure, 3 a bug). `capabilities` lists them all from the parser.
+- **One command line, JSON out.** 115 CLI commands, each printing one JSON object with stable exit codes (0 ok, 1 findings, 2 a named failure, 3 a bug). `capabilities` lists them all from the parser, `forge --help` gives each one a line, and `forge <command> --help` ends with a working example. A failure prints JSON on stderr that says what was wrong, shows the usage and an example, lists the accepted folders for a refused path and suggests the nearest command for a typo. `doctor` reports Forge's own files, the toolchain and game discovery separately, each problem with its fix.
 - **An MCP server for any AI client.** 75 annotated tools on MCP `2026-07-28` plus the older `initialize` handshake, and a four-tool compact surface for hosts with a server-slot or token ceiling.
 - **Writes you can undo.** Plugins, FOMODs, releases and test deploys go to a workspace or behind `--approve`, with receipts that list every file and its SHA-256.
 - **Evidence tiers that never lie.** Static, compiled and packaged results are labelled separately; runtime is reported as not run, because nothing here starts Skyrim.
-- **A 50-skill Skyrim SE/AE pack** for Claude, Codex, Grok, Kimi, Hermes and Antigravity, shipped inside this repository.
+- **A 43-skill Skyrim SE/AE pack** for Claude, Codex, Grok, Kimi, Hermes and Antigravity, shipped inside this repository, plus houseCARL's own seven skills installed from its pinned release.
 
 ![Terminal: skyrim-forge doctor reports result PASS with read_only_ready, plugin_write_ready and skyrim_data_ready true, a 45-entry tool catalog, twelve configured hash-pinned tools from bsarch and papyrus_compiler to spriggit and pynifly, external processes and UI automation off, and no warnings](docs/presentation/screenshot-doctor.png)
 
@@ -36,7 +36,7 @@ It runs **outside** the game and never installs into `Data`. Live game files, sa
 | **Standalone** | Download `Skyrim-Forge-<version>.zip` from [Releases](https://github.com/SenjuWoo/SkyrimForge/releases/latest), check it against `SHA256SUMS.txt`, extract it, rename the folder to something stable such as `SkyrimForge`, then run `START-HERE.bat` inside it. That folder **is** the install root. |
 | **With the bundle** | The [Ultimate AI Starter Bundle](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle) extracts the latest digest-verified release to `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, never downgrades a newer local install, and puts the same CLI on PATH as `skyrim-forge`. |
 
-Setup bootstraps a durable Python runtime, installs the Forge skill and the 50-skill Skyrim pack into every detected AI app, and registers the MCP server. It needs no admin rights. Re-running `START-HERE.bat`, `Update Forge.bat` or `Install-or-Update.ps1` updates that same folder in place, so a version-stamped extraction folder is safe as long as you keep its name: every AI client stores the MCP command as an absolute path. `SKYRIM_FORGE_ROOT` records the folder for other processes.
+Setup bootstraps a durable Python runtime, installs the Forge skill and the 43-skill Skyrim pack into every detected AI app, and registers the MCP server. It needs no admin rights. Re-running `START-HERE.bat`, `Update Forge.bat` or `Install-or-Update.ps1` updates that same folder in place, so a version-stamped extraction folder is safe as long as you keep its name: every AI client stores the MCP command as an absolute path. `SKYRIM_FORGE_ROOT` records the folder for other processes.
 
 ```powershell
 .\forge doctor            # core health, venv durability, tool readiness
@@ -124,13 +124,13 @@ Meshes stay with Blender, hand art with GIMP or Krita, BC7 with `texconv`. [docs
 
 ## Skill pack
 
-Forge owns the **50-skill Skyrim SE/AE pack** (`integrations/skyrim-pack/`): router, memory, versioned workspace, SPID/KID/SkyPatcher/OAR/CDF grammar, Papyrus, NIF/DDS, FOMOD, Nexus publishing, diagnostics and houseCARL. It ships **inside this repository**, so a standalone Forge install gets the whole pack without the bundle.
+Forge owns the **43-skill Skyrim SE/AE pack** (`integrations/skyrim-pack/`): router, memory, versioned workspace, distribution pipeline and validation, BOS/CDF grammar, Papyrus, NIF/DDS, FOMOD, Nexus publishing, diagnostics and houseCARL setup. It ships **inside this repository**, so a standalone Forge install gets the whole pack without the bundle.
 
 ```powershell
 .\Install-Skyrim-Pack.ps1 -Provider All -WithHouseCarl
 ```
 
-The pack's `skyrim-tooling-stack` decides between Forge, houseCARL and external tools. `houseCARL 2.2.0` setup and the Vortex load-order shim live at `integrations/skyrim-pack/skills/housecarl/scripts/Setup-HouseCarl.ps1`.
+The pack's `skyrim-tooling-stack` decides between Forge, houseCARL and external tools. `houseCARL 2.2.1` setup and the Vortex load-order shim live at `integrations/skyrim-pack/skills/housecarl/scripts/Setup-HouseCarl.ps1`. houseCARL's own skills (KID, SPID, SkyPatcher and OAR authoring, the Papyrus and Mutagen references, SKSE plugin authoring) are installed from that pinned release into every selected provider, so they always match the server.
 
 ## How it works
 
@@ -162,7 +162,7 @@ flowchart TD
 
 `maintain` removes only paths Forge can prove it owns: spill files and sandbox runs older than a week under `<workspace>\.forge`, and provider skill backups beyond the newest two. It reports the self-test, flags configured roots that moved with the discovered replacement, and never touches a mod, a tool install or a user file. See [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
-Updates are explicit: `Update Forge.bat` or `Update-Forge.ps1 -CheckOnly`. The updater verifies the release digest, keeps the newest two backups and rolls back on any failure. A weekly **Ecosystem contract check** verifies the bundle's `skyrim-forge` catalog entry, this repository's release assets and Reverse THIS!'s receipt shape without copying either project's version.
+Updates are explicit: `Update Forge.bat` or `Update-Forge.ps1 -CheckOnly`. The updater verifies the release digest, keeps the newest two backups and rolls back on any failure. `Uninstall Forge.bat` (or `Uninstall-Forge.ps1`) prints what it would remove and removes it only with `-Apply`: the installed files that still match the manifest, Forge's own MCP entries and skills, and its environment variable. Workspaces, configuration and tools stay unless you ask for them with `-Purge`. A weekly **Ecosystem contract check** verifies the bundle's `skyrim-forge` catalog entry, this repository's release assets and Reverse THIS!'s receipt shape without copying either project's version.
 
 ## MCP
 
@@ -202,4 +202,4 @@ Not claimed: gameplay results, in-game visuals, or that any static check replace
 
 ## License
 
-Forge is MIT licensed ([LICENSE](LICENSE)). The bundled houseCARL-derived skills keep their own GPL-3.0 licence and notices (`integrations/skyrim-pack/skills/housecarl/LICENSE`, `THIRD-PARTY-NOTICES.txt`). Ownership across Forge, the bundle and Reverse THIS! is stated once in the [bundle README](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle#ownership). The screenshots show real output from a local install; the game files they inspect belong to their owners and are not redistributed.
+Forge is MIT licensed ([LICENSE](LICENSE)). houseCARL and its skills are not shipped here: the installer fetches the pinned release, and they stay under houseCARL's GPL-3.0 licence. The pack's `housecarl` setup skill keeps the same licence (`integrations/skyrim-pack/skills/housecarl/LICENSE`, `THIRD-PARTY-NOTICES.txt`). Ownership across Forge, the bundle and Reverse THIS! is stated once in the [bundle README](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle#ownership). The screenshots show real output from a local install; the game files they inspect belong to their owners and are not redistributed.

@@ -74,9 +74,9 @@ def manifest_report(root: Path = ROOT) -> dict:
         recorded = {row["path"]: row for row in rows}
     except (ValueError, KeyError, TypeError):
         return {"error": "malformed"}
-    from skyrim_forge.delivery import source_files
+    from skyrim_forge.delivery import inventory_files
     from scripts.validate_repository import git_normalized
-    expected = {p.relative_to(root).as_posix(): p for p in source_files(root) if p.name not in REPORTS}
+    expected = {p.relative_to(root).as_posix(): p for p in inventory_files(root)}
     missing = sorted(expected.keys() - recorded.keys())
     unexpected = sorted(recorded.keys() - expected.keys())
     mismatch = []

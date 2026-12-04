@@ -83,12 +83,28 @@ def _rmtree(path: Path) -> None:
     shutil.rmtree(path, **({"onexc": unlock} if sys.version_info >= (3, 12) else {"onerror": unlock}))
 
 
+def _head_commit(dest: Path) -> str:
+    """HEAD of a vault checkout, read from .git without starting a process when that is unambiguous.
+
+    Vault checkouts are detached (`checkout --detach FETCH_HEAD`), so .git/HEAD normally holds the
+    40-hex commit itself. Anything else - a symbolic ref, a .git file (worktree/submodule), a
+    packed or reftable ref - goes to `git rev-parse HEAD`, which stays the authority.
+    """
+    try:
+        text = (dest / ".git" / "HEAD").read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError):
+        text = ""
+    if SHA_RE.fullmatch(text):
+        return text
+    return _git(["rev-parse", "HEAD"], dest)
+
+
 def _state(entry: dict[str, Any], dest: Path) -> tuple[str, str]:
     if not dest.is_dir():
         return "absent", ""
     if not (dest / ".git").exists():  # without this git would walk up and describe a parent repository
         return "invalid", ""
-    head = _git(["rev-parse", "HEAD"], dest)
+    head = _head_commit(dest)
     if head != entry["commit"]:
         return "mismatch", head
     if _git(["status", "--porcelain", "--untracked-files=no"], dest):
@@ -112,7 +128,12 @@ def _row(entry: dict[str, Any], dest: Path) -> dict[str, Any]:
 
 def sdk_rows(config: ForgeConfig, lock: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     root = sdk_root(config)
-    return [_row(entry, root / entry["id"]) for entry in (lock or load_lock())["sdks"]]
+    entries = (lock or load_lock())["sdks"]
+    # Each present checkout costs one `git status`; the rows are independent, so they run side by
+    # side (map keeps the lock order). doctor and toolchain-status both pay this.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, min(8, len(entries)))) as pool:
+        return list(pool.map(lambda entry: _row(entry, root / entry["id"]), entries))
 
 
 def msvc_install_path() -> str:

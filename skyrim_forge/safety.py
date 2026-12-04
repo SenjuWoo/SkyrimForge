@@ -5,7 +5,7 @@ import stat
 from pathlib import Path
 from typing import Iterable
 
-from .errors import ApprovalError, SafetyError, ValidationError
+from .errors import ApprovalError, SafetyError, ValidationError, not_found
 from .util import sha256_file
 
 FORBIDDEN_NAMES = {"data", "mods", "overwrite", "profiles", "saves"}
@@ -80,30 +80,54 @@ def reject_symlink_chain(path: Path, *, stop: Path | None = None) -> None:
             raise SafetyError(f"Symlink/reparse-point path is not allowed for writes: {item}")
 
 
+def _unique(paths: Iterable[Path]) -> list[str]:
+    seen: set[str] = set()
+    rows: list[str] = []
+    for item in paths:
+        text = str(item)
+        if text.casefold() not in seen:
+            seen.add(text.casefold())
+            rows.append(text)
+    return rows
+
+
 def require_within(path: Path, root: Path, *, must_exist: bool = False) -> Path:
     candidate = resolve_existing_or_parent(path)
     root_resolved = resolve_existing_or_parent(root)
     try:
         candidate.relative_to(root_resolved)
     except ValueError as exc:
-        raise SafetyError(f"Path escapes configured workspace: {path}") from exc
+        raise SafetyError(
+            # The root is usually the workspace, but transactions and workers pass their own output root.
+            f"Path escapes configured workspace: {path} is outside the allowed folder {root}",
+            accepted_roots=[root],
+            fix=f'Choose a path under {root}. To use a different Forge workspace instead: forge config-set workspace_root "<folder>"',
+        ) from exc
     reject_symlink_chain(path, stop=root)
     if must_exist and not path.exists():
-        raise FileNotFoundError(path)
+        raise not_found(path)
     return candidate
 
 
 def require_read(path: Path, roots: Iterable[Path]) -> Path:
+    roots = list(roots)  # iterated twice: the check and the refusal's accepted_roots
     if not path.exists():
-        raise FileNotFoundError(path)
+        raise not_found(path)
     if not is_within(path, roots):
-        raise SafetyError(f"Read denied outside configured roots: {path}")
+        accepted = _unique(roots)
+        raise SafetyError(
+            f"Read denied outside configured roots: {path} is not under any folder Forge may read",
+            accepted_roots=accepted,
+            fix="Use a file under one of: " + "; ".join(accepted)
+                + ". Or add its folder to extra_read_roots under [paths] in config.toml (forge config-show prints the config path).",
+        )
     return path.resolve(strict=True)
 
 
 def require_approval(approved: bool, operation: str) -> None:
     if not approved:
-        raise ApprovalError(f"Explicit approval is required for {operation}")
+        # The CLI adds "re-run with --approve" and the example; MCP callers approve with approved=true.
+        raise ApprovalError(f"Explicit approval is required for {operation}; nothing was changed")
 
 
 def validate_filename(name: str, suffixes: set[str] | None = None) -> None:

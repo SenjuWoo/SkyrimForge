@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -62,6 +63,169 @@ def virtualenv_status() -> dict[str, Any]:
     return report
 
 
+PACKAGE = Path(__file__).resolve().parent
+NATIVE_HELPERS = {"win32": "win-x64/SkyrimForge.Native.exe", "linux": "linux-x64/SkyrimForge.Native"}
+REINSTALL_FIX = "Reinstall Forge: run \"Update Forge.bat\" (Update-Forge.ps1) from the install folder"
+
+
+def _check(name: str, status: str, detail: str, fix: str = "") -> dict[str, str]:
+    return {"check": name, "status": status, "detail": detail, "fix": "" if status == "PASS" else fix}
+
+
+def _group(checks: list[dict[str, str]]) -> dict[str, Any]:
+    statuses = {item["status"] for item in checks}
+    return {"status": "FAIL" if "FAIL" in statuses else "WARN" if "WARN" in statuses else "PASS", "checks": checks}
+
+
+def _payload_checks(config: ForgeConfig, core: list[dict[str, Any]], virtualenv: dict[str, Any]) -> list[dict[str, str]]:
+    """Forge's own files and setup: core checks, version mirror, native helper, bundled data."""
+    by_name = {item["check"]: item for item in core}
+    checks = [
+        _check("workspace_root", by_name["workspace_root"]["status"], str(config.workspace_root),
+               f'forge config-set workspace_root "{config.workspace_root}"'),
+        _check("config", by_name["config"]["status"], str(config.config_path),
+               f"forge config-show (writes a default config.toml at {config.config_path})"),
+        _check("virtualenv", virtualenv["status"], virtualenv.get("note", "") or virtualenv.get("prefix", ""),
+               "Rebuild the venv on a stable Python (py -3.12 -m venv .venv in the install folder), then run Install-or-Update.ps1"),
+    ]
+    mirror = PACKAGE.parent / "VERSION.txt"
+    if not mirror.is_file():
+        checks.append(_check("version_mirror", "WARN", f"{mirror} is absent (not a ZIP or source install); version.py says {VERSION}", REINSTALL_FIX))
+    else:
+        try:
+            recorded = mirror.read_text(encoding="utf-8-sig").split()[-1]
+        except (OSError, UnicodeError, IndexError) as error:
+            checks.append(_check("version_mirror", "FAIL", f"{mirror} is unreadable: {error}", REINSTALL_FIX))
+        else:
+            same = recorded == VERSION
+            checks.append(_check("version_mirror", "PASS" if same else "FAIL",
+                                 f"VERSION.txt {recorded}, version.py {VERSION}", REINSTALL_FIX + " so both files come from one release"))
+    helper = NATIVE_HELPERS.get(sys.platform)
+    if helper is None:
+        checks.append(_check("native_helper", "WARN", f"no bundled native helper for platform {sys.platform}",
+                             "Use Windows x64 or Linux x64, or rebuild the helper with scripts/rebuild_native_helpers.py"))
+    else:
+        path = PACKAGE / "bin" / helper
+        checks.append(_check("native_helper", "PASS" if path.is_file() else "FAIL", str(path), REINSTALL_FIX))
+    broken = []
+    files = sorted([*(PACKAGE / "references").glob("*.json"), *(PACKAGE / "schemas").glob("*.json"), *PACKAGE.glob("*.schema.json")])
+    for path in files:
+        try:
+            json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, UnicodeError, ValueError) as error:
+            broken.append(f"{path.relative_to(PACKAGE).as_posix()}: {error}")
+    checks.append(_check("bundled_data", "FAIL" if broken or not files else "PASS",
+                         "; ".join(broken) if broken else f"{len(files)} bundled reference and schema files parse" if files else "no bundled references found",
+                         REINSTALL_FIX))
+    return checks
+
+
+def _toolchain_checks(config: ForgeConfig, tools: dict[str, dict[str, Any]], toolchain: dict[str, Any]) -> list[dict[str, str]]:
+    """Configured external tools and their hash pins, plus the SDK vault. Built from rows doctor
+    already computed: nothing is hashed or asked of git a second time."""
+    checks = [_check("external_processes", "PASS" if config.allow_external_processes else "WARN",
+                     "allowed" if config.allow_external_processes else "disabled: tools that launch a process (BSArch, compilers, CK, worker) refuse to run",
+                     "forge config-set allow_external_processes true")]
+    catalog_ids = {row["config_key"]: row["tool"] for row in toolchain.get("configured", [])}
+
+    def pin_fix(key: str, row: dict[str, Any]) -> str:
+        executable = row.get("executable") or "<path to the tool>"
+        if key in catalog_ids:
+            return f'forge tool-configure {catalog_ids[key]} "{executable}" --approve'
+        return f"forge config-set tools.{key}.sha256 {row.get('sha256') or '<sha256 of the file>'}"
+
+    configured = 0
+    for key, row in tools.items():
+        if not row.get("configured") and not row.get("worker"):
+            continue
+        configured += 1
+        name = f"tool:{key}"
+        problems: list[tuple[str, str, str]] = []
+        if row.get("configured"):
+            if not row.get("exists"):
+                problems.append(("WARN", f"configured executable is missing: {row.get('executable')}",
+                                 f'forge maintain --fix-roots --approve, or point it at the new copy: forge config-set tools.{key}.executable "<path>"'))
+            elif row.get("hash_match") is False:
+                problems.append(("FAIL", f"SHA-256 differs from the pin: expected {row.get('pinned_sha256')}, found {row.get('sha256')}",
+                                 "Make sure the new binary is the one you meant to install, then re-pin it: " + pin_fix(key, row)))
+            elif not row.get("pinned_sha256") and not row.get("worker"):
+                # A worker-driven tool (powershell.exe + a pinned script) is gated by the worker pin below.
+                problems.append(("WARN", f"not SHA-256 pinned: {row.get('executable')}", pin_fix(key, row)))
+        if row.get("worker"):
+            if not row.get("worker_exists"):
+                problems.append(("WARN", f"configured worker is missing: {row.get('worker')}",
+                                 f'forge config-set tools.{key}.worker "<path to the worker>"'))
+            elif row.get("worker_hash_match") is False:
+                problems.append(("FAIL", f"worker SHA-256 differs from the pin: expected {row.get('pinned_worker_sha256')}, found {row.get('worker_sha256')}",
+                                 f"Make sure the new worker is intended, then: forge config-set tools.{key}.worker_sha256 {row.get('worker_sha256')}"))
+            elif not row.get("pinned_worker_sha256"):
+                problems.append(("WARN", f"worker is not SHA-256 pinned: {row.get('worker')}",
+                                 f"forge config-set tools.{key}.worker_sha256 {row.get('worker_sha256')}"))
+        if problems:
+            worst = "FAIL" if any(level == "FAIL" for level, _, _ in problems) else "WARN"
+            checks.append(_check(name, worst, "; ".join(detail for _, detail, _ in problems), "; ".join(fix for _, _, fix in problems)))
+        else:
+            parts = [f"{row['executable']}{' (pinned)' if row.get('pinned_sha256') else ''}" if row.get("executable") else "",
+                     f"worker {row['worker']} (pinned)" if row.get("worker") else ""]
+            checks.append(_check(name, "PASS", "; ".join(part for part in parts if part)))
+    if not configured:
+        checks.append(_check("tools_configured", "WARN", "no external tools are configured; native readers (plugins, BSA, NIF, PEX, DDS) still work",
+                             "forge tools-sync --approve (pinned Spriggit, Caprica, Champollion, PyNifly), or forge discover-tools, then forge tool-configure <id> \"<exe>\" --approve"))
+    for row in toolchain.get("sdks", []):
+        ident, state, path = row["id"], row["state"], row["path"]
+        name = f"sdk:{ident}"
+        if state == "current":
+            checks.append(_check(name, "PASS", f"{path} at the pinned commit"))
+        elif state == "absent" and not row.get("default"):
+            checks.append(_check(name, "PASS", "optional SDK, not installed"))
+        elif state in {"absent", "mismatch"}:
+            detail = "not installed" if state == "absent" else f"checkout is at {row.get('actual_commit')}, pin is {row.get('pinned_commit')}"
+            checks.append(_check(name, "WARN", detail, f"forge sdk-install {ident} --approve"))
+        elif state == "unknown":
+            checks.append(_check(name, "WARN", f"state unknown: {row.get('actual_commit')}",
+                                 "Install Git for Windows (winget install --id Git.Git -e) and re-run: forge doctor"))
+        else:
+            checks.append(_check(name, "WARN", f"{path} is {state}; sdk-install will not overwrite it",
+                                 f"Move {path} aside (it may hold your edits), then: forge sdk-install {ident} --approve"))
+    return checks
+
+
+def _game_checks(config: ForgeConfig) -> list[dict[str, str]]:
+    """Skyrim Data discovery and load-order sources. A machine without the game is WARN, never FAIL."""
+    checks = []
+    data = config.skyrim_data
+    if data is None:
+        checks.append(_check("skyrim_data", "WARN", "not configured: game-aware commands cannot find Skyrim.esm",
+                             'forge config-set skyrim_data "<Skyrim Special Edition folder>\\Data"'))
+    elif not data.is_dir():
+        checks.append(_check("skyrim_data", "WARN", f"configured folder is missing: {data}", "forge maintain --fix-roots --approve"))
+    elif not (data / "Skyrim.esm").is_file():
+        checks.append(_check("skyrim_data", "WARN", f"{data} has no Skyrim.esm", 'forge config-set skyrim_data "<Skyrim Special Edition folder>\\Data"'))
+    else:
+        checks.append(_check("skyrim_data", "PASS", str(data)))
+    sources = {"plugins_file": config.plugins_file, "loadorder_file": config.loadorder_file,
+               "mo2_profiles_root": config.mo2_profiles_root, "vortex_staging": config.vortex_staging}
+    present = 0
+    for key, path in sources.items():
+        if path is None:
+            continue
+        if path.exists():
+            present += 1
+            checks.append(_check(f"load_order:{key}", "PASS", str(path)))
+        else:
+            checks.append(_check(f"load_order:{key}", "WARN", f"configured path is missing: {path}", "forge maintain --fix-roots --approve"))
+    if config.mo2_instance:
+        present += 1
+        checks.append(_check("load_order:mo2_instance", "PASS", config.mo2_instance))
+    if not present:
+        local = os.environ.get("LOCALAPPDATA", "")
+        default = Path(local) / "Skyrim Special Edition" / "plugins.txt" if local else None
+        target = str(default) if default and default.is_file() else "<path to plugins.txt>"
+        checks.append(_check("load_order", "WARN", "no plugins.txt, loadorder.txt, MO2 or Vortex source is configured",
+                             f'forge config-set plugins_file "{target}" (or pass --mo2-instance to load-order and record-conflicts)'))
+    return checks
+
+
 def doctor(config: ForgeConfig) -> dict[str, Any]:
     core = []
     core.append({"check": "workspace_root", "status": "PASS" if config.workspace_root.is_dir() else "FAIL", "path": str(config.workspace_root)})
@@ -74,10 +238,23 @@ def doctor(config: ForgeConfig) -> dict[str, Any]:
     xedit_ready = bool(tools["xedit"].get("exists") and tools["xedit"].get("hash_match", True))
     mo2_ready = bool(tools["mo2"].get("exists"))
     plugin_write_ready = config.workspace_root.is_dir()
+    toolchain = toolchain_status(config)
+    groups = {"payload": _group(_payload_checks(config, core, virtualenv)),
+              "toolchain": _group(_toolchain_checks(config, tools, toolchain)),
+              "game": _group(_game_checks(config))}
+    failures = [{"check": item["check"], "group": group, "cause": item["detail"], "fix": item["fix"]}
+                for group, body in groups.items() for item in body["checks"] if item["status"] == "FAIL"]
     return {
         "product": "Skyrim Forge",
         "version": VERSION,
+        # `result` is FAIL only when a core check fails: the workspace folder is missing, config.toml is
+        # missing, or the venv's base interpreter is gone. That rule predates the groups and is kept as is,
+        # so `result` is never stricter than before. Group checks report by cause: optional tools, SDKs and
+        # the game are WARN at most; a FAIL outside core (hash mismatch, damaged payload) is listed in
+        # `failures` without changing `result`.
         "result": "PASS" if all(item["status"] == "PASS" for item in core) else "FAIL",
+        "groups": groups,
+        "failures": failures,
         "core": core,
         "read_only_ready": config.workspace_root.is_dir(),
         "plugin_write_ready": plugin_write_ready,
@@ -88,7 +265,7 @@ def doctor(config: ForgeConfig) -> dict[str, Any]:
         "ui_automation_enabled": config.allow_ui_automation,
         "virtualenv": virtualenv,
         "tools": tools,
-        "toolchain": toolchain_status(config),
+        "toolchain": toolchain,
         "warnings": config.load_warnings,
     }
 

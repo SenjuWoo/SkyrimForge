@@ -5,8 +5,8 @@ description: Mandatory workspace ownership and version-snapshot workflow for Sky
 compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; PowerShell and Python 3 when bundled scripts
   are used
 metadata:
-  version: 4.3.0
-  updated: '2026-07-22'
+  version: 4.4.0
+  updated: '2026-12-03'
   library: overseer-skyrim-agent-skills
   provider: claude
   provider_pack_version: 1.0.0
@@ -26,7 +26,11 @@ Several AI applications may work in the same workspace. They share one authorita
 project root and one active version. Switching applications is not a reason to clone
 or relocate the project.
 
-## Project layout (snapshot-based mods only)
+## Project layout
+
+A new mod is one source tree under Git: `git init` at the project root, one commit per change set and one tag per release. Git is the history and the rollback, so a new mod never gets version-copy folders.
+
+An existing snapshot-based mod keeps its layout, with exactly two version folders on disk: the active one and the previous one.
 
 ```text
 <WORKSPACE_ROOT>\<Mod Display Name>\
@@ -58,7 +62,7 @@ Source ledgers, CHANGELOG.txt, ownership, validation and publication documents s
 2. Reject deployed, staging, save, profile, and installed-tool paths as writable roots.
 3. Read `CURRENT.txt`, `CHANGELOG.txt`, `STATE.md`, and known-good records.
 4. Preserve established Git layouts and tags; do not copy a Git project into nested version folders. For a snapshot-based project, choose the semantic version bump.
-5. For snapshot-based projects only, fully copy the current snapshot into the new version folder.
+5. For snapshot-based projects only, fully copy the current snapshot into the new version folder. Once the new folder is current and verified, keep it plus the previous one and archive anything older: `python <bundle>/TOOLS/prune_backups.py <project>` reports, `--apply` zips each older folder, verifies the archive, then removes the folder (bundle path in the machine map). Without the bundle, zip and verify by hand before deleting. A full copy per release with no pruning has reached 1 GB per version on real projects.
 6. Update `CURRENT.txt`.
 7. Create or update the new snapshot's `VERSION.txt`.
 8. Start the changelog entry before modifying the new snapshot.
@@ -96,7 +100,7 @@ automatically. Every other application must call it explicitly before the action
   changes, changed files, commands, validation, runtime status, and unresolved risks.
 - Regenerate disposable build caches after moving or duplicating projects.
 - Scan generated projects for stale absolute paths.
-- Preserve the previous version for rollback and binary comparison.
+- Preserve the previous version for rollback and binary comparison; versions older than that live in Git tags or verified archives, not as folders.
 - Record ownership transfers explicitly. A transfer changes the owner record,
   not the physical workspace merely because another AI is used.
 

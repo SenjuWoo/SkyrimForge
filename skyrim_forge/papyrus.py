@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import ForgeConfig
-from .errors import ToolError, ValidationError
+from .errors import ToolError, ValidationError, not_found
 from .safety import require_approval, require_within
 from .tools import resolve_tool, run_process
 from .util import json_dump, sha256_file
@@ -149,7 +149,7 @@ def _import_index(imports: list[Path]) -> tuple[dict[str, list[dict[str, str]]],
     for order, directory in enumerate(imports):
         root = directory.resolve(strict=True)
         if not root.is_dir():
-            raise FileNotFoundError(root)
+            raise not_found(root)
         for path in root.rglob("*.psc"):
             if not path.is_file(): continue
             key=path.stem.casefold()
@@ -192,7 +192,7 @@ def compile_scripts(config: ForgeConfig, scripts: list[Path], output_dir: Path, 
     require_approval(approved, "Papyrus compilation")
     tool, compiler = resolve_tool(config, "papyrus_compiler", require_pin=True)
     output_dir = require_within(output_dir, config.workspace_root)
-    if not flags_file.is_file(): raise FileNotFoundError(flags_file)
+    if not flags_file.is_file(): raise not_found(flags_file)
     analysis=analyze_sources(scripts,imports=imports)
     if analysis["result"] != "PASS": raise ValidationError(f"Papyrus source analysis failed: {analysis['errors']}")
     output_dir.parent.mkdir(parents=True,exist_ok=True)

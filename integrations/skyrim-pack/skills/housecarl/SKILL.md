@@ -14,13 +14,14 @@ Use this skill for data-layer Skyrim Special Edition modding through the configu
    - `housecarl_set_mo2_instance` when the user gives a new MO2 instance folder.
 2. Read before any record write:
    - `mutagen-reference` to verify field names, writability, enum values, and composed-struct shapes.
-   - `housecarl_read_record` or `housecarl_batch_record_detail` to inspect the current winner. Add `conflict_tree=true` for contested records or when winner provenance matters.
-   - `housecarl_cross_plugin_query` to locate records or references across the load order.
+   - `housecarl_records` with `formids=[...]` (one record or many) to inspect the current winner. Add `project={"form": "tree"}` for contested records or when winner provenance matters.
+   - `housecarl_records` with `types=`, `plugins={"names": [...]}`, `where=` or `references=` to locate records or references across the load order.
 3. Pick the narrowest write tool:
-   - `housecarl_set_field` for a single scalar or simple-collection edit.
-   - `housecarl_bulk_apply` for several edits in one patch, dict merges, leveled-list entries, effects, or other composed structs.
-   - `housecarl_create_record` for a new top-level record (it needs an EditorID).
-   - `housecarl_remove_record` only to drop a record or override from a houseCARL-owned patch — never from a source mod.
+   - `housecarl_apply` with `ops=[...]` for field edits — one op for a single scalar or simple-collection edit, several in one patch for dict merges, leveled-list entries, effects, or other composed structs.
+   - `housecarl_create` with `records=[...]` for new records (each needs an EditorID).
+   - `housecarl_forward` to copy one plugin's whole version of records into a patch (`source=` names the plugin).
+   - `housecarl_remove` with `into=<patch>` only to drop a record or override from a houseCARL-owned patch — never from a source mod.
+   - `housecarl_esl_flag` to flag a finished houseCARL patch light (it moves no FormID). houseCARL 2.2.1 has no compact or merge tool: renumber with xEdit's Compact FormIDs for ESL, merge with zMerge or xEdit.
 4. Accumulate related edits into one patch with `into=<patch filename>` after the first write returns a patch name.
 5. Prefer runtime, no-ESP INI systems when they fit the user's intent:
    - `skypatcher-authoring` for SkyPatcher record edits.
@@ -133,7 +134,7 @@ After load-order or mod changes in Vortex (copy mode), run this yourself (pack
 
 ### Claude Code
 
-Still prefer official `houseCARL-Setup.exe` for the plugin. Set plugin **MO2 instance folder** to the path printed by `Setup-HouseCarl.ps1` (real MO2 or shim).
+`Install-HouseCarl.ps1` installs the server and houseCARL's own skills for every provider. houseCARL's `houseCARL-Setup.exe` is the alternative for its native Claude Code plugin; either way set the **MO2 instance folder** to the path printed by `Setup-HouseCarl.ps1` (real MO2 or shim).
 
 ---
 

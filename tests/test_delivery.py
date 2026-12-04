@@ -4,6 +4,9 @@ from pathlib import Path
 from unittest.mock import patch
 from skyrim_forge.delivery import product_files,source_files
 from skyrim_forge.version import VERSION
+# Installer tests must not pick up a houseCARL installed on this machine.
+os.environ.setdefault('SKYRIM_FORGE_HOUSECARL_ROOT', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'no-housecarl-here'))
+
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('archive_builder',ROOT/'scripts/build_release_archive.py')
 builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)

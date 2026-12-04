@@ -3,8 +3,8 @@ name: skyrim-distr-kid-validation
 description: Cross-framework static and semantic validation for SPID, KID, SkyPatcher, and BOS output.
 compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; exact installed framework version must be verified
 metadata:
-  version: 4.3.0
-  updated: '2026-07-22'
+  version: 4.4.0
+  updated: '2026-12-03'
   library: overseer-skyrim-agent-skills
   error_registry_revision: 4.3.0
 ---
@@ -21,6 +21,11 @@ python scripts\verify_framework_truth.py
 python ..\skyrim-base-object-swapper\scripts\audit_bos_configs.py <bos-directory>
 python ..\skyrim-container-distribution\scripts\lint_cdf_json.py <json>
 ```
+
+`verify_framework_truth.py` checks the pinned parser notes in `references/`
+(`KID-4.0.6-AUTHORITY.md`, `SPID-7.3.1-AUTHORITY.md`, `SPID-7.3.1-PARSER-AUTHORITY.md`), the source
+lock and the production fixtures. Exact SPID and KID authoring syntax is houseCARL's `spid-authoring`
+and `kid-authoring`.
 
 ## Contract coverage
 

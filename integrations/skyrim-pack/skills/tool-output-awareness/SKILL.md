@@ -98,13 +98,14 @@ Ask one question before you read or write anything: **am I debugging an in-game 
 When the load-order winner of a record you need to patch is a tool output, do **not** build on that winner.
 Pull the conflict tree and look underneath:
 
-1. Read with the conflict tree — `housecarl_read_record` or `housecarl_batch_record_detail` with
-   `conflict_tree: true`, or `housecarl_cross_plugin_query` for who-touches-what.
+1. Read with the conflict tree — `housecarl_records` with `formids=[...]` and
+   `project={"form": "tree"}`, or a `housecarl_records` scan (`conflicts_only=true`, `plugins=`) for
+   who-touches-what.
 2. **Classify each override.** Mark the tool-output overrides (by the signals above).
 3. **Base your patch on the highest NON-tool-output override** — the real authored winner — and its
    masters. That record carries the design intent; the generator re-stacks its derived result on top when
    it next runs, incorporating your change rather than being frozen by it.
-4. Author your edit (`housecarl_set_field`, `housecarl_bulk_apply`, `housecarl_create_record`) against that
+4. Author your edit (`housecarl_apply`, `housecarl_create`) against that
    source, and re-run the generator as the final build step.
 
 **Requiem is the textbook case.** `Requiem for the Indifferent.esp` is the Reqtificator's merged output, and
@@ -116,8 +117,8 @@ its values into your patch freezes Requiem's derived numbers and fights the next
 ## Assets: the same rule at the file layer
 
 ParallaxGen, TexGen, xLODGen, DynDOLOD and NPC Plugin Chooser 2 regenerate **meshes and textures**, not just
-records. The same guardrail applies to `housecarl_place_asset` / `housecarl_bulk_place_asset` /
-`housecarl_asset_status` and any NIF path work:
+records. The same guardrail applies to `housecarl_place` / `housecarl_asset_status` and any NIF path
+work:
 
 - Don't treat a **generated** mesh/texture as the source of truth to copy or forward into a new mod.
 - Don't **repoint a record to a generated asset path** — ParallaxGen reassigns those paths every run, so the
@@ -168,10 +169,10 @@ A quick self-check that catches the failure mode:
 A `STAT` for a rock wins the load order in `PGPatcher.esp` (ParallaxGen), which rewrote its model path to a
 generated parallax mesh under the PG output folder. You're asked to patch that rock's material/keyword.
 
-- **Wrong:** `housecarl_read_record` returns the `PGPatcher.esp` winner; you forward it, keeping the
+- **Wrong:** `housecarl_records` returns the `PGPatcher.esp` winner; you forward it, keeping the
   generated `meshes\…\rock_parallax.nif` path. Next ParallaxGen run regenerates with a different path → your
   patch points at a stale/incorrect mesh, and you've also taken `PGPatcher.esp` as a master.
-- **Right:** pull `conflict_tree: true`, see `PGPatcher.esp` on top and the real authored `STAT` (the rock
+- **Right:** pull the conflict tree (`project={"form": "tree"}`), see `PGPatcher.esp` on top and the real authored `STAT` (the rock
   mod, or its master) beneath. Patch the keyword against **that** source record — leave the model path alone.
   Re-run ParallaxGen as the build step; it re-applies its mesh edit on top of your now-correct keyword. No
   generated data is frozen into the patch.

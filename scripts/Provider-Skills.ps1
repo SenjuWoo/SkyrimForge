@@ -1,4 +1,8 @@
 # Forge owns its provider paths, skill digests and recoverable swaps independently of the AI bundle.
+$ForgeAppDataHelper = Join-Path $PSScriptRoot 'Forge-AppData.ps1'
+if (-not (Test-Path -LiteralPath $ForgeAppDataHelper -PathType Leaf)) { throw "Forge helper missing: $ForgeAppDataHelper. Re-extract the complete Forge release." }
+. $ForgeAppDataHelper
+
 function Get-ForgeProviderSkillsRoot([string]$Provider) {
     $profileRoot = if ($env:USERPROFILE) { $env:USERPROFILE } else { [Environment]::GetFolderPath('UserProfile') }
     switch ($Provider) {
@@ -45,13 +49,71 @@ function Get-ForgeSkillDigest([string]$Path) {
     } finally { $sha.Dispose() }
 }
 
+# Skills houseCARL ships itself. Forge carried copies of them until 6.15.0; they now come from the
+# installed houseCARL release, so they always match the server that answers the tool calls.
+$ForgeHouseCarlSkillNames = @('kid-authoring','mutagen-reference','open-animation-replacer','papyrus-reference',
+    'skse-plugin-authoring','skypatcher-authoring','spid-authoring')
+# Former pack names with no successor of the same name (oar-authoring is houseCARL's open-animation-replacer).
+$ForgeRetiredSkillNames = @('oar-authoring')
+# The pack's own skills: a houseCARL folder of the same name never replaces one of these.
+$ForgePackSkillsRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'integrations\skyrim-pack\skills'
+
+# The skills folder of the installed houseCARL, or $null (not installed, or a flat layout without skills).
+# With several installs the one with the newest server wins, the same choice Install-HouseCarl.ps1 makes.
+# SKYRIM_FORGE_HOUSECARL_ROOT names one install and stops the search.
+function Get-ForgeHouseCarlSkillsSource {
+    $roots = if ($env:SKYRIM_FORGE_HOUSECARL_ROOT) { @($env:SKYRIM_FORGE_HOUSECARL_ROOT) } else {
+        @($env:HOUSECARL_ROOT, [Environment]::GetEnvironmentVariable('HOUSECARL_ROOT','User'), $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'houseCARL' }))
+    }
+    $best = $null; $bestVersion = $null
+    foreach ($root in @($roots | Where-Object { $_ } | Select-Object -Unique)) {
+        $skills = Join-Path $root 'skills'
+        if (-not (Test-Path -LiteralPath $skills -PathType Container)) { continue }
+        if (-not @(Get-ChildItem -LiteralPath $skills -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf }).Count) { continue }
+        $version = [version]'0.0.0'
+        $server = Join-Path $root 'server\housecarl-mcp.exe'
+        if ((Test-Path -LiteralPath $server -PathType Leaf) -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($server).FileVersion -match '(\d+\.\d+\.\d+)')) { $version = [version]$Matches[1] }
+        if (-not $best -or $version -gt $bestVersion) { $best = [IO.Path]::GetFullPath($skills); $bestVersion = $version }
+    }
+    return $best
+}
+
+# Every provider skills folder Forge has installed into, read from its own ledgers.
+function Get-ForgeSkillLedgerTargets {
+    $stateDir = Join-Path $env:LOCALAPPDATA 'Skyrim-Forge\managed-skills'
+    if (-not (Test-Path -LiteralPath $stateDir -PathType Container)) { return @() }
+    $targets = @()
+    foreach ($file in @(Get-ChildItem -LiteralPath $stateDir -Filter '*.json' -File)) {
+        try { $doc = [IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json } catch { Write-Warning "Unreadable Forge skill ledger skipped: $($file.FullName)"; continue }
+        if ($doc.schema -ne 1 -or -not $doc.provider -or -not $doc.skills_dir) { continue }
+        if (Test-Path -LiteralPath ([string]$doc.skills_dir) -PathType Container) { $targets += [pscustomobject]@{ Provider=[string]$doc.provider; SkillsRoot=[string]$doc.skills_dir } }
+    }
+    return $targets
+}
+
+# Install houseCARL's own skills into one provider folder, or retire Forge's former copies when
+# houseCARL has none to give. Returns the source used, or $null.
+function Sync-ForgeHouseCarlSkills {
+    param([string]$Provider, [string]$SkillsRoot, [switch]$Check)
+    $source = Get-ForgeHouseCarlSkillsSource
+    if (-not $source) { Write-Host "${Provider}: houseCARL skills not installed (run Install-HouseCarl.ps1); Forge skills cover the same work without them."; return $null }
+    $own = if (Test-Path -LiteralPath $ForgePackSkillsRoot -PathType Container) { @(Get-ChildItem -LiteralPath $ForgePackSkillsRoot -Directory | ForEach-Object { $_.Name }) } else { @() }
+    $names = @(Get-ChildItem -LiteralPath $source -Directory | Where-Object { ($own -notcontains $_.Name) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf) } | ForEach-Object { $_.Name })
+    if (-not $names.Count) { return $null }
+    Sync-ForgeProviderSkills -Provider $Provider -Source $source -Skills $names -SkillsRoot $SkillsRoot -Check:$Check -Label 'houseCARL'
+    return $source
+}
+
 function Sync-ForgeProviderSkills {
-    param([string]$Provider, [string]$Source, [string]$Descriptor, [string[]]$Skills, [switch]$Check, [string]$SkillsRoot)
+    param([string]$Provider, [string]$Source, [string]$Descriptor, [string[]]$Skills, [switch]$Check, [string]$SkillsRoot,
+        [string[]]$Retire, [string]$Label='Skyrim')
     $skillsRoot = if ($SkillsRoot) { [IO.Path]::GetFullPath($SkillsRoot) } else { [IO.Path]::GetFullPath((Get-ForgeProviderSkillsRoot $Provider)) }
     $stateRoot = Join-Path $env:LOCALAPPDATA 'Skyrim-Forge'
     $stateDir = Join-Path $stateRoot 'managed-skills'
     $logDir = Join-Path $stateRoot 'logs'
-    New-Item -ItemType Directory -Force -Path $stateDir, $logDir | Out-Null
+    # Often the first creator of %LOCALAPPDATA%\Skyrim-Forge; the guard keeps it out of an MSIX redirect.
+    $null = Initialize-ForgeRealAppDataDir -Path $stateDir
+    $null = Initialize-ForgeRealAppDataDir -Path $logDir
     $sha = [Security.Cryptography.SHA256]::Create()
     try { $key = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($skillsRoot.ToLowerInvariant()))).Replace('-', '').Substring(0, 16) } finally { $sha.Dispose() }
     $ledgerPath = Join-Path $stateDir ($Provider.ToLowerInvariant() + '-' + $key + '.json')
@@ -81,11 +143,11 @@ function Sync-ForgeProviderSkills {
             }
         }
         $dirs = @(Get-ChildItem -LiteralPath $Source -Directory | Where-Object { -not $Skills -or $Skills -contains $_.Name })
-        if (-not $dirs.Count -or ($Skills -and @($Skills | Where-Object { $dirs.Name -notcontains $_ }).Count)) { throw 'Requested Skyrim skill source is missing.' }
+        if (-not $dirs.Count -or ($Skills -and @($Skills | Where-Object { $dirs.Name -notcontains $_ }).Count)) { throw "Requested $Label skill source is missing: $Source" }
         if (Test-Path -LiteralPath $skillsRoot) {
             if ((Get-Item -LiteralPath $skillsRoot -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing skills root reparse point: $skillsRoot" }
         } elseif ($Check) { throw "Provider skills root missing: $skillsRoot" }
-        else { New-Item -ItemType Directory -Force -Path $skillsRoot | Out-Null }
+        else { $null = Initialize-ForgeRealAppDataDir -Path $skillsRoot }
         New-Item -ItemType Directory -Force -Path $work | Out-Null
         $updated = 0; $kept = 0
         foreach ($dir in $dirs) {
@@ -121,11 +183,17 @@ function Sync-ForgeProviderSkills {
             if ((Get-ForgeSkillDigest $target) -cne $wanted) { throw "Installed skill verification failed: $target" }
             $owned[$dir.Name] = $wanted; [void]$preserved.Remove($dir.Name); $updated++
         }
-        # Retire the old shared name only with this owner's previous digest proof.
-        if ($dirs.Name -contains 'skyrim-tooling-stack') {
-            $oldName = 'ai-tooling-stack'
+        # Retire a name Forge no longer ships only with this owner's previous digest proof.
+        $retiring = @($Retire | Where-Object { $_ -and $dirs.Name -notcontains $_ })
+        if ($dirs.Name -contains 'skyrim-tooling-stack') { $retiring += 'ai-tooling-stack' }
+        foreach ($oldName in $retiring) {
             $oldTarget = Join-Path $skillsRoot $oldName
             if (Test-Path -LiteralPath $oldTarget) {
+                # A link the user put at a retired name is theirs: leave it, do not stop the install.
+                if ((Get-Item -LiteralPath $oldTarget -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                    if (-not $Check) { [void]$owned.Remove($oldName) }
+                    Write-Warning "Linked skill folder left in place: $oldTarget"; continue
+                }
                 Assert-ForgeSkillTree $oldTarget
                 $oldDigest = Get-ForgeSkillDigest $oldTarget
                 if ($owned.ContainsKey($oldName) -and $oldDigest -ceq $owned[$oldName]) {
@@ -135,7 +203,7 @@ function Sync-ForgeProviderSkills {
                     Move-Item -LiteralPath $oldTarget -Destination $backup
                     $changes.Add($change)
                     [void]$owned.Remove($oldName); [void]$preserved.Remove($oldName)
-                    Write-Host "Legacy Forge skill recovered at $backup; general namespace released."
+                    Write-Host "Retired Forge skill $oldName moved to $backup."
                 } elseif (-not $Check) {
                     [void]$owned.Remove($oldName)
                     $preserved[$oldName] = $oldDigest
@@ -159,7 +227,7 @@ function Sync-ForgeProviderSkills {
         }
         $committed = $true
         if ($env:SKYRIM_FORGE_DEBUG -eq '1') { Add-Content -LiteralPath (Join-Path $logDir 'skill-install.log') -Value ("$(Get-Date -Format o) provider=$Provider root=$skillsRoot check=$Check updated=$updated preserved=$kept") }
-        Write-Host ("${Provider}: Skyrim skills checked={0} updated={1} personal-preserved={2}; ledger={3}" -f $dirs.Count,$updated,$kept,$ledgerPath)
+        Write-Host ("${Provider}: $Label skills checked={0} updated={1} personal-preserved={2}; ledger={3}" -f $dirs.Count,$updated,$kept,$ledgerPath)
     } catch {
         $cause = $_.Exception.Message
         for ($i=$changes.Count-1; -not $committed -and $i -ge 0; $i--) {

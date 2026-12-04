@@ -1,0 +1,283 @@
+{
+  "tools": {
+    "housecarl_apply": [
+      "acknowledge",
+      "assignments",
+      "bundle",
+      "dry_run",
+      "format",
+      "in_place",
+      "into",
+      "max_chars",
+      "ops",
+      "patch",
+      "readback"
+    ],
+    "housecarl_asset_status": [
+      "asset_paths",
+      "counts_only",
+      "exclude",
+      "format",
+      "formids",
+      "from_source",
+      "limit",
+      "links",
+      "max_chars",
+      "offset",
+      "paths",
+      "provider",
+      "records",
+      "source_provider",
+      "to_file",
+      "under",
+      "walk"
+    ],
+    "housecarl_bsa_extract": [
+      "archive",
+      "out_path",
+      "under"
+    ],
+    "housecarl_bsa_list": [
+      "archive",
+      "counts_only",
+      "max_chars",
+      "under"
+    ],
+    "housecarl_bsa_repack": [
+      "compress",
+      "format",
+      "into",
+      "patch",
+      "source_folder"
+    ],
+    "housecarl_check": [
+      "counts_only",
+      "editorid_contains",
+      "exclude",
+      "findings",
+      "format",
+      "formids",
+      "limit",
+      "max_chars",
+      "plugins",
+      "property_contains",
+      "seeds",
+      "source",
+      "to_file",
+      "types"
+    ],
+    "housecarl_compile_script": [
+      "auto_imports",
+      "import_dirs",
+      "import_set",
+      "into",
+      "out_path",
+      "patch",
+      "save_import_set",
+      "script"
+    ],
+    "housecarl_copy": [
+      "exclude_types",
+      "exclusions",
+      "from",
+      "from_source",
+      "into",
+      "new_editorid",
+      "patch",
+      "seed_paths",
+      "target"
+    ],
+    "housecarl_create": [
+      "acknowledge",
+      "format",
+      "in_place",
+      "into",
+      "max_chars",
+      "patch",
+      "readback",
+      "records",
+      "replace"
+    ],
+    "housecarl_create_plugin": [
+      "author",
+      "description",
+      "esl",
+      "patch"
+    ],
+    "housecarl_decompile_script": [
+      "counts_only",
+      "exclude",
+      "format",
+      "into",
+      "limit",
+      "max_chars",
+      "offset",
+      "out_path",
+      "patch",
+      "paths",
+      "pex",
+      "provider",
+      "source_provider",
+      "to_file",
+      "under"
+    ],
+    "housecarl_esl_flag": [
+      "esl",
+      "source"
+    ],
+    "housecarl_forward": [
+      "acknowledge",
+      "dry_run",
+      "format",
+      "formids",
+      "in_place",
+      "into",
+      "max_chars",
+      "patch",
+      "readback",
+      "source"
+    ],
+    "housecarl_layer": [
+      "distributor",
+      "filter",
+      "formids",
+      "max_chars",
+      "plugins"
+    ],
+    "housecarl_load_order_status": [
+      "filter",
+      "max_chars",
+      "profile"
+    ],
+    "housecarl_nexus_check_updates": [
+      "game",
+      "mods"
+    ],
+    "housecarl_nexus_graphql": [
+      "query",
+      "variables"
+    ],
+    "housecarl_nexus_identify": [
+      "md5"
+    ],
+    "housecarl_nexus_mod": [
+      "changelog",
+      "description",
+      "files",
+      "game",
+      "mod",
+      "since"
+    ],
+    "housecarl_nexus_search": [
+      "category",
+      "game",
+      "limit",
+      "query",
+      "sort"
+    ],
+    "housecarl_nif_inspect": [
+      "counts_only",
+      "exclude",
+      "format",
+      "formids",
+      "limit",
+      "max_chars",
+      "mesh_paths",
+      "npc",
+      "offset",
+      "paths",
+      "provider",
+      "sections",
+      "source_provider",
+      "to_file",
+      "under"
+    ],
+    "housecarl_nif_set": [
+      "acknowledge",
+      "alpha_flags",
+      "alpha_threshold",
+      "body_part_id",
+      "flags",
+      "in_place",
+      "into",
+      "mesh_path",
+      "new_name",
+      "op",
+      "partition_index",
+      "patch",
+      "path",
+      "paths",
+      "scale",
+      "shader_value",
+      "source_provider",
+      "target",
+      "texture_slot",
+      "value"
+    ],
+    "housecarl_place": [
+      "assets",
+      "format",
+      "into",
+      "kind",
+      "max_chars",
+      "patch",
+      "source_provider"
+    ],
+    "housecarl_records": [
+      "conflicts_only",
+      "counts_only",
+      "fields_source",
+      "format",
+      "formids",
+      "limit",
+      "max_chars",
+      "offset",
+      "plugins",
+      "project",
+      "references",
+      "source",
+      "to_file",
+      "types",
+      "versus",
+      "walk",
+      "where",
+      "where_source"
+    ],
+    "housecarl_remove": [
+      "acknowledge",
+      "format",
+      "formids",
+      "in_place",
+      "into",
+      "max_chars"
+    ],
+    "housecarl_set_mo2_instance": [
+      "path"
+    ],
+    "housecarl_set_tool_path": [
+      "path",
+      "tool"
+    ],
+    "housecarl_skse": [
+      "filter",
+      "findings",
+      "format",
+      "limit",
+      "max_chars",
+      "offset",
+      "peek"
+    ],
+    "housecarl_update_status": [
+      "max_chars"
+    ],
+    "housecarl_write_seq": [
+      "format",
+      "into",
+      "max_chars",
+      "out_path",
+      "patch",
+      "source"
+    ]
+  },
+  "version": "2.2.1"
+}
