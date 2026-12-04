@@ -72,6 +72,46 @@ class SpidGrammarTests(unittest.TestCase):
             self.assertEqual(report["errors"], 1)
 
 
+class SpidAllListTests(unittest.TestCase):
+    """SPID ANDs every `A+B` term of one filter field into a single ALL list.
+
+    LookupConfigs.h appends each `+` term to one ALL list per field and
+    LookupNPC.cpp requires `std::ranges::all_of` over it, so
+    `ActorTypeNPC+NordRace,ActorTypeNPC+ImperialRace` needs both races at once.
+    A shipped mod carried 315 such dead rows that lint passed.
+    """
+
+    def _issues(self, body: str) -> list[dict]:
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "Probe_DISTR.ini"
+            path.write_text(body, encoding="utf-8")
+            report = lint_paths([path])
+        return [issue for item in report["reports"] for issue in item["issues"] if "'+' terms" in issue["message"]]
+
+    def test_two_plus_terms_with_two_races_is_an_error(self):
+        for body in ("Spell = 0x1~A.esp|ActorTypeNPC+NordRace,ActorTypeNPC+ImperialRace\n",
+                     "Spell = 0x1~A.esp||ActorTypeNPC+NordRace,ActorTypeNPC+ImperialRace|||1|100\n"):
+            issues = self._issues(body)
+            self.assertEqual(len(issues), 1, issues)
+            self.assertEqual(issues[0]["severity"], "error")
+            self.assertIn("never matches", issues[0]["message"])
+            self.assertIn("ActorTypeNPC+ThatKeyword", issues[0]["message"])
+            self.assertIn("form-filter field", issues[0]["message"])
+
+    def test_two_plus_terms_without_contradiction_is_a_warning(self):
+        issues = self._issues("Spell = 0x1~A.esp|ActorTypeNPC+Vampire,ActorTypeNPC+NordRace\n")
+        self.assertEqual(len(issues), 1, issues)
+        self.assertEqual(issues[0]["severity"], "warning")
+        self.assertIn("ANDs every '+' term", issues[0]["message"])
+
+    def test_single_plus_term_negated_and_wildcard_terms_are_silent(self):
+        for body in ("Spell = 0x1~A.esp|ActorTypeNPC+NordRace\n",
+                     "Spell = 0x1~A.esp|ActorTypeNPC+NordRace+Vampire,Bandit\n",
+                     "Spell = 0x1~A.esp|ActorTypeNPC+NordRace,-ImperialRace,*Guard,-A+B,*C+D\n",
+                     "Spell = 0x1~A.esp|ActorTypeNPC|0x2~A.esp,0x3~A.esp|1/50,6(10/100)|F|1|100\n"):
+            self.assertEqual(self._issues(body), [], body)
+
+
 class InstalledCorpusRegressionTests(unittest.TestCase):
     """Shapes taken verbatim from ~1200 installed, working framework configs.
 

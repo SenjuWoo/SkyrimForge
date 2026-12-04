@@ -124,6 +124,7 @@ COMMANDS: dict[str, tuple[str, list[str]]] = {
     "nexus-plan-validate": ("Validate a Nexus publication plan's structure; with --release-root also audit the tree.", ["nexus-plan-validate", MOD + r"\nexus-plan.json", "--release-root", MOD + r"\Release"]),
     "nexus-audit": ("Audit rights, credits, permissions, claims, binaries and file coverage for Nexus sharing.", ["nexus-audit", MOD + r"\nexus-plan.json", MOD + r"\Release"]),
     "nexus-build": ("Build the final Nexus release tree, rights documents and ZIP once the audit passes.", ["nexus-build", MOD + r"\nexus-plan.json", MOD + r"\Release", WS + r"\Dist\My Mod Nexus", "--approve"]),
+    "nexus-changelog": ("Turn one version of a changelog file into the Nexus \"Add changelog\" box text: one change per line, because Nexus and Vortex draw a bullet for every line.", ["nexus-changelog", MOD + r"\CHANGELOG.txt", "--mod-version", "1.2.0"]),
     "nexus-page-render": ("Render the Nexus mod-page BBCode from a publication plan (printed, or written with --output).", ["nexus-page-render", MOD + r"\nexus-plan.json", "--output", MOD + r"\nexus-page.bbcode", "--approve"]),
     "nexus-mod": ("Look up one Nexus mod by id through the public read-only API.", ["nexus-mod", "12604", "--description"]),
     "nexus-find": ("Search Nexus mods by name through the public read-only API.", ["nexus-find", "SkyUI", "--limit", "5"]),
@@ -142,7 +143,7 @@ COMMANDS: dict[str, tuple[str, list[str]]] = {
     "perf-ingest": ("Turn a PresentMon CSV into a frame-time report in the workspace.", ["perf-ingest", MOD + r"\Bench\presentmon.csv", MOD + r"\Bench\candidate.json", "--scenario", MOD + r"\Bench\scenario.json", "--approve"]),
     # Testing in the game
     "deploy": ("Copy a mod folder into the game's Data (or a mod folder with --to) with a receipt; dry run without --approve.", ["deploy", MOD + r"\Data", "--to", MO2 + r"\mods\My Mod"]),
-    "undeploy": ("Undo a deploy from its receipt: remove its files, restore backed-up ones, skip files changed since; dry run without --approve.", ["undeploy", MOD + r"\Data", "--to", MO2 + r"\mods\My Mod", "--approve"]),
+    "undeploy": ("Undo a deploy from its receipt: remove its files, restore backed-up ones; files changed since are reported (PARTIAL) unless --force-restore; dry run without --approve.", ["undeploy", MOD + r"\Data", "--to", MO2 + r"\mods\My Mod", "--approve"]),
     "ck-info": ("Read the Creation Kit's command-line switches from CreationKit.exe itself.", ["ck-info"]),
     "ck-run": ("Run one Creation Kit command-line switch; without --approve it only prints the argv.", ["ck-run", "GenerateLips", "--plugin", "My Mod.esp"]),
 }

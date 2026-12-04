@@ -34,6 +34,8 @@ metadata:
 
 Read `references/plugin-invariants.md`. Legacy light plugins use HEDR 1.70 and new local IDs 0x800-0xFFF. Extended light output uses HEDR 1.71 and local IDs 0x001-0xFFF; when any local ID below 0x800 is used, `Skyrim.esm` must be the first master. Validate the complete master chain.
 
+`forge plugin-build` writes the portable layout by default (HEDR 1.70, IDs from 0x800): it loads on every SE/AE runtime. `"form_id_layout": "compact"` in the plan gives HEDR 1.71 with IDs from 0x001; a mod built that way must state game 1.6.1130+ or Backported Extended ESL Support as a requirement.
+
 ## Workflow
 
 1. Run `forge plugin-info <plugin>` for the header/master summary where useful.

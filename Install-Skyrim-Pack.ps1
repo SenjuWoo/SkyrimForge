@@ -4,7 +4,9 @@ param(
     [ValidateSet('All','Codex','Claude','Grok','Kimi','Hermes','Antigravity')][string]$Provider='All',
     [string[]]$Skills,
     [switch]$WithHouseCarl,
-    [switch]$Check
+    [switch]$Check,
+    # Replace a skill of a name Forge ships even when its copy was edited or came from elsewhere (a backup is kept).
+    [switch]$ReplaceEdited
 )
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'scripts\Provider-Skills.ps1')
@@ -28,7 +30,7 @@ foreach($name in $selected) {
         if (Test-Path -LiteralPath $profileSkills -PathType Container) { $roots+=$profileSkills }
     }
     foreach($skillsRoot in $roots) {
-        Sync-ForgeProviderSkills -Provider $name -Source $source -Descriptor $descriptor -Skills $Skills -SkillsRoot $skillsRoot -Retire $retire -Check:$Check
-        if ($whole) { $null = Sync-ForgeHouseCarlSkills -Provider $name -SkillsRoot $skillsRoot -Check:$Check }
+        Sync-ForgeProviderSkills -Provider $name -Source $source -Descriptor $descriptor -Skills $Skills -SkillsRoot $skillsRoot -Retire $retire -Check:$Check -ReplaceEdited:$ReplaceEdited
+        if ($whole) { $null = Sync-ForgeHouseCarlSkills -Provider $name -SkillsRoot $skillsRoot -Check:$Check -ReplaceEdited:$ReplaceEdited }
     }
 }

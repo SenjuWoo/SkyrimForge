@@ -156,3 +156,8 @@ Local filenames and documentation do not establish current upstream provenance o
 - 6.15.0: The mirrored `docs/`, `references/`, `schemas/` and `writer/published` copies stay: the wheel needs them as package data and the gate enforces byte equality. Only the five package-root schema copies had no reader.
 - 6.15.0: houseCARL 2.2.1 adopted through its gate (asset SHA-256 equals the GitHub digest, install, `-CheckOnly`, MCP handshake). The pack skills are checked against the recorded tool surface; the next pin move must regenerate `housecarl-tools.json` or the suite fails.
 - 6.15.0: houseCARL's skills are installed from the installed houseCARL release, not copied into the pack (issue 32). A copy goes stale between releases and wins over the owner's skill by name. Forge syncs the release's `skills/` folder itself instead of running houseCARL's installer, because that installer covers two of the six providers Forge supports and writes outside Forge's ownership ledger. Without houseCARL the router falls back to Forge's own skills.
+
+## 2026-12-04: edited skills stay by default; MCP registration stays at user scope
+
+- A skill folder whose content Forge cannot prove it wrote is left alone, even under a name Forge ships: replacing it silently would destroy a user's edits. The cost is a stale copy, so the warning says so and `-ReplaceEdited` replaces it with a backup.
+- The installer keeps registering the MCP server at user scope. A user without a tool launcher has no other way to reach it from every project; a machine that starts servers on demand can park the registration with its own launcher.

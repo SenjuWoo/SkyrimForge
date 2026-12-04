@@ -16,13 +16,15 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from skyrim_forge import bsa, ck, datakinds, deploy, facts, nexus_api, nif, pex, records_worker, spriggit, tools_lock
+from skyrim_forge import bsa, ck, cli, datakinds, deploy, facts, nexus_api, nif, pex, records_worker, spriggit, tools_lock
 from skyrim_forge.audio import generate_voice
 from skyrim_forge.check import check
 from skyrim_forge.cli import subcommands
 from skyrim_forge.config import ForgeConfig, ToolConfig, default_tools
 from skyrim_forge.errors import SafetyError, ValidationError
 from skyrim_forge.frameworks import lint_file
+
+REPO = Path(__file__).resolve().parents[1]
 
 
 def make_config(root: Path, **extra) -> ForgeConfig:
@@ -215,6 +217,128 @@ class DeployTests(unittest.TestCase):
             self.assertEqual(undo["skipped_changed"], ["meshes/x.nif"])
             self.assertEqual((data / "MyMod.esp").read_bytes(), b"someone else's")
             self.assertEqual((data / "meshes/x.nif").read_bytes(), b"edited after deploy")
+
+    # The reported case: deploy --force replaced a _DISTR.ini, SPID re-saved it in game (BOM added), and undeploy
+    # returned PASS with no actions, leaving the test copy in Data.
+    def _distr_setup(self, root: Path):
+        data = root / "Data"; data.mkdir()
+        config = make_config(root, skyrim_data=data)
+        mod = root / "MyMod"; mod.mkdir()
+        (mod / "MyMod_DISTR.ini").write_bytes(b"Keyword = Test|NPC\n")
+        (data / "MyMod_DISTR.ini").write_bytes(b"Keyword = Original|NPC\n")
+        deploy.deploy(config, mod, approved=True, force=True)
+        (data / "MyMod_DISTR.ini").write_bytes(b"\xef\xbb\xbfKeyword = Test|NPC\r\n")  # what SPID writes back
+        return config, data
+
+    def test_changed_file_is_reported_and_the_result_is_partial(self):
+        with tempfile.TemporaryDirectory(dir=REPO) as temp:
+            config, data = self._distr_setup(Path(temp))
+            changed = hashlib.sha256((data / "MyMod_DISTR.ini").read_bytes()).hexdigest()
+            deployed = hashlib.sha256(b"Keyword = Test|NPC\n").hexdigest()
+            plan = deploy.undeploy(config, "MyMod")
+            self.assertEqual(plan["result"], "PARTIAL")
+            undo = deploy.undeploy(config, "MyMod", approved=True)
+            self.assertEqual(undo["result"], "PARTIAL")
+            self.assertEqual(undo["actions"], [])
+            self.assertEqual(undo["skipped"], [{"file": "MyMod_DISTR.ini", "reason": "changed_since_deploy",
+                                                "expected_sha256": deployed, "found_sha256": changed}])
+            self.assertIn("--force-restore", undo["hint"])
+            self.assertEqual(cli._exit_code(undo), cli.EXIT_FINDINGS)
+            self.assertTrue(Path(undo["receipt"]).is_file(), "receipt kept for the skipped file")
+            self.assertTrue((data / "MyMod_DISTR.ini").read_bytes().startswith(b"\xef\xbb\xbf"))
+
+    def test_force_restore_puts_the_original_back_over_a_changed_file(self):
+        with tempfile.TemporaryDirectory(dir=REPO) as temp:
+            config, data = self._distr_setup(Path(temp))
+            plan = deploy.undeploy(config, "MyMod", force_restore=True)
+            self.assertTrue(plan["dry_run"]); self.assertTrue((data / "MyMod_DISTR.ini").read_bytes().startswith(b"\xef\xbb\xbf"))
+            undo = deploy.undeploy(config, "MyMod", approved=True, force_restore=True)
+            self.assertEqual(undo["result"], "PASS"); self.assertEqual(undo["skipped"], [])
+            self.assertEqual(undo["actions"][0]["action"], "restore"); self.assertTrue(undo["actions"][0]["changed_since_deploy"])
+            self.assertEqual((data / "MyMod_DISTR.ini").read_bytes(), b"Keyword = Original|NPC\n")
+            self.assertFalse(Path(undo["receipt"]).exists())
+            parsed = cli.parser().parse_args(["undeploy", "MyMod", "--force-restore", "--approve"])
+            self.assertTrue(parsed.force_restore and parsed.approve)
+
+    def test_redeploy_over_a_changed_file_keeps_the_original_backup(self):
+        with tempfile.TemporaryDirectory(dir=REPO) as temp:
+            config, data = self._distr_setup(Path(temp))
+            again = deploy.deploy(config, Path(temp) / "MyMod", approved=True)
+            self.assertEqual(again["actions"][0]["action"], "update-changed")
+            undo = deploy.undeploy(config, "MyMod", approved=True)
+            self.assertEqual(undo["result"], "PASS")
+            self.assertEqual((data / "MyMod_DISTR.ini").read_bytes(), b"Keyword = Original|NPC\n")
+
+    def test_force_restore_removes_a_changed_file_that_had_no_original(self):
+        with tempfile.TemporaryDirectory(dir=REPO) as temp:
+            root = Path(temp); data = root / "Data"; data.mkdir()
+            config = make_config(root, skyrim_data=data)
+            mod = root / "MyMod"; mod.mkdir(); (mod / "New_DISTR.ini").write_bytes(b"a\n")
+            deploy.deploy(config, mod, approved=True)
+            (data / "New_DISTR.ini").write_bytes(b"\xef\xbb\xbfa\r\n")
+            self.assertEqual(deploy.undeploy(config, "MyMod", approved=True)["result"], "PARTIAL")
+            undo = deploy.undeploy(config, "MyMod", approved=True, force_restore=True)
+            self.assertEqual((undo["result"], undo["actions"][0]["action"]), ("PASS", "remove"))
+            self.assertFalse((data / "New_DISTR.ini").exists())
+
+    def test_old_format_receipt_without_new_fields_still_undeploys(self):
+        with tempfile.TemporaryDirectory(dir=REPO) as temp:
+            root = Path(temp); data = root / "Data"; data.mkdir()
+            config = make_config(root, skyrim_data=data)
+            backup = root / "backup" / "Old.esp"; backup.parent.mkdir(); backup.write_bytes(b"original")
+            (data / "Old.esp").write_bytes(b"deployed"); (data / "Loose.ini").write_bytes(b"loose")
+            receipt = config.config_path.parent / "deploy" / "MyMod-data.json"; receipt.parent.mkdir(parents=True)
+            receipt.write_text(json.dumps({"schema": "skyrim-forge-deploy/1", "id": "MyMod", "source": str(root / "MyMod"),
+                                           "target": str(data), "time": "2026-01-01T00:00:00Z", "files": {
+                                               "Old.esp": {"backup": str(backup), "sha256": hashlib.sha256(b"deployed").hexdigest()},
+                                               "Loose.ini": {}}}), encoding="utf-8")
+            undo = deploy.undeploy(config, "MyMod", approved=True)
+            self.assertEqual(undo["result"], "PASS")
+            self.assertEqual(sorted(row["action"] for row in undo["actions"]), ["remove", "restore"])
+            self.assertNotIn("hardlink", undo["actions"][0]); self.assertNotIn("hardlink", undo["actions"][1])
+            self.assertEqual((data / "Old.esp").read_bytes(), b"original")
+            self.assertFalse((data / "Loose.ini").exists()); self.assertFalse(receipt.exists())
+
+    def test_hard_linked_original_is_relinked_or_reported(self):
+        with tempfile.TemporaryDirectory(dir=REPO) as temp:
+            root = Path(temp); data = root / "Data"; data.mkdir(); staging = root / "staging"; staging.mkdir()
+            config = make_config(root, skyrim_data=data)
+            (staging / "MyMod_DISTR.ini").write_bytes(b"Keyword = Staged|NPC\n")
+            try:
+                os.link(staging / "MyMod_DISTR.ini", data / "MyMod_DISTR.ini")
+            except OSError as exc:
+                self.skipTest(f"no hard links here: {exc}")
+            mod = root / "MyMod"; mod.mkdir(); (mod / "MyMod_DISTR.ini").write_bytes(b"Keyword = Test|NPC\n")
+            deploy.deploy(config, mod, approved=True, force=True)
+            self.assertEqual((staging / "MyMod_DISTR.ini").read_bytes(), b"Keyword = Staged|NPC\n", "staging untouched")
+            receipt = Path(deploy.undeploy(config, "MyMod")["receipt"])
+            entry = json.loads(receipt.read_text(encoding="utf-8"))["files"]["MyMod_DISTR.ini"]
+            self.assertTrue(entry["was_hardlink"])
+            undo = deploy.undeploy(config, "MyMod", approved=True)
+            row = undo["actions"][0]
+            self.assertEqual((data / "MyMod_DISTR.ini").read_bytes(), b"Keyword = Staged|NPC\n")
+            if entry.get("link_targets"):  # NTFS lists the other name: it must be re-linked, not copied
+                self.assertEqual(row["hardlink"], "hardlink_restored")
+                self.assertTrue(os.path.samefile(data / "MyMod_DISTR.ini", staging / "MyMod_DISTR.ini"))
+            else:
+                self.assertEqual(row["hardlink"], "hardlink_not_restored")
+
+    def test_hard_link_target_with_other_content_falls_back_to_copy(self):
+        with tempfile.TemporaryDirectory(dir=REPO) as temp:
+            root = Path(temp); data = root / "Data"; data.mkdir(); staging = root / "staging"; staging.mkdir()
+            config = make_config(root, skyrim_data=data)
+            (staging / "A.ini").write_bytes(b"staged\n")
+            try:
+                os.link(staging / "A.ini", data / "A.ini")
+            except OSError as exc:
+                self.skipTest(f"no hard links here: {exc}")
+            mod = root / "MyMod"; mod.mkdir(); (mod / "A.ini").write_bytes(b"test\n")
+            deploy.deploy(config, mod, approved=True, force=True)
+            (staging / "A.ini").write_bytes(b"staging moved on\n")
+            row = deploy.undeploy(config, "MyMod", approved=True)["actions"][0]
+            self.assertEqual(row["hardlink"], "hardlink_not_restored"); self.assertIn("restored by copy", row["hardlink_reason"])
+            self.assertEqual((data / "A.ini").read_bytes(), b"staged\n")
+            self.assertFalse(os.path.samefile(data / "A.ini", staging / "A.ini"))
 
 
 class CreationKitTests(unittest.TestCase):

@@ -15,6 +15,8 @@ forge nexus-audit NEXUS-PUBLICATION-PLAN.json <release-root>
 forge nexus-build NEXUS-PUBLICATION-PLAN.json <release-root> <workspace-output> --approve
 ```
 
+For the "Add changelog" box on the mod page, run `forge nexus-changelog <CHANGELOG file> --mod-version <x.y.z>` and paste its `entry`. Nexus and Vortex draw a bullet for every line of that box, so the entry is one whole change per line with its group in front (`Fixed: ...`), with no blank lines, bullet marks or heading lines.
+
 `nexus-build` creates:
 
 - a final release tree;

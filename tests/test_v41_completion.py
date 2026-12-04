@@ -48,6 +48,27 @@ class V41CompletionTests(unittest.TestCase):
             self.assertEqual(report["result"], "PASS", report)
             self.assertTrue((config.workspace_root / "pex" / "Example.pex").is_file())
             self.assertTrue((config.workspace_root / "pex" / "PAPYRUS-BUILD-MANIFEST.json").is_file())
+            self.assertEqual(report["compiler_starts"], 1)
+            # Several scripts go through one compiler start on a folder holding only the requested sources.
+            batch = root / "batch_compiler.py"
+            batch.write_text(
+                "import pathlib,sys\n"
+                "src=pathlib.Path(sys.argv[1])\n"
+                "assert src.is_dir() and '-all' in sys.argv, sys.argv\n"
+                "out=next(pathlib.Path(a[3:]) for a in sys.argv if a.startswith('-o='))\n"
+                "for p in src.glob('*.psc'): (out/(p.stem+'.pex')).write_bytes(b'PEX-'+p.stem.encode())\n",
+                encoding="utf-8",
+            )
+            other = root / "Other.psc"; other.write_text("ScriptName Other extends Quest\n", encoding="utf-8")
+            (root / "Unrequested.psc").write_text("ScriptName Unrequested extends Quest\n", encoding="utf-8")
+            config.tools["papyrus_compiler"] = ToolConfig(executable=batch, sha256=sha256_file(batch), timeout_seconds=30)
+            many = compile_scripts(config, [source, other], config.workspace_root / "pexmany", imports=[imports], flags_file=flags, approved=True)
+            self.assertEqual((many["result"], many["compiler_starts"]), ("PASS", 1))
+            self.assertEqual(sorted(p.name for p in (config.workspace_root / "pexmany").glob("*.pex")), ["Example.pex", "Other.pex"])
+            # A compiler that cannot take a folder still works: the scripts are compiled one by one.
+            config.tools["papyrus_compiler"] = ToolConfig(executable=worker, sha256=sha256_file(worker), timeout_seconds=30)
+            single = compile_scripts(config, [source, other], config.workspace_root / "pexone", imports=[imports], flags_file=flags, approved=True)
+            self.assertEqual((single["result"], single["compiler_starts"]), ("PASS", 2))
             config.tools["papyrus_compiler"].sha256 = ""
             with self.assertRaises(SafetyError):
                 compile_scripts(config, [source], config.workspace_root / "pex2", imports=[imports], flags_file=flags, approved=True)

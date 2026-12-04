@@ -153,9 +153,13 @@ def _import_index(imports: list[Path]) -> tuple[dict[str, list[dict[str, str]]],
         for path in root.rglob("*.psc"):
             if not path.is_file(): continue
             key=path.stem.casefold()
-            index.setdefault(key,[]).append({"path":str(path),"sha256":sha256_file(path),"import_order":str(order)})
+            index.setdefault(key,[]).append({"path":str(path),"import_order":str(order)})
     conflicts=[]
     for name, items in sorted(index.items()):
+        # Only a name that more than one root provides can conflict, so only those are hashed. Hashing every
+        # import source (the whole of Data/Scripts/Source, twice over) used to dominate a compile.
+        if len(items)<2: continue
+        for item in items: item["sha256"]=sha256_file(Path(item["path"]))
         hashes={item["sha256"] for item in items}
         if len(hashes)>1:
             conflicts.append({"script":name,"severity":"warning","message":"Multiple import roots provide different source content; the first import directory wins","candidates":items})
@@ -200,11 +204,30 @@ def compile_scripts(config: ForgeConfig, scripts: list[Path], output_dir: Path, 
     stage=transaction/"compiled"; stage.mkdir()
     results=[]
     try:
-        for source_raw in scripts:
-            source=source_raw.resolve(strict=True); target=stage/f"{source.stem}.pex"
-            args=[str(source),f"-f={flags_file}",f"-i={';'.join(str(path.resolve(strict=True)) for path in imports)}",f"-o={stage}","-quiet"]
+        sources=[raw.resolve(strict=True) for raw in scripts]
+        import_arg=";".join(str(path.resolve(strict=True)) for path in imports)
+        batch=None
+        if len(sources)>1 and len({source.stem.casefold() for source in sources})==len(sources):
+            # One compiler start for the whole set: the compiler re-reads every imported script per start, so
+            # one start per script multiplied the run time by the script count. Only the requested scripts are
+            # copied into the batch folder (-all compiles a whole folder); their own folders stay importable.
+            batch_dir=transaction/"sources"; batch_dir.mkdir()
+            for source in sources: shutil.copy2(source,batch_dir/source.name)
+            parents=list(dict.fromkeys(str(source.parent) for source in sources))
+            args=[str(batch_dir),"-all",f"-f={flags_file}",f"-i={';'.join([str(batch_dir),*parents,import_arg])}",f"-o={stage}","-quiet"]
             if optimize: args.append("-optimize")
-            process=run_process(compiler,args,cwd=source.parent,timeout_seconds=tool.timeout_seconds)
+            batch=run_process(compiler,args,cwd=batch_dir,timeout_seconds=tool.timeout_seconds*len(sources))
+            if batch["returncode"] != 0 or any(not (stage/f"{source.stem}.pex").is_file() or (stage/f"{source.stem}.pex").stat().st_size == 0 for source in sources):
+                # Run the scripts one by one so the failure names its script.
+                batch=None
+                for leftover in stage.glob("*.pex"): leftover.unlink()
+        for source in sources:
+            target=stage/f"{source.stem}.pex"
+            process=batch
+            if process is None:
+                args=[str(source),f"-f={flags_file}",f"-i={import_arg}",f"-o={stage}","-quiet"]
+                if optimize: args.append("-optimize")
+                process=run_process(compiler,args,cwd=source.parent,timeout_seconds=tool.timeout_seconds)
             if process["returncode"] != 0 or not target.is_file() or target.stat().st_size == 0:
                 raise ToolError(f"Papyrus compilation failed or produced no PEX for {source.name}")
             results.append({"source":str(source),"source_sha256":sha256_file(source),"process":process,"staged_output":str(target),"sha256":sha256_file(target),"size":target.stat().st_size})
@@ -222,7 +245,7 @@ def compile_scripts(config: ForgeConfig, scripts: list[Path], output_dir: Path, 
                 if backup.exists(): shutil.copy2(backup,target)
                 else: target.unlink(missing_ok=True)
             raise
-        manifest={"result":"PASS","optimized":optimize,"compiler":str(compiler),"compiler_sha256":sha256_file(compiler),"flags":str(flags_file),"flags_sha256":sha256_file(flags_file),"imports":[str(path.resolve(strict=True)) for path in imports],"analysis":analysis,"compiled":results}
+        manifest={"result":"PASS","optimized":optimize,"compiler_starts":1 if batch is not None else len(sources),"compiler":str(compiler),"compiler_sha256":sha256_file(compiler),"flags":str(flags_file),"flags_sha256":sha256_file(flags_file),"imports":[str(path.resolve(strict=True)) for path in imports],"analysis":analysis,"compiled":results}
         json_dump(output_dir/"PAPYRUS-BUILD-MANIFEST.json",manifest)
         return manifest
     finally:

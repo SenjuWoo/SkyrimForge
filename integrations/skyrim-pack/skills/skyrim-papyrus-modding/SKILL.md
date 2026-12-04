@@ -33,6 +33,17 @@ metadata:
 - Use MCM Helper as the default for new configuration menus when the installed stack supports it; grammar, runtime rules and a validator are in `mcm-helper-authoring`; verify against installed examples too. Maintain SKI_ConfigBase as a legacy fallback and do not auto-migrate an existing menu without a save/configuration migration plan.
 - Ship a debug switch from the first build (an MCM toggle or GlobalVariable, off by default). When it is on, write through one helper to `Debug.OpenUserLog("<ModName>")` / `Debug.TraceUser("<ModName>", msg)`: the mod version on init and update, resolved settings, state changes and every failed lookup or soft dependency. Tell the user the file is `Documents\My Games\Skyrim Special Edition\Logs\Script\User\<ModName>.0.log` and needs `[Papyrus] bEnableLogging=1` (plus `bEnableTrace=1` for `Debug.Trace`).
 
+## Player-alias handlers and animation event names
+
+- A player `ReferenceAlias` never declares `OnItemAdded` or `OnHit` in the empty state: every pickup and hit
+  then starts a stack (one capture showed 6,661 of 6,772 stack frames in such a script). Put them in a state
+  entered only while needed, call `AddInventoryEventFilter` with a form that can never be added (the owning
+  quest) while pickups are off, and gate bursts with the alias script's own variables before any call into the quest.
+- Before shipping an animation event name, find it in the strings of `actors\character\behaviors\*.hkx`
+  (`forge bsa-extract "Skyrim - Animations.bsa" <workspace folder> --only actors\character\behaviors`).
+  IDLE EditorIDs and plausible names (`IdleCheer`, `IdleBow`) are often not events, and
+  `Debug.SendAnimationEvent` with an unknown name does nothing and reports nothing.
+
 ## Workflow
 
 1. Map the script lifecycle and all external calls.
