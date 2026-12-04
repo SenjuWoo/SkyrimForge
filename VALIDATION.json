@@ -6,12 +6,12 @@
         "json": 69,
         "pascal": 4,
         "powershell": 20,
-        "python": 165,
+        "python": 166,
         "toml": 2,
         "xml": 1,
         "yaml": 8
       },
-      "file_count": 474,
+      "file_count": 475,
       "result": "PASS",
       "third_party_binary_bundling": "disabled"
     },
@@ -125,8 +125,8 @@
       "result": "PASS",
       "sdist": {
         "result": "PASS",
-        "sha256": "1a5e1a36359a6e48b942a8847764aa122516d11ecdc35ce7cb446baa27f84595",
-        "size": 6844042
+        "sha256": "58c72691213532b00c0545d2379a3fa4f157bab2c43a0b8b50ae6d0120ed3558",
+        "size": 6845272
       },
       "wheel": {
         "result": "PASS",
@@ -182,8 +182,8 @@
       }
     },
     "sbom": {
-      "files": 466,
-      "relationships": 469,
+      "files": 467,
+      "relationships": 470,
       "result": "PASS",
       "schema": "SPDX-2.3",
       "violations": 0
