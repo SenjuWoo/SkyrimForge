@@ -8,7 +8,7 @@ reference is how you turn the bytes into meaning.
 
 **Two layers, two sources.** The *structure* below — which functions exist, each one's parameter shape, the
 Run On options, the operators — is taken **by construction from Mutagen** (houseCARL's `mutagen-reference`),
-so it is exactly what `housecarl_read_record` surfaces and what `housecarl_bulk_apply`/`housecarl_set_field`
+so it is exactly what `housecarl_records` surfaces and what the `ops=` of `housecarl_apply`/`housecarl_create`
 compose. The *semantics* — what each function tests, the Run On scoping rules — are from the Creation Kit
 wiki + modding practice (see `_CORPUS_STATUS.md` for provenance and the staleness duty). Confirm any exact
 field path or arm name against `mutagen-reference` before composing a write.
@@ -98,7 +98,7 @@ parameter and read state off the Run On object alone (`GetLevel`, `GetDead`, `Ge
 
 > **Composing a form-link param — it is a `FormLinkOrIndex`, not a plain link.** A condition's form-link
 > parameter (`Object`, `Quest`, `Perk`, `ItemOrList`, `Global`, …) is a Mutagen `FormLinkOrIndex<T>`, which
-> `housecarl_read_record` and the `mutagen-reference` schema **normalize to `FormLink<T>`** in their type
+> `housecarl_records` and the `mutagen-reference` schema **normalize to `FormLink<T>`** in their type
 > display — the shown type understates it, because the target can be *either* a real FormID *or* a numeric
 > quest-alias / package-data index. When you compose one, give it a **FormID `XXXXXX:Plugin.esp`** (form mode)
 > or **`alias N` / `packdata N`** (index mode, for an alias-/package-relative target); houseCARL sets the arm's
@@ -200,7 +200,7 @@ offer.
 
 ## Decoding a condition you read back — worked example
 
-`housecarl_read_record` on an INFO with `Conditions` deep returns, per row, the arm + operator + value +
+`housecarl_records` on an INFO with `Conditions` read deep (`project={"form": "rows", "fields": ["Conditions"]}`) returns, per row, the arm + operator + value +
 the Data arm + its params. Read this row:
 
 ```
@@ -217,4 +217,4 @@ row whose function *does* depend on the Run On — `GetItemCount` on `Subject` c
 `Target` the **player's** — there the Run On is the whole meaning.
 
 To **write** conditions, never hand-synthesize the encoded operator/comparison bytes — read a verified gate
-back and replay its rows verbatim (the `bulk_apply` clone recipe in `SKILL.md`).
+back and replay its rows verbatim (the `housecarl_apply` clone recipe in `SKILL.md`).

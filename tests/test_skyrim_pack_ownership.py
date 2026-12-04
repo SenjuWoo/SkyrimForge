@@ -27,6 +27,8 @@ class SkillOwnershipTests(unittest.TestCase):
         helper = ROOT / 'scripts/Provider-Skills.ps1'
         if helper.exists():
             shutil.copy2(helper, self.root / 'scripts/Provider-Skills.ps1')
+            # Provider-Skills.ps1 dot-sources the shared MSIX AppData guard beside it.
+            shutil.copy2(ROOT / 'scripts/Forge-AppData.ps1', self.root / 'scripts/Forge-AppData.ps1')
         self.source = self.root / 'integrations/skyrim-pack/skills/skyrim-forge'
         self.source.mkdir(parents=True)
         (self.source / 'SKILL.md').write_text('---\nname: skyrim-forge\ndescription: fixture\n---\nversion one\n', encoding='utf-8')
@@ -36,7 +38,10 @@ class SkillOwnershipTests(unittest.TestCase):
         (self.root / 'INSTALLATION.json').write_text(json.dumps({'root': str(self.root), 'python': sys.executable}), encoding='utf-8')
         self.user, self.local, self.claude = (self.base / name for name in ('user', 'local', 'claude'))
         self.env = os.environ.copy()
-        self.env.update(USERPROFILE=str(self.user), LOCALAPPDATA=str(self.local), CLAUDE_CONFIG_DIR=str(self.claude))
+        # houseCARL's skills come from its install; point at an empty one unless a test builds it.
+        self.housecarl = self.base / 'houseCARL'
+        self.env.update(USERPROFILE=str(self.user), LOCALAPPDATA=str(self.local), CLAUDE_CONFIG_DIR=str(self.claude),
+                        SKYRIM_FORGE_HOUSECARL_ROOT=str(self.housecarl))
         self.target = self.claude / 'skills/skyrim-forge'
 
     def run_install(self, provider='Claude', script='Install-Skyrim-Pack.ps1', harness=None):
@@ -193,6 +198,68 @@ function Move-Item {
         self.assertNotEqual(result.returncode,0)
         self.assertEqual((target/'SKILL.md').read_bytes(),old)
         self.assertFalse((self.claude/'skills/skyrim-tooling-stack').exists())
+
+    def housecarl_skill(self, name, text):
+        folder = self.housecarl / 'skills' / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / 'SKILL.md').write_text(text, encoding='utf-8')
+        return self.claude / 'skills' / name
+
+    def old_forge_copy(self, name='kid-authoring'):
+        """Install the copy Forge shipped before 6.15.0, then drop it from the pack."""
+        old = self.source.parent / name
+        old.mkdir()
+        (old / 'SKILL.md').write_text('Forge copy of a houseCARL 1.x skill\n', encoding='utf-8')
+        self.good(self.run_install())
+        shutil.rmtree(old)
+        return self.claude / 'skills' / name
+
+    def test_housecarl_skills_come_from_the_installed_release(self):
+        target = self.housecarl_skill('kid-authoring', 'houseCARL 2.2.1 skill\n')
+        result = self.run_install()
+        self.good(result)
+        self.assertEqual((target / 'SKILL.md').read_text(encoding='utf-8'), 'houseCARL 2.2.1 skill\n')
+        (self.housecarl / 'skills/kid-authoring/SKILL.md').write_text('houseCARL 2.3.0 skill\n', encoding='utf-8')
+        self.good(self.run_install())
+        self.assertEqual((target / 'SKILL.md').read_text(encoding='utf-8'), 'houseCARL 2.3.0 skill\n')
+        check = subprocess.run([str(PS), '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(self.root / 'Install-Skyrim-Pack.ps1'),
+                                '-Provider', 'Claude', '-Check'], env=self.env, capture_output=True, text=True, timeout=60)
+        self.good(check)
+
+    def test_old_forge_copy_is_replaced_by_the_housecarl_skill(self):
+        target = self.old_forge_copy()
+        self.housecarl_skill('kid-authoring', 'houseCARL 2.2.1 skill\n')
+        self.good(self.run_install())
+        self.assertEqual((target / 'SKILL.md').read_text(encoding='utf-8'), 'houseCARL 2.2.1 skill\n')
+
+    def test_old_forge_copy_is_retired_when_housecarl_is_absent(self):
+        target = self.old_forge_copy()
+        result = self.run_install()
+        self.good(result)
+        self.assertFalse(target.exists(), result.stdout)
+        backups = [p for p in self.base.rglob('SKILL.md') if 'backup-kid-authoring-' in str(p)]
+        self.assertTrue(backups)
+        self.assertTrue(all(self.claude / 'skills' not in p.parents for p in backups))
+        self.assertIn('houseCARL skills not installed', result.stdout)
+
+    def test_edited_old_forge_copy_is_preserved(self):
+        target = self.old_forge_copy()
+        (target / 'SKILL.md').write_text('personal changes\n', encoding='utf-8')
+        self.housecarl_skill('kid-authoring', 'houseCARL 2.2.1 skill\n')
+        self.good(self.run_install())
+        self.assertEqual((target / 'SKILL.md').read_text(encoding='utf-8'), 'personal changes\n')
+
+    def test_housecarl_folder_never_replaces_a_pack_skill(self):
+        self.housecarl_skill('skyrim-forge', 'not the Forge skill\n')
+        self.housecarl_skill('kid-authoring', 'houseCARL 2.2.1 skill\n')
+        self.good(self.run_install())
+        self.assertIn('version one', (self.target / 'SKILL.md').read_text(encoding='utf-8'))
+        self.assertTrue((self.claude / 'skills/kid-authoring/SKILL.md').is_file())
+
+    def test_single_skill_install_leaves_housecarl_skills_alone(self):
+        self.housecarl_skill('kid-authoring', 'houseCARL 2.2.1 skill\n')
+        self.good(self.run_install(script='Install-Forge-Skill.ps1'))
+        self.assertFalse((self.claude / 'skills/kid-authoring').exists())
 
 
 if __name__ == '__main__':

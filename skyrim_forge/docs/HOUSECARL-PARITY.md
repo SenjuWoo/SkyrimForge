@@ -1,6 +1,6 @@
 # houseCARL parity and fallback
 
-houseCARL (Avick3110, GPL-3.0-only, C#/.NET 10 + Mutagen, 31 `housecarl_*` MCP tools) is the primary builder for
+houseCARL (Avick3110, GPL-3.0-only, C#/.NET 10 + Mutagen, 30 `housecarl_*` MCP tools in 2.2.1) is the primary builder for
 load-order work. Forge must keep working if it breaks, is removed, or its host integration is stale. This page is the
 honest map of what Forge can do on its own today, how to run each job without houseCARL, and what is still missing.
 Forge's implementations are independent: written from the public plugin format and from observing plugin bytes, with
@@ -17,7 +17,7 @@ when its MCP is absent, erroring, or the task is outside what houseCARL exposes.
 | `forward` `copy` | `records-override` (copies the winning version of a FormKey into a workspace plugin, masters ordered by load order) | **partial**: whole-record copy, no field-level forward |
 | `write_seq` | `seq-build` | **covered**: 229/257 shipped SEQ files byte-identical, 251/257 same set (rest differ in record order or are stale files) |
 | `create_plugin` | `plugin-build` (KYWD/GLOB/FLST/OTFT), `records-new` (any record type by signature; QUST with script and Start Game Enabled) | **partial**: new records carry an EditorID and defaults, not arbitrary fields |
-| `compact_plugin` `merge_plugins` | xEdit / Synthesis adapters, Merge Plugins externally | **missing** (needs a record schema to remap FormIDs) |
+| `esl_flag` (light-flags a finished houseCARL patch without moving a FormID; 2.2.1 removed `compact_plugin` and `merge_plugins` and points compacting to xEdit, merging to zMerge or xEdit) | xEdit / Synthesis adapters, Merge Plugins externally | **missing**: no light-flag write, compaction or merge (FormID remapping needs a record schema) |
 | `asset_status` `place` | `mod-tree`, `archive-info`, `release-validate` | **partial**: no VFS winner view |
 | `nif_inspect` `nif_set` | `nif-info`, `nif-refs` (header, blocks, texture sets); `nif-blender` (PyNifly import/export) | **partial**: read is native, edits go through Blender |
 | `compile_script` `decompile_script` | `papyrus-compile`, `champollion-decompile`, `papyrus-analyze` | **covered** (needs pinned compiler/Champollion) |

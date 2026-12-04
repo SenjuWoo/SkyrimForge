@@ -139,7 +139,7 @@ def validate_files(errors: list[str], warnings: list[str]) -> dict[str, Any]:
                     ref = match.group(1).rsplit("@",1)[-1]
                     if not re.fullmatch(r"[0-9a-f]{40}", ref): errors.append(f"floating GitHub Action in {rel}: {match.group(1)}")
     required = [
-        "README.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md", "PUBLISH-TO-GITHUB.md",
+        "README.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md", "RELEASING.md",
         "docs/AUTOMATION-FABRIC.md", "docs/CAPABILITY-MATRIX.md", "docs/FOMOD-ENGINEERING.md",
         "docs/FRAMEWORK-ENGINEERING.md", "docs/NATIVE-PLUGIN-ENGINEERING.md", "docs/NATIVE-SOURCE-LOCK.md",
         "docs/NEXUS-PUBLICATION.md", "docs/PAPYRUS-ENGINEERING.md", "docs/PUBLICATION-COMPLIANCE.md",
@@ -477,7 +477,8 @@ def git_normalized(path: Path) -> bytes:
 
 
 def manifest() -> dict[str, Any]:
-    return {"product": "Skyrim Forge", "version": VERSION, "files": [{"path": p.relative_to(ROOT).as_posix(), "size": len(git_normalized(p)), "sha256": sha256(git_normalized(p)), "executable": bool(p.stat().st_mode & 0o111)} for p in repository_files()]}
+    from skyrim_forge.delivery import inventory_files
+    return {"product": "Skyrim Forge", "version": VERSION, "files": [{"path": p.relative_to(ROOT).as_posix(), "size": len(git_normalized(p)), "sha256": sha256(git_normalized(p)), "executable": bool(p.stat().st_mode & 0o111)} for p in inventory_files(ROOT)]}
 
 
 def write_manifest() -> dict[str, Any]:
@@ -486,8 +487,7 @@ def write_manifest() -> dict[str, Any]:
     return result
 
 
-GPL_SKILLS = ("housecarl", "kid-authoring", "spid-authoring", "skypatcher-authoring",
-              "papyrus-reference", "mutagen-reference", "skse-plugin-authoring", "oar-authoring")
+GPL_SKILLS = ("housecarl",)
 GPL_PREFIXES = tuple(f"integrations/skyrim-pack/skills/{name}/" for name in GPL_SKILLS)
 SPDX_SCHEMA_PATH = "references/spdx-2.3.schema.json"
 
@@ -771,12 +771,40 @@ def validate(scope: str = "full") -> dict[str, Any]:
                "sbom": lambda: validate_sbom(errors),
                "mcp": lambda: validate_mcp(errors),
                "version": lambda: validate_version_sources(errors)}
+    failures: list[dict[str, str]] = []
     for name in selected:
         before = len(errors)
         checks[name] = runners[name]()
         checks[name].setdefault("result", "PASS" if len(errors) == before else "FAIL")
+        failures.extend(_failure(name, message) for message in errors[before:])
+        if name == "python":
+            failures.extend(_failed_tests(checks[name]))
+    before = len(errors)
     errors.extend(required_failures(scope, checks))
-    return {"product":"Skyrim Forge","version":VERSION,"scope":scope,"result":"PASS" if not errors else "FAIL","errors":sorted(set(errors)),"warnings":sorted(set(warnings)),"checks":checks}
+    failures.extend(_failure("required", message) for message in errors[before:])
+    return {"product":"Skyrim Forge","version":VERSION,"scope":scope,"result":"PASS" if not errors else "FAIL","errors":sorted(set(errors)),"failures":failures,"warnings":sorted(set(warnings)),"checks":checks}
+
+
+_PATH_IN_MESSAGE = re.compile(r"[\w.<>-]+(?:[/\\][\w .<>-]+)*\.[A-Za-z0-9]{1,8}\b")
+_FAILED_TEST = re.compile(r"^(FAIL|ERROR): (\S+) \(([^)]+)\)", re.MULTILINE)
+
+
+def _failure(check: str, message: str) -> dict[str, str]:
+    """One row of the closing `failures` list: which check, which file, one line of cause."""
+    found = _PATH_IN_MESSAGE.search(message)
+    return {"check": check, "file": found.group(0) if found else "", "cause": message.splitlines()[0][:300] if message else ""}
+
+
+def _failed_tests(check: dict[str, Any]) -> list[dict[str, str]]:
+    """Name the failing unit tests, so nobody reads the whole transcript to find them."""
+    run = check.get("tests") if isinstance(check.get("tests"), dict) else {}
+    text = f"{run.get('stderr', '')}\n{run.get('stdout', '')}"
+    rows = []
+    for kind, name, owner in _FAILED_TEST.findall(text):
+        module = next((part for part in owner.split(".") if part.startswith("test_")), owner.split(".")[0])
+        test = owner if owner.endswith("." + name) else f"{owner}.{name}"
+        rows.append({"check": "python", "file": f"tests/{module}.py", "cause": f"{kind}: {test}"})
+    return rows[:50]
 
 
 def main() -> int:
@@ -793,6 +821,9 @@ def main() -> int:
     if args.write_reports:
         write_reports(report)
     print(json.dumps(portable(report),indent=2,sort_keys=True))
+    if report.get("failures"):
+        # The report above is long; repeat the failures last so the end of a CI log names what broke.
+        print(json.dumps({"result": "FAIL", "failures": portable(report["failures"])}, indent=2), file=sys.stderr)
     return 0 if report["result"]=="PASS" else 1
 
 if __name__=="__main__": raise SystemExit(main())

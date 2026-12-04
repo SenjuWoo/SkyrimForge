@@ -444,7 +444,8 @@ def reuse_reverse_tools(config: ForgeConfig, *, approved: bool, pointer: Path | 
     # Validate every candidate before saving either configuration.
     if root not in config.extra_read_roots: config.extra_read_roots.append(root)
     if config.config_path.is_file():
-        backup=config.config_path.with_name(config.config_path.name+".before-reverse-"+utc_now().replace(":", "-")+".bak")
+        # One rollback, overwritten each time: a timestamped name left a new backup behind on every install.
+        backup=config.config_path.with_name(config.config_path.name+".before-reverse.bak")
         shutil.copy2(config.config_path,backup)
     configured=[]
     before=config.config_path.read_bytes() if config.config_path.is_file() else None

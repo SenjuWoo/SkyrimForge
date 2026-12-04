@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .config import ForgeConfig, ToolConfig
-from .errors import ConfigurationError, SafetyError, ToolError
+from .errors import ConfigurationError, SafetyError, ToolError, not_found
 from .util import sha256_file, truncate
 
 
@@ -53,7 +53,7 @@ def resolve_tool(config: ForgeConfig, name: str, *, worker: bool = False, requir
     if path is None:
         raise ConfigurationError(f"Tool path is not configured: {name}{'.worker' if worker else ''}")
     if not path.is_file():
-        raise FileNotFoundError(path)
+        raise not_found(path)
     pin = tool.worker_sha256 if worker else tool.sha256
     if require_pin and not pin:
         raise SafetyError(f"A pinned SHA-256 is required for {name}{'.worker' if worker else ''}")

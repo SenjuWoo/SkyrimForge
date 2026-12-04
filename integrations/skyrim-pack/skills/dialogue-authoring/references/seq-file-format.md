@@ -46,4 +46,5 @@ If your dialogue is gated on a quest's stage (the common case — see `dialogue-
 quest is meant to be running from game start, the quest must be Start-Game-Enabled **and** have its entry
 in the `.seq`. Set the flag (a quest-record field write), then run `housecarl_write_seq` against the
 plugin. The `.seq` makes the quest START; it does not verify the quest or its dialogue is otherwise
-correct — that is `housecarl_validate_dialogue`'s job.
+correct — that is the dialogue check's job (`housecarl_check findings=["dialogue"]` seeded with the quest, which
+also checks a Start Game Enabled quest's `.seq` for coverage and staleness).

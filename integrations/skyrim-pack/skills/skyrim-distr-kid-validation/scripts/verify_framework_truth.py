@@ -5,27 +5,22 @@ from pathlib import Path
 import json,subprocess,sys,re,tempfile
 ROOT=Path(__file__).resolve().parents[2]
 findings=[]
-def _corpus(owner:str)->str:
-    """SKILL.md + every reference of an owning skill, whitespace-normalized.
+def _corpus(prefix:str)->str:
+    """The pinned parser notes for one framework, whitespace-normalized.
 
-    Reading the whole skill directory rather than one file is deliberate: the
-    v7.7.8 consolidation moved SPID/KID grammar out of `skyrim-*-distribution`
-    SKILL.md into `*-authoring` references, and this script - which pinned one
-    exact path - died with FileNotFoundError instead of reporting anything.
-    Normalizing whitespace makes a token survive a line wrap for the same
-    reason: the truth is the sentence, not its column width.
+    The truth tokens live in this skill's own `references/<PREFIX>-*-AUTHORITY.md`
+    notes. They used to sit inside the `spid-authoring`/`kid-authoring` folders,
+    which are houseCARL's skills and are no longer copied into the pack.
+    Normalizing whitespace makes a token survive a line wrap: the truth is the
+    sentence, not its column width.
     """
-    d=ROOT/owner
-    if not d.is_dir(): return ''
-    parts=[]
-    for p in [d/'SKILL.md',*sorted((d/'references').glob('*.md'))]:
-        if p.is_file(): parts.append(p.read_text(encoding='utf-8',errors='ignore'))
+    parts=[p.read_text(encoding='utf-8',errors='ignore') for p in sorted((ROOT/'skyrim-distr-kid-validation'/'references').glob(prefix+'-*.md'))]
     return re.sub(r'\s+',' ','\n'.join(parts))
 def _tok(t:str)->str: return re.sub(r'\s+',' ',t)
-spid=_corpus('spid-authoring')
-kid=_corpus('kid-authoring')
-if not spid: findings.append('SPID owner skill spid-authoring/ not found (was it renamed?)')
-if not kid: findings.append('KID owner skill kid-authoring/ not found (was it renamed?)')
+spid=_corpus('SPID')
+kid=_corpus('KID')
+if not spid: findings.append('SPID parser notes references/SPID-*.md not found')
+if not kid: findings.append('KID parser notes references/KID-*.md not found')
 linter=ROOT/'skyrim-distr-kid-validation'/'scripts'/'lint_framework_configs.py'
 bos_auditor=ROOT/'skyrim-base-object-swapper'/'scripts'/'audit_bos_configs.py'
 lock=json.loads((ROOT/'skyrim-frameworks-index'/'references'/'FRAMEWORK-SOURCE-LOCK.json').read_text(encoding='utf-8'))

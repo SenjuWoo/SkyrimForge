@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import ForgeConfig
-from .errors import ValidationError
+from .errors import ValidationError, not_found
 from .tools import resolve_tool, run_process
 
 MAGIC = 0xFA57C0DE
@@ -127,7 +127,7 @@ def check(config: ForgeConfig, scripts: list[Path], *, imports: list[Path], flag
         raise ValidationError("compiler must be official or caprica")
     tool, exe = resolve_tool(config, "papyrus_compiler" if compiler == "official" else "caprica", require_pin=True)
     if not flags_file.is_file():
-        raise FileNotFoundError(flags_file)
+        raise not_found(flags_file)
     results, diagnostics = [], []
     with tempfile.TemporaryDirectory(prefix="forge-papyrus-check-") as temp:
         out = Path(temp)

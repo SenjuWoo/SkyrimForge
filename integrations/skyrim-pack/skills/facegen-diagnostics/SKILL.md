@@ -13,20 +13,22 @@ between the plugin that wins the NPC **record** and the mod/BSA that wins the **
 same NPC. This skill resolves the NPC, computes its facegen path, compares the two winners, and decides
 whether to make the right **file** win or forward the right **appearance** into a record — then verifies.
 
-**What houseCARL CAN do:** report the VFS/file winner of a Data-relative path (`housecarl_asset_status`),
-place a correct copy as a winning loose override including single-entry in-process BSA extract
-(`housecarl_place_asset` / `housecarl_bulk_place_asset`), read the load-order-winning record + write
-appearance edits into a new override plugin (`housecarl_read_record`, `housecarl_set_field`,
-`housecarl_create_record`, `housecarl_cross_plugin_query`, `housecarl_batch_record_detail`), and **read the
-data values *inside* the winning facegen `.nif`** (`housecarl_nif_inspect`) — its baked shape names, the
+**What houseCARL CAN do:** report the VFS/file winner of a Data-relative path, or of an NPC's whole
+FaceGen pair by FormID (`housecarl_asset_status`), place a correct copy as a winning loose override
+including single-entry in-process BSA extract (`housecarl_place`), read the load-order-winning record + write
+appearance edits into a new override plugin (`housecarl_records`, `housecarl_apply`, `housecarl_forward`,
+`housecarl_create`), sweep the record-vs-file join for many NPCs at once (`housecarl_check
+findings=["facegen"]`), and **read the data values *inside* the winning facegen `.nif`** (`housecarl_nif_inspect`) — its baked shape names, the
 embedded texture-set paths (the FaceTint `.dds` path at slot 6 and the skin diffuse/normal at slots 0/1),
 NiAVObject flags + scale, alpha property, BSDismember partitions, bones, node tree, and header strings. It
-resolves the mesh through the same VFS (winner by default; `provider=` for a specific provider, `mod=` before houseCARL 2.2), so you can read
-the copy the game actually uses. And it can now **write a whitelisted set of those `.nif` data values back**
+resolves the mesh through the same VFS (winner by default; `source_provider=` reads a specific provider's
+copy), so you can read the copy the game actually uses. And it can now **write a whitelisted set of those `.nif` data values back**
 (`housecarl_nif_set`): rewrite a `BSShaderTextureSet` slot (`set_path` — the embedded FaceTint slot 6 or skin
 slots 0/1), rename a baked shape or node (`rename_shape` / `rename_node`), and set `NiAVObject` flags
 (`set_flags` — the `0x80000` head/hair-class bit), alpha (`set_alpha` — the hair `0x12ED` / hairline `0x12EE`
-class), a `BSDismember` partition (`set_partition`), or scale (`set_scale`). Every write passes **two
+class), a `BSDismember` partition (`set_partition`), scale (`set_scale`), a shader lighting value
+(`set_shader_value`), or swap a header string — a `.bgsm` material, `.tri` or physics-xml reference
+(`set_path` with no `texture_slot`). Every write passes **two
 offset-immune verification gates before anything lands** (only the value the op claims to touch changed; a
 reload re-reads it; census + SE-stream intact) — a failed verify writes **nothing** and says why. By default
 the edited mesh goes into a **new houseCARL MO2 mod folder** at the same path (originals untouched; enable +
@@ -37,9 +39,8 @@ backup**).
 **What houseCARL CANNOT do — instruct, never claim:** bake/regenerate facegen **geometry** (that is Creation
 Kit Ctrl+F4 — `nif_set` edits data *values*, never vertices/tris); read the `.dds` **pixel content or
 format** (it reads the `.nif`'s *reference* to a `.dds`, never the tint/skin image itself); edit the
-non-texture string refs — a **material / `.tri` / physics-xml** path (those live under `nif_inspect`
-`sections=strings`; `set_path` only swaps `BSShaderTextureSet` texture slots, so a material-path swap is
-still NifSkope); and judge whether the geometry or the final **rendered** face is *correct* (a written,
+*contents* of a material, `.tri` or physics-xml file (it swaps the mesh's reference to one, never the file
+itself); and judge whether the geometry or the final **rendered** face is *correct* (a written,
 verified value is provenance at the data layer, not a render — a name/path/flag can be right while the mesh
 still looks wrong, so the in-game check always stands). Anything needing the CK, a texture tool, a material
 edit, or a runtime SKSE mod is **instructed**. Saying these limits out loud is the Q3-honest move, not a
@@ -55,7 +56,7 @@ pin a specific cause or pick a fix; the flow below is enough to drive most diagn
 
 Dark face exists because **two independent precedence systems** decide different things:
 
-- **Plugin load order** decides which mod's **NPC record** wins → `housecarl_read_record`.
+- **Plugin load order** decides which mod's **NPC record** wins → `housecarl_records`.
 - **The MO2 VFS / asset order** decides which mod's **facegen FILE** wins → `housecarl_asset_status`.
   **Loose always beats BSA**; among loose, MO2 priority (then overwrite) wins; among BSAs, the later-loaded
   plugin's wins.
@@ -87,34 +88,37 @@ Rule these out before any tool call — each is out of houseCARL's lane and the 
 - **Shiny/oily face, ash-pile** → specular/ENB or script state. Not facegen.
 - **`FFxxxxxx` base id** (runtime-spawned) or **SPID/SkyPatcher-distributed appearance** → houseCARL reads
   *plugin* records, so the winner it sees may not be the in-game face (Cause T). Warn; route to FDF or
-  matching the distributed head parts, not `place_asset`. (DynDOLOD is object-LOD, not NPC appearance.)
+  matching the distributed head parts, not `place`. (DynDOLOD is object-LOD, not NPC appearance.)
 - **NPC built from a RaceMenu `.jslot` preset, facegen comes up missing** (Cause W) → the preset is not
-  facegen; instruct Sculpt→Export Head / Ctrl+F4. Once the `.nif`/`.dds` exist, `place_asset` can win them.
+  facegen; instruct Sculpt→Export Head / Ctrl+F4. Once the `.nif`/`.dds` exist, `place` can win them.
 
 ## The front door — resolve the NPC to a FormKey
 
 Users name an NPC by display name, EditorID, or a FormID they read somewhere — rarely as
 `XXXXXX:DefiningMaster.esp`. Resolve carefully; one path is a trap:
 
-1. **Prefer EditorID, then name.** Resolve via `housecarl_cross_plugin_query` over `NPC_` (a `where=`
+1. **Prefer EditorID, then name.** Resolve via `housecarl_records` with `types=["NPC_"]` (a `where=`
    predicate on the EditorID or the display-name field). On **more than one** hit ("Guard", "Bandit"),
    list the candidates and have the user pick — **never auto-pick the first**.
 2. **An xEdit-style FormID** the user already read: drop the high byte (it's that person's load-order
    index), keep the 6-hex local, and let houseCARL attach the defining master from its own load order.
 3. **A console-clicked FormID — STOP.** It is a RefID (the placed instance, not the base NPC_) and/or a
-   live runtime-indexed id; houseCARL's runtime-FormID↔FormKey bridge is **unshipped**, so the high byte
-   (and the ESL `FExxx` slot) can't be mechanically resolved. Route to name/EditorID (have the user run
-   `help "<name>" 4` or Skyrim Search SE), or treat the 6-hex local as a *hypothesis* and confirm by
-   reading the candidate record back and matching the name. Never silently trust the console high byte — a
+   live runtime-indexed id. `housecarl_records` takes the runtime form (`FExxxYYY` / `XX######`) and
+   resolves it against the load order houseCARL reads, naming the plugin — but a click still selects the
+   placed reference, not the actor base, and the user's in-game order may not be the MO2 profile houseCARL
+   reads. Route to name/EditorID (have the user run `help "<name>" 4` or Skyrim Search SE), or treat the
+   resolved record as a *hypothesis*: read it back, follow a placed reference to its base actor, and match
+   the name. `housecarl_apply` refuses the runtime form, so write with the `XXXXXX:Plugin.esp` form the read
+   returns. Never silently trust the console high byte — a
    wrong high byte → wrong defining master → wrong facegen folder, exactly the trap.
 
-Once you hold the FormKey, `housecarl_read_record` it and check the **Template + "Use Traits"** exclusion:
+Once you hold the FormKey, `housecarl_records` it and check the **Template + "Use Traits"** exclusion:
 if `Template` is set **and** `Configuration.TemplateFlags` includes `Traits` (Cause S), the NPC has no
 facegen of its own — recompute the path against the **template's** FormKey, not this one.
 
 ## Diagnosis decision tree
 
-**Step 1 — Record winner.** `housecarl_read_record` → which plugin's NPC record wins, and (from the
+**Step 1 — Record winner.** `housecarl_records` → which plugin's NPC record wins, and (from the
 FormKey) the **defining master**. Confirm the record resolves and its masters are present (a dark/missing
 actor where the *correct* file wins points at a missing master, Cause L — not a file fix). houseCARL exposes
 FormIDs as `XXXXXX:Plugin.esp`, so folder + filename are computable from the FormKey alone.
@@ -123,12 +127,15 @@ FormIDs as `XXXXXX:Plugin.esp`, so folder + filename are computable from the For
 - `meshes\actors\character\facegendata\facegeom\<DefiningMaster>\<00…ID>.nif`
 - `textures\actors\character\facegendata\facetint\<DefiningMaster>\<00…ID>.dds`
 
-**Step 3 — File winner.** `housecarl_asset_status` on **both** paths (it takes raw `asset_paths` with no
-FormID/kind, so **you compute and pass both** the `.nif` and the `.dds`). Branch on the result:
+**Step 3 — File winner.** `housecarl_asset_status` on **both** paths: `formids=["<the NPC>"]` returns
+the `.nif` and the `.dds` as two rows, each naming the other half's winner and flagging a pair won by two
+different mods (a Traits-templated NPC gives its template root's pair), or pass the two paths you computed in
+`paths=`. Branch on the result:
 - **No winner / absent everywhere** → the engine regenerates and drops tint → dark face. Does the **winning
   record actually change appearance** vs the defining master? Compare **`FaceMorph` / `TintLayers` /
   `HeadTexture`**, not `HeadParts` alone (a winner can change morph/tint while keeping the head-parts list,
-  via `housecarl_cross_plugin_query` / `housecarl_batch_record_detail`). Unchanged → it's riding the
+  via `housecarl_records` `project={"form": "delta", "fields": [...]}` with `versus=` the defining
+  master). Unchanged → it's riding the
   master's facegen at the same keyed path (benign) — confirm the master's file resolves. Changed and no
   facegen exists anywhere → **Cause B/N: nothing correct to place → instruct CK Ctrl+F4** (FDF as a
   color-only band-aid). Recently **ESL-compacted or merged**? A stale old-name file may exist while the new
@@ -158,18 +165,18 @@ record's appearance and the winning facegen files must come from the SAME source
 deliberately dumb about which copy is correct — *this skill decides*, then drives them with an **explicit
 `source=`** for a real desync fix (auto-resolve is a re-assert convenience, useful for sole-BSA→loose or to
 own the copy):
-- **Record winner is the intended appearance, wrong file wins** → **Fix B**: `place_asset` the correct
+- **Record winner is the intended appearance, wrong file wins** → **Fix B**: `place` the correct
   facegen as a winning loose override.
 - **The file is the intended appearance, a non-appearance plugin won the record** → **Fix C**: forward the
   appearance fields into a new override (houseCARL's editorial minimal set — `HeadParts, FaceMorph,
   FaceParts, TintLayers, HairColor, HeadTexture, TextureLighting`, + optional `WornArmor`).
 - Often **both** (Fix B + Fix C together).
 
-Placing both files of an NPC at once: `housecarl_bulk_place_asset` with `formid` and **no `kind`** expands
-to mesh+tint via the pure path transform (an explicit `source=` for that both-case must be a **bare `.bsa`**
-path — for a loose file or a `<bsa>|<entry>` source, set `kind=` and place the two separately). The single
-`housecarl_place_asset` **requires** `kind` (`mesh`/`tint`) with a `formid`. **Place both halves from the
-SAME source mod** — a same-FormKey forward is safe by construction (the `.nif`'s embedded `.dds` path
+Placing both files of an NPC at once: a `housecarl_place` `assets=` member with `formid` and **no `kind`**
+places mesh+tint via the pure path transform (an explicit `source=` for that both-case must be a **bare
+`.bsa`** path — for a loose file or a `<bsa>|<entry>` source, set `kind=` per member and place the two as
+separate members; `source_provider=` names the mod whose copy to read instead). One file is a set of one;
+the same call places forty. **Place both halves from the SAME source mod** — a same-FormKey forward is safe by construction (the `.nif`'s embedded `.dds` path
 already resolves at the destination). A cross-FormKey / renumber / re-folder forward leaves the embedded
 FaceTint slot pointing at the *source* FormID — that fixup used to be a NifSkope escalation, but is now
 `nif_set set_path texture_slot=6` on the placed `.nif` to the destination's `…\facetint\<Master>\<00…ID>.dds`
@@ -207,19 +214,23 @@ the rendered appearance** (it reads no `.dds` pixels, judges no geometry, and do
 ## Batch flow ("a bunch of NPCs went dark after I installed X")
 
 Mirror Dark Face Issue Reporter at the VFS layer — **enumerate → compute-all → asset_status-all →
-bulk_place**:
-1. `housecarl_cross_plugin_query` the suspect plugin's `NPC_` records (or query across the load order and
-   filter to records whose **load-order winner** is X). **Dedupe to winners only.**
-2. `housecarl_batch_record_detail` for FormKey + defining master per NPC in one batch.
-3. Compute both facegen paths per NPC.
+place**. `housecarl_check findings=["facegen"]` (scoped with `plugins=`) runs the whole record-vs-file join
+server-side, one row per NPC with a class and a fix sentence; the manual flow below is the same join step by
+step:
+1. `housecarl_records` the suspect plugin's `NPC_` records (`types=["NPC_"]`, `plugins={"names":
+   ["X.esp"]}`), or query across the load order with `where=["winner = X.esp"]` for records whose
+   **load-order winner** is X. **Dedupe to winners only.**
+2. The same call's rows carry FormKey + winner per NPC (spill a big set with `to_file=`).
+3. Compute both facegen paths per NPC — or pass that artifact as `housecarl_asset_status
+   formids=["@<file>"]`, which derives and resolves both halves for every NPC in it.
 4. `housecarl_asset_status` each path. Three batch signatures: (i) *every* path resolves to nothing/vanilla
    → ESLify/merge FormID desync (Cause F/G, the "universal" case); (ii) record winner ≠ file winner
    consistently → record-vs-asset desync; (iii) only a subset dark → per-NPC missing/incompatible facegen.
    For (iii)'s *incompatible* half — a file wins but the face is still wrong — `housecarl_nif_inspect` on a
    sample of the subset separates "wrong content baked in" (shape names / tint path ≠ record → mode ii) from
-   "genuinely absent" (asset_status already said so), so you don't `bulk_place` a copy that was never the
+   "genuinely absent" (asset_status already said so), so you don't `place` a copy that was never the
    problem.
-5. `housecarl_bulk_place_asset` the correct copies into one fresh reviewable mod.
+5. `housecarl_place` the correct copies, one `assets=` set, into one fresh reviewable mod.
 
 **Boundary:** houseCARL can batch-detect and batch-relocate/rename existing correct facegen (covers Cause
 F/G — pure file-name/folder desyncs). If the batch reveals the facegen **exists nowhere** (true
@@ -230,8 +241,9 @@ missing/regenerate), the fix is **CK Ctrl+F4** — houseCARL cannot bake and mus
 - **Anchoring the facegen folder to the conflict winner.** The folder is the **defining master**
   (`FormKey.ModKey.FileName`) — for a vanilla-NPC overhaul that's `Skyrim.esm\`, not the overhaul's folder.
   Using the winner computes a path the engine never reads. The single highest-stakes mechanical error.
-- **Trusting a console-clicked FormID.** It's a RefID and/or runtime-indexed; the bridge is unshipped.
-  Route to name/EditorID — a wrong high byte points at the wrong defining master.
+- **Trusting a console-clicked FormID.** It's a RefID and/or runtime-indexed; `housecarl_records` resolves
+  the runtime form against the order houseCARL reads, not the game session, and lands on the placed
+  reference. Route to name/EditorID — a wrong high byte points at the wrong defining master.
 - **Calling "a file wins" the all-clear.** "File present at the path" is necessary, not sufficient — mode ii
   (`.nif` shape names ≠ record) dark-faces with a file present. `housecarl_nif_inspect` now lets you *check*
   the mode-ii name/path match instead of guessing, and `housecarl_nif_set` *repairs* the name/path/flag class
@@ -247,7 +259,7 @@ missing/regenerate), the fix is **CK Ctrl+F4** — houseCARL cannot bake and mus
 - **Treating multi-provider / "Ambiguous" as a problem.** At a large modlist's scale, more than one source
   providing a path is the **common, healthy** case — present it neutrally; it's a "verify if unexpected"
   signal, not a detected fault.
-- **Reaching for `place_asset` on an out-of-lane cause.** Player-only grey (U/V), `.jslot` presets (W),
+- **Reaching for `place` on an out-of-lane cause.** Player-only grey (U/V), `.jslot` presets (W),
   NiOverride overlays (X), `FFxxxxxx`/SPID-distributed (T), brown/save-baked (Q) — name the real tool, don't
   place a file that does nothing.
 
@@ -255,9 +267,9 @@ missing/regenerate), the fix is **CK Ctrl+F4** — houseCARL cannot bake and mus
 
 A face-bug diagnosis lands on one of two honest outcomes, never a confident guess:
 
-1. **A diagnosis with the cause, the fix, and its capability class** — "Cause A: `read_record` winner is
+1. **A diagnosis with the cause, the fix, and its capability class** — "Cause A: `records` winner is
    Bijin, but `asset_status` shows the `.nif`/`.dds` won by a stale loose copy from a disabled mod. Fix B:
-   `place_asset` Bijin's pair as a winning override; then enable+sort and run the in-game `setnpcweight`
+   `place` Bijin's pair as a winning override; then enable+sort and run the in-game `setnpcweight`
    check." Name which winner is wrong and which fix moves which half.
 2. **An explicit "I can't fully resolve this — here's what I checked and what to do next"** — when the cause
    is out of lane (the file wins, the record looks right, and `nif_inspect` shows the mesh's shape names and
@@ -279,23 +291,24 @@ worse than a clear non-answer. Prefer the honest gap and the right external tool
   with `nif_set set_path texture_slot=<n>` (verified before it lands). This absorbs the embedded-path step
   the community tools leave to NifSkope: a stale FaceTint path (slot 6) — the FaceGenEslify manual step — is
   now houseCARL-doable; a wrong skin diffuse/normal path (slot 0/1) — the NPC Facegen Patcher edit — is now
-  houseCARL-doable; general missing tint still → FDF. What houseCARL still cannot do is read the `.dds`
-  **pixels** or swap a non-texture (material/`.tri`/xml) string ref (reference §6).
+  houseCARL-doable; general missing tint still → FDF. A non-texture string ref (material/`.tri`/xml) is
+  `nif_set set_path` with no `texture_slot`. What houseCARL still cannot do is read the `.dds` **pixels**
+  (reference §6).
 - **FaceGenEslify renames files; it does NOT auto-edit the embedded `.nif` path** (its own README leaves that
   a manual NifSkope step). houseCARL can rename/place the files **and now performs that manual step itself** —
   read the slot-6 FaceTint path to confirm it's stale (≠ the current `<DefiningMaster>\<00…ID>.dds`), then
   `nif_set set_path texture_slot=6` to the correct path. So on a compaction/renumber, the file rename and the
   embedded-path rewrite are both at the data layer; only the CK re-bake (new geometry) still leaves the tool.
 - **Read from the winning copy, or a named provider.** `nif_inspect` resolves through the VFS like
-  `asset_status` (winner by default; `provider=` for a specific provider, `mod=` before houseCARL 2.2), so you can compare two mods' baked
+  `asset_status` (winner by default; `source_provider=` for a specific provider's copy), so you can compare two mods' baked
   facegen — "does the file that *wins* carry this NPC's shape names, or is a different mod's copy on top?" —
   without leaving the data layer. Real read of the Lucien facegen (`FaceGeom\lucien.esp\00005900.nif`):
   shapes `LucienHead / LucienHair / LucienHairLine / LucienEyes / LucienLashes / LucienBrows /
   MaleMouthHumanoidDefault`; slot-6 FaceTint path `…\facetint\lucien.esp\00005900.dds`; hair alpha
   `0x12ED` (blend on) vs hairline `0x12EE` (test, threshold 180); partitions 30/31/32 (HEAD/HAIR/BODY);
   bones `NPC Head [Head]`, … — the whole mode-ii / tint-path check, read straight from the mesh.
-- **Field names:** confirm any NPC_ field path/spelling via the `mutagen-reference` skill before composing a
-  `set_field`/`create_record` — the appearance set uses Mutagen spellings (`TextureLighting` = the QNAM
+- **Field names:** confirm any NPC_ field path/spelling via the `mutagen-reference` skill before composing an
+  `apply`/`create` op — the appearance set uses Mutagen spellings (`TextureLighting` = the QNAM
   Color field; `TintLayers` is one token).
 - **The place tools report the required enable+sort and never claim the fix took effect on write** — carry
   that honesty through to the user.

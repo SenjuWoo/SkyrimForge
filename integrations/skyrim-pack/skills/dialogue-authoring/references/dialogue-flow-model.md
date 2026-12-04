@@ -5,7 +5,7 @@ by reading a live load order through houseCARL (a generic-goodbye topic, a DA03 
 DialogBranch / DialogView census). Read this before authoring or auditing any dialogue — several of the
 rules here are counter-intuitive, and one (PNAM) is the opposite of what a naive insert assumes.
 
-Field names below are Mutagen spellings (what `housecarl_create_record` / `housecarl_set_field` and the
+Field names below are Mutagen spellings (what `housecarl_create` / `housecarl_apply` and the
 `mutagen-reference` skill use), with the xEdit signature alongside. Confirm any exact field path against
 `mutagen-reference` before composing a write.
 
@@ -43,7 +43,7 @@ Field names below are Mutagen spellings (what `housecarl_create_record` / `house
 
 ## Authoring traps the model implies (non-lint)
 
-These follow from the flow model above but are author-side traps `housecarl_validate_dialogue` cannot
+These follow from the flow model above but are author-side traps the dialogue check (`housecarl_check findings=["dialogue"]`) cannot
 catch — it reads records, not the running game's stage state or CK's condition editor. Knowing them is the
 difference between a line that plays and one that is silently dead.
 
@@ -78,7 +78,7 @@ PNAM is only meaningful when an **author deliberately** chains forced lines (hou
 set it via a sibling `@editorid` FormLink). Consequences for authoring and auditing:
 
 - **Absence is the universal norm.** Never treat a missing or non-chained PNAM as a defect, and never
-  "complete the chain" by adding PNAMs a topic was never meant to have. `housecarl_validate_dialogue`
+  "complete the chain" by adding PNAMs a topic was never meant to have. The dialogue check
   deliberately does not flag an empty PNAM for this reason.
 - **Only a SET-but-unresolvable PNAM is a real (dangling) defect** — a previous-link pointing at an INFO
   that doesn't exist. That is what the validator flags.
@@ -94,6 +94,6 @@ topic override does not re-list, is **dropped in game** — this is exactly the 
 topic and lines disappear" dialogue conflict.
 
 For authoring this means: when you override an existing topic to add a line, the override must carry **every
-line the topic should still have**, not just your new one. `housecarl_validate_dialogue` validates the
+line the topic should still have**, not just your new one. The dialogue check validates the
 *winning* topic's `Responses` (what actually plays) and prints a standing warning about this drop, because
 a line silently missing from the winner is invisible to a record-only check.

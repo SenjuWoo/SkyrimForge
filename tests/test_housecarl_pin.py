@@ -44,10 +44,11 @@ class HouseCarlPinTests(unittest.TestCase):
         self.assertEqual(script["asset"], pin["url"].rsplit("/", 1)[-1])
         self.assertEqual(script["asset"], pack["asset"])
 
-    def test_pin_file_records_the_snapshot_it_does_not_replace(self) -> None:
+    def test_pin_file_carries_no_stale_snapshot_marker(self) -> None:
+        # The pack skills now match the pinned tool surface (test_pack_housecarl_tools), so the
+        # pin no longer records an older skill snapshot.
         pin = json.loads(PIN.read_text(encoding="utf-8"))
-        self.assertNotEqual(pin["snapshot_version"], pin["version"],
-                            "if the skill snapshot moves to the app version, drop snapshot_version")
+        self.assertNotIn("snapshot_version", pin)
 
     @unittest.skipUnless(os.environ.get("FORGE_HOUSECARL_ONLINE") == "1",
                          "set FORGE_HOUSECARL_ONLINE=1 to download the release asset")

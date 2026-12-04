@@ -6,133 +6,181 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .errors import ForgeError
-from .service import ForgeService
+# Only cheap modules load here: `forge version`, `--help` and usage errors must not pay for the
+# service layer (every subsystem). ForgeService is imported inside _run, after the cheap commands.
+from .cli_help import COMMANDS, example as command_example, render
+from .errors import ApprovalError, ForgeError, SafetyError, describe
 from .strictjson import dumps
 from .version import VERSION
 
 
 class UsageError(Exception):
-    """Bad command line: reported as JSON with exit code 2, like any named failure."""
+    """Bad command line: reported as JSON with exit code 2, like any named failure.
+
+    `command` names the subcommand whose arguments were wrong ("" for the top level); `details`
+    carries extra JSON keys such as did_you_mean.
+    """
+
+    def __init__(self, message: str, *, command: str = "", details: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.command = command
+        self.details = details or {}
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
+    forge_command = ""  # set on each subparser by parser(); "" is the top-level parser
+
     def error(self, message: str) -> None:  # argparse would print plain text and exit 2
-        raise UsageError(f"{self.prog}: {message}")
+        raise UsageError(f"{self.prog}: {message}", command=self.forge_command)
+
+    def _check_value(self, action: argparse.Action, value: Any) -> None:
+        # An unknown subcommand would otherwise produce argparse's "invalid choice" text with all
+        # 115 names in it. Answer with close matches and where the list lives instead. Invalid
+        # values for ordinary options (short choice lists) keep argparse's own message.
+        if isinstance(action, argparse._SubParsersAction) and value not in action.choices:
+            import difflib
+            names = list(action.choices)
+            prefixed = [name for name in names if name.startswith(str(value))]
+            close = difflib.get_close_matches(str(value), names, n=5, cutoff=0.6)
+            suggestions = list(dict.fromkeys(prefixed + close))[:5]
+            raise UsageError(f"{self.prog}: unknown command {value!r}", details={
+                "did_you_mean": suggestions,
+                "fix": "Run forge --help for every command with a one-line description, or forge capabilities for the list as JSON.",
+            })
+        super()._check_value(action, value)
+
+
+def _help_formatter(prog: str) -> argparse.HelpFormatter:
+    return argparse.RawDescriptionHelpFormatter(prog, max_help_position=30)
 
 
 def parser() -> argparse.ArgumentParser:
-    root = JsonArgumentParser(prog="forge", description=f"Skyrim Forge {VERSION} Automation Fabric and publication gate")
+    root = JsonArgumentParser(
+        prog="forge", description=f"Skyrim Forge {VERSION} Automation Fabric and publication gate. "
+                                  "Every command prints JSON on stdout; failures print JSON on stderr.",
+        epilog="Exit codes: 0 ok, 1 findings, 2 named failure (bad input, missing tool, refused write), 3 Forge defect.\n"
+               "forge <command> --help shows that command's arguments and a working example.",
+        formatter_class=_help_formatter)
     root.add_argument("--config", help="Alternate config.toml")
     root.add_argument("--version", action="version", version=f"Skyrim Forge {VERSION}")
-    sub = root.add_subparsers(dest="command", required=True, parser_class=JsonArgumentParser)
-    sub.add_parser("version")
-    sub.add_parser("doctor")
-    sub.add_parser("self-test")
-    sub.add_parser("config-show")
-    setp = sub.add_parser("config-set"); setp.add_argument("key"); setp.add_argument("value")
-    sub.add_parser("discover-tools")
-    status = sub.add_parser("tool-status"); status.add_argument("name")
-    ts = sub.add_parser("tool-scan"); ts.add_argument("source")
-    ti = sub.add_parser("tool-import"); ti.add_argument("source"); ti.add_argument("identifier"); ti.add_argument("--sha256"); ti.add_argument("--approve", action="store_true")
-    tia = sub.add_parser("tool-import-all"); tia.add_argument("source"); tia.add_argument("--include-gui", action="store_true"); tia.add_argument("--approve", action="store_true")
-    tc = sub.add_parser("tool-configure"); tc.add_argument("identifier"); tc.add_argument("executable"); tc.add_argument("--approve", action="store_true")
-    tr = sub.add_parser("tool-resolve"); tr.add_argument("capability")
-    reuse = sub.add_parser("tool-reuse-reverse"); reuse.add_argument("--pointer"); reuse.add_argument("--approve", action="store_true")
-    sub.add_parser("toolchain-status")
-    sub.add_parser("sdk-status")
-    sdi = sub.add_parser("sdk-install"); sdi.add_argument("ids", nargs="*"); sdi.add_argument("--all", action="store_true"); sdi.add_argument("--bootstrap", action="store_true"); sdi.add_argument("--approve", action="store_true")
-    bai =sub.add_parser("bsarch-info"); bai.add_argument("archive"); bai.add_argument("--dump", action="store_true")
-    bau = sub.add_parser("bsarch-unpack"); bau.add_argument("archive"); bau.add_argument("output_dir"); bau.add_argument("--approve", action="store_true")
-    bap = sub.add_parser("bsarch-pack"); bap.add_argument("source_dir"); bap.add_argument("output_archive"); bap.add_argument("--no-compress", action="store_true"); bap.add_argument("--approve", action="store_true")
-    dms = sub.add_parser("deadmesh-scan"); dms.add_argument("source"); dms.add_argument("output_report"); dms.add_argument("--no-bsa", action="store_true"); dms.add_argument("--approve", action="store_true")
-    ch = sub.add_parser("champollion-decompile"); ch.add_argument("pex"); ch.add_argument("output_dir"); ch.add_argument("--recursive", action="store_true"); ch.add_argument("--approve", action="store_true")
-    sy = sub.add_parser("synthesis-run"); sy.add_argument("pipeline_settings"); sy.add_argument("output_dir"); sy.add_argument("--data-folder"); sy.add_argument("--load-order"); sy.add_argument("--profile", default=""); sy.add_argument("--target-runtime", default=""); sy.add_argument("--approve", action="store_true")
-    info = sub.add_parser("plugin-info"); info.add_argument("path")
-    query = sub.add_parser("record-query"); query.add_argument("path"); query.add_argument("--signature", default=""); query.add_argument("--editor-id", default=""); query.add_argument("--form-id", default=""); query.add_argument("--limit", type=int, default=5000)
-    plugins = sub.add_parser("plugins"); plugins.add_argument("path", nargs="?")
+    sub = root.add_subparsers(dest="command", required=True, parser_class=JsonArgumentParser, metavar="<command>", title="commands")
+
+    def add(name: str, **kwargs: Any) -> argparse.ArgumentParser:
+        # One line of help (also the description) and a working example, both from cli_help.COMMANDS.
+        text, argv = COMMANDS.get(name, ("", []))
+        built = sub.add_parser(name, help=text or None, description=text or None,
+                               epilog=f"example:\n  {render(argv)}" if argv else None,
+                               formatter_class=argparse.RawDescriptionHelpFormatter, **kwargs)
+        built.forge_command = name
+        return built
+
+    add("version")
+    add("doctor")
+    add("self-test")
+    add("config-show")
+    setp = add("config-set"); setp.add_argument("key"); setp.add_argument("value")
+    add("discover-tools")
+    status = add("tool-status"); status.add_argument("name")
+    ts = add("tool-scan"); ts.add_argument("source")
+    ti = add("tool-import"); ti.add_argument("source"); ti.add_argument("identifier"); ti.add_argument("--sha256"); ti.add_argument("--approve", action="store_true")
+    tia = add("tool-import-all"); tia.add_argument("source"); tia.add_argument("--include-gui", action="store_true"); tia.add_argument("--approve", action="store_true")
+    tc = add("tool-configure"); tc.add_argument("identifier"); tc.add_argument("executable"); tc.add_argument("--approve", action="store_true")
+    tr = add("tool-resolve"); tr.add_argument("capability")
+    reuse = add("tool-reuse-reverse"); reuse.add_argument("--pointer"); reuse.add_argument("--approve", action="store_true")
+    add("toolchain-status")
+    add("sdk-status")
+    sdi = add("sdk-install"); sdi.add_argument("ids", nargs="*"); sdi.add_argument("--all", action="store_true"); sdi.add_argument("--bootstrap", action="store_true"); sdi.add_argument("--approve", action="store_true")
+    bai =add("bsarch-info"); bai.add_argument("archive"); bai.add_argument("--dump", action="store_true")
+    bau = add("bsarch-unpack"); bau.add_argument("archive"); bau.add_argument("output_dir"); bau.add_argument("--approve", action="store_true")
+    bap = add("bsarch-pack"); bap.add_argument("source_dir"); bap.add_argument("output_archive"); bap.add_argument("--no-compress", action="store_true"); bap.add_argument("--approve", action="store_true")
+    dms = add("deadmesh-scan"); dms.add_argument("source"); dms.add_argument("output_report"); dms.add_argument("--no-bsa", action="store_true"); dms.add_argument("--approve", action="store_true")
+    ch = add("champollion-decompile"); ch.add_argument("pex"); ch.add_argument("output_dir"); ch.add_argument("--recursive", action="store_true"); ch.add_argument("--approve", action="store_true")
+    sy = add("synthesis-run"); sy.add_argument("pipeline_settings"); sy.add_argument("output_dir"); sy.add_argument("--data-folder"); sy.add_argument("--load-order"); sy.add_argument("--profile", default=""); sy.add_argument("--target-runtime", default=""); sy.add_argument("--approve", action="store_true")
+    info = add("plugin-info"); info.add_argument("path")
+    query = add("record-query"); query.add_argument("path"); query.add_argument("--signature", default=""); query.add_argument("--editor-id", default=""); query.add_argument("--form-id", default=""); query.add_argument("--limit", type=int, default=5000)
+    plugins = add("plugins"); plugins.add_argument("path", nargs="?")
     for name in ("load-order", "record-conflicts"):
-        lo = sub.add_parser(name); lo.add_argument("--mo2-instance"); lo.add_argument("--plugins-file"); lo.add_argument("--root", action="append", default=[], help="plugin search folder, highest priority first (with --plugins-file)")
+        lo = add(name); lo.add_argument("--mo2-instance"); lo.add_argument("--plugins-file"); lo.add_argument("--root", action="append", default=[], help="plugin search folder, highest priority first (with --plugins-file)")
         if name == "record-conflicts":
             lo.add_argument("--editor-id", default=""); lo.add_argument("--form-key", default="", help="0x12EB7~Skyrim.esm"); lo.add_argument("--signature", default=""); lo.add_argument("--contains", action="store_true"); lo.add_argument("--only-plugin", action="append", default=[]); lo.add_argument("--limit", type=int, default=20); lo.add_argument("--dump", action="store_true")
-    seq = sub.add_parser("seq-build"); seq.add_argument("plugin"); seq.add_argument("output_root"); seq.add_argument("--approve", action="store_true")
-    archive = sub.add_parser("archive-info"); archive.add_argument("path")
-    tree = sub.add_parser("mod-tree"); tree.add_argument("path")
-    caps = sub.add_parser("capabilities"); caps.add_argument("identifier", nargs="?")
-    lint = sub.add_parser("lint"); lint.add_argument("paths", nargs="+")
-    fwpv = sub.add_parser("framework-plan-validate"); fwpv.add_argument("plan")
-    fwb = sub.add_parser("framework-build"); fwb.add_argument("plan"); fwb.add_argument("output_root"); fwb.add_argument("--approve", action="store_true")
-    pa = sub.add_parser("papyrus-analyze"); pa.add_argument("scripts", nargs="+"); pa.add_argument("--import", dest="imports", action="append", default=[])
-    pc = sub.add_parser("papyrus-compile"); pc.add_argument("scripts", nargs="+"); pc.add_argument("output_dir"); pc.add_argument("--import", dest="imports", action="append", default=[]); pc.add_argument("--flags-file"); pc.add_argument("--no-optimize", action="store_true"); pc.add_argument("--approve", action="store_true")
-    np = sub.add_parser("native-plan-validate"); np.add_argument("plan")
-    nsf = sub.add_parser("native-scaffold"); nsf.add_argument("plan"); nsf.add_argument("output_dir"); nsf.add_argument("--approve", action="store_true")
-    npa = sub.add_parser("native-audit"); npa.add_argument("project")
-    nba = sub.add_parser("native-binary-audit"); nba.add_argument("dll")
-    nbuild = sub.add_parser("native-build"); nbuild.add_argument("project"); nbuild.add_argument("output_root"); nbuild.add_argument("--configuration", choices=["Debug","RelWithDebInfo","Release","MinSizeRel"], default="Release"); nbuild.add_argument("--approve", action="store_true")
-    fv = sub.add_parser("fomod-validate"); fv.add_argument("root"); fv.add_argument("--allow-unreferenced", action="store_true")
-    fpv = sub.add_parser("fomod-plan-validate"); fpv.add_argument("plan"); fpv.add_argument("--source-root")
-    fb = sub.add_parser("fomod-build"); fb.add_argument("plan"); fb.add_argument("source_root"); fb.add_argument("output_root"); fb.add_argument("--approve", action="store_true")
-    fs = sub.add_parser("fomod-scaffold"); fs.add_argument("source_root"); fs.add_argument("output_plan"); fs.add_argument("--module-name", required=True); fs.add_argument("--module-version", default="1.0.0"); fs.add_argument("--approve", action="store_true")
-    fsm = sub.add_parser("fomod-simulate"); fsm.add_argument("plan"); fsm.add_argument("--selections"); fsm.add_argument("--state"); fsm.add_argument("--source-root")
-    rv = sub.add_parser("release-validate"); rv.add_argument("root"); rv.add_argument("--target", choices=["private", "nexus"], default="private"); rv.add_argument("--publication-plan")
-    rb = sub.add_parser("release-build"); rb.add_argument("root"); rb.add_argument("output"); rb.add_argument("--target", choices=["private", "nexus"], default="private"); rb.add_argument("--publication-plan"); rb.add_argument("--approve", action="store_true")
-    sub.add_parser("nexus-policy-status")
-    ns = sub.add_parser("nexus-scaffold"); ns.add_argument("release_root"); ns.add_argument("output_plan"); ns.add_argument("--mod-name", required=True); ns.add_argument("--mod-version", required=True); ns.add_argument("--uploader", required=True); ns.add_argument("--approve", action="store_true")
-    npv = sub.add_parser("nexus-plan-validate"); npv.add_argument("plan"); npv.add_argument("--release-root")
-    na = sub.add_parser("nexus-audit"); na.add_argument("plan"); na.add_argument("release_root")
-    nb = sub.add_parser("nexus-build"); nb.add_argument("plan"); nb.add_argument("release_root"); nb.add_argument("output_root"); nb.add_argument("--approve", action="store_true")
-    npage = sub.add_parser("nexus-page-render"); npage.add_argument("plan"); npage.add_argument("--output"); npage.add_argument("--approve", action="store_true")
-    pv = sub.add_parser("plugin-plan-validate"); pv.add_argument("path")
-    pb = sub.add_parser("plugin-build"); pb.add_argument("path"); pb.add_argument("output_dir"); pb.add_argument("--approve", action="store_true")
-    av = sub.add_parser("automation-validate"); av.add_argument("path")
-    ar = sub.add_parser("automation-run"); ar.add_argument("path"); ar.add_argument("--approve", action="store_true"); ar.add_argument("--discard-transaction", action="store_true")
-    ai = sub.add_parser("audio-inspect"); ai.add_argument("path")
-    ax = sub.add_parser("audio-extract-fuz"); ax.add_argument("fuz"); ax.add_argument("output_dir"); ax.add_argument("--approve", action="store_true")
-    ac = sub.add_parser("audio-create-fuz"); ac.add_argument("xwm"); ac.add_argument("output"); ac.add_argument("--lip"); ac.add_argument("--approve", action="store_true")
-    vp = sub.add_parser("voice-path-validate"); vp.add_argument("root")
-    sip = sub.add_parser("skse-inspect-pe"); sip.add_argument("dll")
-    sai = sub.add_parser("skse-audit-imports"); sai.add_argument("dll")
-    svr = sub.add_parser("skse-verify-reproducible"); svr.add_argument("built"); svr.add_argument("reference")
-    fcl = sub.add_parser("framework-correlate-logs"); fcl.add_argument("mod_root"); fcl.add_argument("log_dir")
-    fti = sub.add_parser("fomod-test-install"); fti.add_argument("plan"); fti.add_argument("source_root"); fti.add_argument("--selections"); fti.add_argument("--state"); fti.add_argument("--all-branches", action="store_true"); fti.add_argument("--approve", action="store_true")
-    tg = sub.add_parser("texture-generate"); tg.add_argument("kind"); tg.add_argument("output"); tg.add_argument("--size", type=int, default=512); tg.add_argument("--format", choices=["bc1", "bc3", "rgba"], default="bc1"); tg.add_argument("--seed", type=int, default=0); tg.add_argument("--primary", default="#808080"); tg.add_argument("--secondary", default="#303030"); tg.add_argument("--octaves", type=int, default=5); tg.add_argument("--frequency", type=float, default=4.0); tg.add_argument("--cells", type=int, default=8); tg.add_argument("--strength", type=float, default=0.12); tg.add_argument("--flip-green", action="store_true"); tg.add_argument("--preview"); tg.add_argument("--approve", action="store_true")
-    ti = sub.add_parser("texture-inspect"); ti.add_argument("path")
-    mt = sub.add_parser("maintain"); mt.add_argument("--days", type=int, default=7); mt.add_argument("--keep-backups", type=int, default=2); mt.add_argument("--apply", action="store_true"); mt.add_argument("--fix-roots", action="store_true"); mt.add_argument("--no-self-test", action="store_true"); mt.add_argument("--approve", action="store_true")
+    seq = add("seq-build"); seq.add_argument("plugin"); seq.add_argument("output_root"); seq.add_argument("--approve", action="store_true")
+    archive = add("archive-info"); archive.add_argument("path")
+    tree = add("mod-tree"); tree.add_argument("path")
+    caps = add("capabilities"); caps.add_argument("identifier", nargs="?")
+    lint = add("lint"); lint.add_argument("paths", nargs="+")
+    fwpv = add("framework-plan-validate"); fwpv.add_argument("plan")
+    fwb = add("framework-build"); fwb.add_argument("plan"); fwb.add_argument("output_root"); fwb.add_argument("--approve", action="store_true")
+    pa = add("papyrus-analyze"); pa.add_argument("scripts", nargs="+"); pa.add_argument("--import", dest="imports", action="append", default=[])
+    pc = add("papyrus-compile"); pc.add_argument("scripts", nargs="+"); pc.add_argument("output_dir"); pc.add_argument("--import", dest="imports", action="append", default=[]); pc.add_argument("--flags-file"); pc.add_argument("--no-optimize", action="store_true"); pc.add_argument("--approve", action="store_true")
+    np = add("native-plan-validate"); np.add_argument("plan")
+    nsf = add("native-scaffold"); nsf.add_argument("plan"); nsf.add_argument("output_dir"); nsf.add_argument("--approve", action="store_true")
+    npa = add("native-audit"); npa.add_argument("project")
+    nba = add("native-binary-audit"); nba.add_argument("dll")
+    nbuild = add("native-build"); nbuild.add_argument("project"); nbuild.add_argument("output_root"); nbuild.add_argument("--configuration", choices=["Debug","RelWithDebInfo","Release","MinSizeRel"], default="Release"); nbuild.add_argument("--approve", action="store_true")
+    fv = add("fomod-validate"); fv.add_argument("root"); fv.add_argument("--allow-unreferenced", action="store_true")
+    fpv = add("fomod-plan-validate"); fpv.add_argument("plan"); fpv.add_argument("--source-root")
+    fb = add("fomod-build"); fb.add_argument("plan"); fb.add_argument("source_root"); fb.add_argument("output_root"); fb.add_argument("--approve", action="store_true")
+    fs = add("fomod-scaffold"); fs.add_argument("source_root"); fs.add_argument("output_plan"); fs.add_argument("--module-name", required=True); fs.add_argument("--module-version", default="1.0.0"); fs.add_argument("--approve", action="store_true")
+    fsm = add("fomod-simulate"); fsm.add_argument("plan"); fsm.add_argument("--selections"); fsm.add_argument("--state"); fsm.add_argument("--source-root")
+    rv = add("release-validate"); rv.add_argument("root"); rv.add_argument("--target", choices=["private", "nexus"], default="private"); rv.add_argument("--publication-plan")
+    rb = add("release-build"); rb.add_argument("root"); rb.add_argument("output"); rb.add_argument("--target", choices=["private", "nexus"], default="private"); rb.add_argument("--publication-plan"); rb.add_argument("--approve", action="store_true")
+    add("nexus-policy-status")
+    ns = add("nexus-scaffold"); ns.add_argument("release_root"); ns.add_argument("output_plan"); ns.add_argument("--mod-name", required=True); ns.add_argument("--mod-version", required=True); ns.add_argument("--uploader", required=True); ns.add_argument("--approve", action="store_true")
+    npv = add("nexus-plan-validate"); npv.add_argument("plan"); npv.add_argument("--release-root")
+    na = add("nexus-audit"); na.add_argument("plan"); na.add_argument("release_root")
+    nb = add("nexus-build"); nb.add_argument("plan"); nb.add_argument("release_root"); nb.add_argument("output_root"); nb.add_argument("--approve", action="store_true")
+    npage = add("nexus-page-render"); npage.add_argument("plan"); npage.add_argument("--output"); npage.add_argument("--approve", action="store_true")
+    pv = add("plugin-plan-validate"); pv.add_argument("path")
+    pb = add("plugin-build"); pb.add_argument("path"); pb.add_argument("output_dir"); pb.add_argument("--approve", action="store_true")
+    av = add("automation-validate"); av.add_argument("path")
+    ar = add("automation-run"); ar.add_argument("path"); ar.add_argument("--approve", action="store_true"); ar.add_argument("--discard-transaction", action="store_true")
+    ai = add("audio-inspect"); ai.add_argument("path")
+    ax = add("audio-extract-fuz"); ax.add_argument("fuz"); ax.add_argument("output_dir"); ax.add_argument("--approve", action="store_true")
+    ac = add("audio-create-fuz"); ac.add_argument("xwm"); ac.add_argument("output"); ac.add_argument("--lip"); ac.add_argument("--approve", action="store_true")
+    vp = add("voice-path-validate"); vp.add_argument("root")
+    sip = add("skse-inspect-pe"); sip.add_argument("dll")
+    sai = add("skse-audit-imports"); sai.add_argument("dll")
+    svr = add("skse-verify-reproducible"); svr.add_argument("built"); svr.add_argument("reference")
+    fcl = add("framework-correlate-logs"); fcl.add_argument("mod_root"); fcl.add_argument("log_dir")
+    fti = add("fomod-test-install"); fti.add_argument("plan"); fti.add_argument("source_root"); fti.add_argument("--selections"); fti.add_argument("--state"); fti.add_argument("--all-branches", action="store_true"); fti.add_argument("--approve", action="store_true")
+    tg = add("texture-generate"); tg.add_argument("kind"); tg.add_argument("output"); tg.add_argument("--size", type=int, default=512); tg.add_argument("--format", choices=["bc1", "bc3", "rgba"], default="bc1"); tg.add_argument("--seed", type=int, default=0); tg.add_argument("--primary", default="#808080"); tg.add_argument("--secondary", default="#303030"); tg.add_argument("--octaves", type=int, default=5); tg.add_argument("--frequency", type=float, default=4.0); tg.add_argument("--cells", type=int, default=8); tg.add_argument("--strength", type=float, default=0.12); tg.add_argument("--flip-green", action="store_true"); tg.add_argument("--preview"); tg.add_argument("--approve", action="store_true")
+    ti = add("texture-inspect"); ti.add_argument("path")
+    mt = add("maintain"); mt.add_argument("--days", type=int, default=7); mt.add_argument("--keep-backups", type=int, default=2); mt.add_argument("--apply", action="store_true"); mt.add_argument("--fix-roots", action="store_true"); mt.add_argument("--no-self-test", action="store_true"); mt.add_argument("--approve", action="store_true")
     mt.add_argument("--schedule", action="store_true"); mt.add_argument("--unschedule", action="store_true"); mt.add_argument("--schedule-status", action="store_true"); mt.add_argument("--schedule-day", default="SUN"); mt.add_argument("--schedule-time", default="12:00")
-    ar = sub.add_parser("architect-recommend"); ar.add_argument("request")
-    ks = sub.add_parser("knowledge-status")
-    kl = sub.add_parser("knowledge-lookup"); kl.add_argument("id")
-    qp = sub.add_parser("quality-plan"); qp.add_argument("--types", required=True)
-    qa = sub.add_parser("quality-audit"); qa.add_argument("report")
-    pc = sub.add_parser("perf-compare"); pc.add_argument("baseline"); pc.add_argument("candidate"); pc.add_argument("--tolerance", type=float, default=2.0)
-    pi = sub.add_parser("perf-ingest"); pi.add_argument("csv"); pi.add_argument("output"); pi.add_argument("--scenario", required=True); pi.add_argument("--metric"); pi.add_argument("--process"); pi.add_argument("--approve", action="store_true")
-    bi = sub.add_parser("bsa-info"); bi.add_argument("archive")
-    bx = sub.add_parser("bsa-extract"); bx.add_argument("archive"); bx.add_argument("output_dir"); bx.add_argument("--only", default=""); bx.add_argument("--approve", action="store_true")
-    bp = sub.add_parser("bsa-pack"); bp.add_argument("source_dir"); bp.add_argument("output"); bp.add_argument("--no-compress", action="store_true"); bp.add_argument("--version", type=int, choices=[104, 105], default=105); bp.add_argument("--approve", action="store_true")
-    px = sub.add_parser("pex-info"); px.add_argument("path")
-    pck = sub.add_parser("papyrus-check"); pck.add_argument("scripts", nargs="+"); pck.add_argument("--import", dest="imports", action="append", default=[]); pck.add_argument("--flags-file"); pck.add_argument("--compiler", choices=["official", "caprica"], default="official")
-    ni = sub.add_parser("nif-info"); ni.add_argument("path")
-    nr = sub.add_parser("nif-refs"); nr.add_argument("path"); nr.add_argument("--data", action="append", default=[], help="loose Data-style folder to resolve textures in"); nr.add_argument("--archive", action="append", default=[], help="BSA whose name table counts as present")
-    nbl = sub.add_parser("nif-blender"); nbl.add_argument("mode", choices=["import", "export", "roundtrip"]); nbl.add_argument("source"); nbl.add_argument("output"); nbl.add_argument("--approve", action="store_true")
-    dv = sub.add_parser("data-validate"); dv.add_argument("paths", nargs="+")
-    aen = sub.add_parser("audio-encode"); aen.add_argument("wav"); aen.add_argument("output"); aen.add_argument("--bitrate", type=int); aen.add_argument("--approve", action="store_true")
-    alp = sub.add_parser("audio-lip"); alp.add_argument("wav"); alp.add_argument("text"); alp.add_argument("output"); alp.add_argument("--language", default="USEnglish"); alp.add_argument("--approve", action="store_true")
-    vg = sub.add_parser("voice-generate"); vg.add_argument("wav"); vg.add_argument("text"); vg.add_argument("output"); vg.add_argument("--language", default="USEnglish"); vg.add_argument("--bitrate", type=int); vg.add_argument("--approve", action="store_true")
-    dep = sub.add_parser("deploy"); dep.add_argument("source"); dep.add_argument("--to", help="mod-manager mod folder instead of the game's Data"); dep.add_argument("--id"); dep.add_argument("--force", action="store_true"); dep.add_argument("--approve", action="store_true")
-    und = sub.add_parser("undeploy"); und.add_argument("source_or_id"); und.add_argument("--to"); und.add_argument("--approve", action="store_true")
-    sub.add_parser("ck-info")
-    ckr = sub.add_parser("ck-run"); ckr.add_argument("switch"); ckr.add_argument("--plugin"); ckr.add_argument("--extra", action="append", default=[]); ckr.add_argument("--approve", action="store_true")
-    chk = sub.add_parser("check"); chk.add_argument("root"); chk.add_argument("--package", help="extracted release folder to count as the packaged tier")
-    fct = sub.add_parser("facts"); fct.add_argument("query", nargs="?")
-    pln = sub.add_parser("plan"); pln.add_argument("goal")
-    nxm = sub.add_parser("nexus-mod"); nxm.add_argument("mod_id", type=int); nxm.add_argument("--game", default="skyrimspecialedition"); nxm.add_argument("--description", action="store_true")
-    nxf = sub.add_parser("nexus-find"); nxf.add_argument("name"); nxf.add_argument("--game", default="skyrimspecialedition"); nxf.add_argument("--limit", type=int, default=10)
-    sub.add_parser("tools-lock-status")
-    tsy = sub.add_parser("tools-sync"); tsy.add_argument("--only", action="append", default=[]); tsy.add_argument("--approve", action="store_true")
-    sub.add_parser("worker-status")
-    wb = sub.add_parser("worker-build"); wb.add_argument("--approve", action="store_true")
+    ar = add("architect-recommend"); ar.add_argument("request")
+    ks = add("knowledge-status")
+    kl = add("knowledge-lookup"); kl.add_argument("id")
+    qp = add("quality-plan"); qp.add_argument("--types", required=True)
+    qa = add("quality-audit"); qa.add_argument("report")
+    pc = add("perf-compare"); pc.add_argument("baseline"); pc.add_argument("candidate"); pc.add_argument("--tolerance", type=float, default=2.0)
+    pi = add("perf-ingest"); pi.add_argument("csv"); pi.add_argument("output"); pi.add_argument("--scenario", required=True); pi.add_argument("--metric"); pi.add_argument("--process"); pi.add_argument("--approve", action="store_true")
+    bi = add("bsa-info"); bi.add_argument("archive")
+    bx = add("bsa-extract"); bx.add_argument("archive"); bx.add_argument("output_dir"); bx.add_argument("--only", default=""); bx.add_argument("--approve", action="store_true")
+    bp = add("bsa-pack"); bp.add_argument("source_dir"); bp.add_argument("output"); bp.add_argument("--no-compress", action="store_true"); bp.add_argument("--version", type=int, choices=[104, 105], default=105); bp.add_argument("--approve", action="store_true")
+    px = add("pex-info"); px.add_argument("path")
+    pck = add("papyrus-check"); pck.add_argument("scripts", nargs="+"); pck.add_argument("--import", dest="imports", action="append", default=[]); pck.add_argument("--flags-file"); pck.add_argument("--compiler", choices=["official", "caprica"], default="official")
+    ni = add("nif-info"); ni.add_argument("path")
+    nr = add("nif-refs"); nr.add_argument("path"); nr.add_argument("--data", action="append", default=[], help="loose Data-style folder to resolve textures in"); nr.add_argument("--archive", action="append", default=[], help="BSA whose name table counts as present")
+    nbl = add("nif-blender"); nbl.add_argument("mode", choices=["import", "export", "roundtrip"]); nbl.add_argument("source"); nbl.add_argument("output"); nbl.add_argument("--approve", action="store_true")
+    dv = add("data-validate"); dv.add_argument("paths", nargs="+")
+    aen = add("audio-encode"); aen.add_argument("wav"); aen.add_argument("output"); aen.add_argument("--bitrate", type=int); aen.add_argument("--approve", action="store_true")
+    alp = add("audio-lip"); alp.add_argument("wav"); alp.add_argument("text"); alp.add_argument("output"); alp.add_argument("--language", default="USEnglish"); alp.add_argument("--approve", action="store_true")
+    vg = add("voice-generate"); vg.add_argument("wav"); vg.add_argument("text"); vg.add_argument("output"); vg.add_argument("--language", default="USEnglish"); vg.add_argument("--bitrate", type=int); vg.add_argument("--approve", action="store_true")
+    dep = add("deploy"); dep.add_argument("source"); dep.add_argument("--to", help="mod-manager mod folder instead of the game's Data"); dep.add_argument("--id"); dep.add_argument("--force", action="store_true"); dep.add_argument("--approve", action="store_true")
+    und = add("undeploy"); und.add_argument("source_or_id"); und.add_argument("--to"); und.add_argument("--approve", action="store_true")
+    add("ck-info")
+    ckr = add("ck-run"); ckr.add_argument("switch"); ckr.add_argument("--plugin"); ckr.add_argument("--extra", action="append", default=[]); ckr.add_argument("--approve", action="store_true")
+    chk = add("check"); chk.add_argument("root"); chk.add_argument("--package", help="extracted release folder to count as the packaged tier")
+    fct = add("facts"); fct.add_argument("query", nargs="?")
+    pln = add("plan"); pln.add_argument("goal")
+    nxm = add("nexus-mod"); nxm.add_argument("mod_id", type=int); nxm.add_argument("--game", default="skyrimspecialedition"); nxm.add_argument("--description", action="store_true")
+    nxf = add("nexus-find"); nxf.add_argument("name"); nxf.add_argument("--game", default="skyrimspecialedition"); nxf.add_argument("--limit", type=int, default=10)
+    add("tools-lock-status")
+    tsy = add("tools-sync"); tsy.add_argument("--only", action="append", default=[]); tsy.add_argument("--approve", action="store_true")
+    add("worker-status")
+    wb = add("worker-build"); wb.add_argument("--approve", action="store_true")
     for name in ("records-find", "records-show", "records-conflicts", "records-index", "records-override", "records-overlap", "records-validate", "records-new"):
-        rw = sub.add_parser(name); rw.add_argument("--mo2-instance"); rw.add_argument("--plugins-file"); rw.add_argument("--root", action="append", default=[])
+        rw = add(name); rw.add_argument("--mo2-instance"); rw.add_argument("--plugins-file"); rw.add_argument("--root", action="append", default=[])
         if name == "records-find":
             rw.add_argument("--editor-id", default=""); rw.add_argument("--name", default=""); rw.add_argument("--signature", default=""); rw.add_argument("--exact", action="store_true"); rw.add_argument("--plugin", default=""); rw.add_argument("--limit", type=int, default=50); rw.add_argument("--from-index", action="store_true", help="search the saved EditorID index instead of the load order")
         elif name == "records-show":
@@ -147,11 +195,11 @@ def parser() -> argparse.ArgumentParser:
                 rw.add_argument("--limit", type=int, default=200)
         elif name == "records-new":
             rw.add_argument("target"); rw.add_argument("signature"); rw.add_argument("editor_id"); rw.add_argument("--script", default=""); rw.add_argument("--start-enabled", action="store_true"); rw.add_argument("--light", action="store_true"); rw.add_argument("--approve", action="store_true")
-    spe = sub.add_parser("spriggit-export"); spe.add_argument("plugin"); spe.add_argument("output_dir"); spe.add_argument("--approve", action="store_true")
-    spb = sub.add_parser("spriggit-build"); spb.add_argument("yaml_dir"); spb.add_argument("output"); spb.add_argument("--approve", action="store_true")
-    spr = sub.add_parser("spriggit-roundtrip"); spr.add_argument("plugin"); spr.add_argument("work_dir"); spr.add_argument("--approve", action="store_true")
-    mcp = sub.add_parser("mcp"); mcp.add_argument("--surface", choices=["full", "compact"], default=None)
-    gui = sub.add_parser("gui")
+    spe = add("spriggit-export"); spe.add_argument("plugin"); spe.add_argument("output_dir"); spe.add_argument("--approve", action="store_true")
+    spb = add("spriggit-build"); spb.add_argument("yaml_dir"); spb.add_argument("output"); spb.add_argument("--approve", action="store_true")
+    spr = add("spriggit-roundtrip"); spr.add_argument("plugin"); spr.add_argument("work_dir"); spr.add_argument("--approve", action="store_true")
+    mcp = add("mcp"); mcp.add_argument("--surface", choices=["full", "compact"], default=None)
+    gui = add("gui")
     return root
 
 
@@ -193,23 +241,76 @@ def _log_invocation(argv: list[str], command: str, code: int, started: float) ->
         pass
 
 
+def command_help(root: argparse.ArgumentParser | None = None) -> dict[str, dict[str, str]]:
+    """name -> {help, example} for every subcommand, from the same parser and table as --help."""
+    root = root or parser()
+    action = next(a for a in root._actions if isinstance(a, argparse._SubParsersAction))
+    return {name: {"help": sub.description or "", "example": command_example(name)} for name, sub in sorted(action.choices.items())}
+
+
+def _subparser(root: argparse.ArgumentParser, command: str) -> argparse.ArgumentParser | None:
+    action = next(a for a in root._actions if isinstance(a, argparse._SubParsersAction))
+    return action.choices.get(command)
+
+
+def _guidance(root: argparse.ArgumentParser, command: str, *, approval: bool = False) -> dict[str, str]:
+    """`usage` (the subparser's own usage line, unwrapped) and `example` for a known command."""
+    sub = _subparser(root, command) if command else None
+    if sub is None:
+        return {"usage": " ".join(root.format_usage().split()).removeprefix("usage: ")}
+    flags = {flag for item in sub._actions for flag in item.option_strings}
+    return {"usage": " ".join(sub.format_usage().split()).removeprefix("usage: "),
+            "example": command_example(command, approve=approval and "--approve" in flags)}
+
+
+def _failure(exc: BaseException, args: argparse.Namespace, root: argparse.ArgumentParser, code: int) -> dict[str, Any]:
+    """The stderr JSON for a failed command: the original four keys plus what helps the next attempt."""
+    command = getattr(args, "command", "") or ""
+    message = describe(exc)
+    row: dict[str, Any] = {"result": "FAIL", "error": type(exc).__name__, "message": message, "exit": code}
+    if code == EXIT_BUG:
+        row["fix"] = "This is a Forge defect; report the command and this message."
+        row.update(_guidance(root, command))
+        return row
+    sub = _subparser(root, command) if command else None
+    takes_approve = bool(sub) and any("--approve" in item.option_strings for item in sub._actions)
+    # Some older refusals raise SafetyError("... approval ...") instead of ApprovalError; treat them alike.
+    approval = isinstance(exc, ApprovalError) or (isinstance(exc, SafetyError) and "approval" in message.casefold())
+    roots = getattr(exc, "accepted_roots", None)
+    if roots is not None:
+        row["accepted_roots"] = roots
+    fix = getattr(exc, "fix", "") or ""
+    if approval and takes_approve:
+        fix = fix or "Nothing was changed. Check the inputs, then re-run the same command with --approve."
+    if fix:
+        row["fix"] = fix
+    row.update(_guidance(root, command, approval=approval and takes_approve))
+    return row
+
+
 def main(argv: list[str] | None = None) -> int:
     import time
     started = time.time()
     raw = list(sys.argv[1:] if argv is None else argv)
+    root = parser()
     try:
-        args = parser().parse_args(raw)
+        args = root.parse_args(raw)
     except UsageError as exc:
-        print(dumps({"result": "FAIL", "error": "UsageError", "message": str(exc), "exit": EXIT_FAILURE}), file=sys.stderr)
+        row: dict[str, Any] = {"result": "FAIL", "error": "UsageError", "message": str(exc), "exit": EXIT_FAILURE}
+        row.update(exc.details)
+        if not exc.command:
+            row.setdefault("fix", "Run forge --help for every command with a one-line description, or forge capabilities for the list as JSON.")
+        row.update(_guidance(root, exc.command))
+        print(dumps(row), file=sys.stderr)
         _log_invocation(raw, "", EXIT_FAILURE, started)
         return EXIT_FAILURE
-    code = _run(args)
+    code = _run(args, root)
     if args.command not in {"mcp", "gui"}:
         _log_invocation(raw, args.command, code, started)
     return code
 
 
-def _run(args: argparse.Namespace) -> int:
+def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None) -> int:
     if args.command == "version":
         print(dumps({"product": "Skyrim Forge", "version": VERSION}))
         return 0
@@ -227,6 +328,7 @@ def _run(args: argparse.Namespace) -> int:
         run_gui(args.config)
         return 0
     from .config import load_config
+    from .service import ForgeService
     try:
         service = ForgeService(load_config(args.config))
         match args.command:
@@ -352,15 +454,15 @@ def _run(args: argparse.Namespace) -> int:
             case "spriggit-roundtrip": value = service.spriggit_roundtrip(args.plugin, args.work_dir, args.approve)
             case _: raise AssertionError(args.command)
         if args.command == "capabilities" and not args.identifier and isinstance(value, dict):
-            value["commands"] = subcommands()
+            value["commands"] = subcommands(root)
+            value["command_help"] = command_help(root)
         print(dumps(value))
         return _exit_code(value)
     except (ForgeError, OSError, UsageError) as exc:
-        print(dumps({"result": "FAIL", "error": type(exc).__name__, "message": str(exc), "exit": EXIT_FAILURE}), file=sys.stderr)
+        print(dumps(_failure(exc, args, root or parser(), EXIT_FAILURE)), file=sys.stderr)
         return EXIT_FAILURE
     except Exception as exc:
-        print(dumps({"result": "FAIL", "error": type(exc).__name__, "message": str(exc), "exit": EXIT_BUG,
-                     "fix": "This is a Forge defect; report the command and this message."}), file=sys.stderr)
+        print(dumps(_failure(exc, args, root or parser(), EXIT_BUG)), file=sys.stderr)
         return EXIT_BUG
 
 

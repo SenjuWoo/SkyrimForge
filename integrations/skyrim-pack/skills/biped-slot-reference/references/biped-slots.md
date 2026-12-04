@@ -2,7 +2,7 @@
 
 Skyrim armor/clothing "biped slots" are numbered **30–61**. The slots a record occupies live in
 `BodyTemplate.FirstPersonFlags` (xEdit: "First Person Flags") — a 32-bit mask where **each bit is one
-slot**. houseCARL reads that field, and the `housecarl_cross_plugin_query` `where ... has` predicate
+slot**. houseCARL reads that field, and the `housecarl_records` `where ... has` predicate
 bit-tests it.
 
 ## The mapping (exact)

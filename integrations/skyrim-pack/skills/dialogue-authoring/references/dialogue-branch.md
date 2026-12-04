@@ -56,7 +56,7 @@ A `Custom`-subtype topic is **not** matched by the generic subtype system (Hello
 automatically; `Custom` is not). It becomes reachable only by being a branch's `StartingTopic` **or** the
 `LinkTo` target of another reachable topic. A byte-valid `Custom` topic with neither is **never entered** in
 game — the most common "I added a topic and nothing happens" cause. When you author a new player-choice menu,
-author the DLBR in the **same** `housecarl_bulk_create` call (declared *after* the topic) with
+author the DLBR in the **same** `housecarl_create` call (declared *after* the topic) with
 `StartingTopic` set to the topic's `@editorid`, `Category = Player`, and `Flags = TopLevel` for an ordinary
 side-by-side option. (See the `SKILL.md` reachability note.)
 

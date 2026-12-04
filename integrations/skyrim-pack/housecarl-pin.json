@@ -1,7 +1,6 @@
 {
-  "version": "2.2.0",
-  "url": "https://github.com/Avick3110/houseCARL/releases/download/v2.2.0/houseCARL-2.2.0.zip",
-  "sha256": "677c0c2eadedc4c55135fcb5cf1afe5a6efe5a5f2e27b2c65d0a42e43e4dab20",
-  "snapshot_version": "2.1.1",
-  "note": "Installer/mcp pin is 2.2.0. The bundled housecarl/ skill snapshot is 2.1.1 until re-snapshotted and tested as a set; 2.2.0 renamed housecarl_skypatcher_layer to housecarl_layer and pex=/asset_paths=/mesh_paths=/npc= to paths=/formids=."
+  "version": "2.2.1",
+  "url": "https://github.com/Avick3110/houseCARL/releases/download/v2.2.1/houseCARL-2.2.1.zip",
+  "sha256": "9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f",
+  "note": "Installer and MCP pin is 2.2.1. The pack's own skills name only tools in housecarl-tools.json, the 2.2.1 tools/list (tests/test_pack_housecarl_tools.py enforces it); the skills houseCARL itself ships come from this release. 2.2.0 renamed skypatcher_layer to housecarl_layer and pex=/asset_paths=/mesh_paths=/npc= to paths=/formids=; 2.2.1 removed compact_plugin and merge_plugins and added housecarl_esl_flag."
 }

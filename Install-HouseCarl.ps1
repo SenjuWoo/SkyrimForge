@@ -2,8 +2,12 @@
 [CmdletBinding()]
 param([string]$SourceZip, [switch]$SkipSetup, [switch]$CheckOnly)
 $ErrorActionPreference='Stop'
-$version=[version]'2.2.0'
-$digest='677c0c2eadedc4c55135fcb5cf1afe5a6efe5a5f2e27b2c65d0a42e43e4dab20'
+# Shared MSIX AppData guard: a new %LOCALAPPDATA%\houseCARL or Skyrim-Forge folder must be visible to every app.
+$ForgeAppDataHelper=Join-Path $PSScriptRoot 'scripts\Forge-AppData.ps1'
+if (-not (Test-Path -LiteralPath $ForgeAppDataHelper -PathType Leaf)) { throw "Forge helper missing: $ForgeAppDataHelper. Re-extract the complete Forge release." }
+. $ForgeAppDataHelper
+$version=[version]'2.2.1'
+$digest='9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f'
 function Get-HouseCarlCandidates([string[]]$McpPaths,[string[]]$Roots) {
     $all=@($McpPaths)
     foreach ($hint in $Roots) {
@@ -78,17 +82,17 @@ try {
         if ([IO.Path]::GetFullPath($server).TrimEnd('\') -eq [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($server)).TrimEnd('\')) { throw 'Refusing a drive-root tool installation.' }
         if (Test-Path -LiteralPath (Join-Path $root '.git')) { throw 'Update this houseCARL source checkout with Git; installer will not replace it.' }
 
-        New-Item -ItemType Directory -Force -Path $work | Out-Null
+        $null=Initialize-ForgeRealAppDataDir -Path $work
         if (-not $SourceZip) {
-            $SourceZip=Join-Path $work 'houseCARL-2.2.0.zip'
-            Invoke-WebRequest 'https://github.com/Avick3110/houseCARL/releases/download/v2.2.0/houseCARL-2.2.0.zip' -OutFile $SourceZip -UseBasicParsing
+            $SourceZip=Join-Path $work 'houseCARL-2.2.1.zip'
+            Invoke-WebRequest 'https://github.com/Avick3110/houseCARL/releases/download/v2.2.1/houseCARL-2.2.1.zip' -OutFile $SourceZip -UseBasicParsing
         }
         if ((Get-FileHash -LiteralPath $SourceZip -Algorithm SHA256).Hash -ine $digest) { throw 'houseCARL archive checksum mismatch.' }
         $extract=Join-Path $work 'extract'
         Expand-Archive -LiteralPath $SourceZip -DestinationPath $extract
         $payload=@(Get-ChildItem -LiteralPath $extract -Filter housecarl-mcp.exe -File -Recurse)
         if ($payload.Count -ne 1) { throw 'houseCARL archive must contain one server.' }
-        New-Item -ItemType Directory -Force -Path $root | Out-Null
+        $null=Initialize-ForgeRealAppDataDir -Path $root
     }
     if ($needServer) {
         $stage=Join-Path (Split-Path -Parent $server) ('.housecarl-stage-'+[guid]::NewGuid().ToString('N'))
@@ -123,14 +127,22 @@ try {
     [Environment]::SetEnvironmentVariable('HOUSECARL_ROOT',$root,'User')
     [Environment]::SetEnvironmentVariable('HOUSECARL_MCP',$mcp,'User')
     $env:HOUSECARL_ROOT=$root; $env:HOUSECARL_MCP=$mcp
+    # New skill files reach every provider Forge already installed into, so no provider keeps the previous release's.
+    if ($needPlugin) {
+        . (Join-Path $PSScriptRoot 'scripts\Provider-Skills.ps1')
+        foreach ($target in @(Get-ForgeSkillLedgerTargets)) { $null = Sync-ForgeHouseCarlSkills -Provider $target.Provider -SkillsRoot $target.SkillsRoot }
+    }
     if (-not $SkipSetup) {
         & (Join-Path $PSScriptRoot 'integrations\skyrim-pack\skills\housecarl\scripts\Setup-HouseCarl.ps1') -WireGrok:$false -WireCodex:$false -Quiet
     }
 } catch {
-    $logs=Join-Path $env:LOCALAPPDATA 'Skyrim-Forge\logs'
-    New-Item -ItemType Directory -Force -Path $logs | Out-Null
-    Add-Content -LiteralPath (Join-Path $logs 'housecarl-install.log') -Value ("$(Get-Date -Format o) version=$version root=$root failure="+$_.Exception.Message)
-    throw
+    $failure=$_
+    # The failure log is best effort: a log problem must not replace the real cause.
+    try {
+        $logs=Initialize-ForgeRealAppDataDir -Path (Join-Path $env:LOCALAPPDATA 'Skyrim-Forge\logs')
+        Add-Content -LiteralPath (Join-Path $logs 'housecarl-install.log') -Value ("$(Get-Date -Format o) version=$version root=$root failure="+$failure.Exception.Message)
+    } catch { Write-Warning "houseCARL failure log unavailable: $($_.Exception.Message)" }
+    throw $failure
 } finally {
     $workRoot=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Skyrim-Forge\housecarl-work'))+'\'
     if ([IO.Path]::GetFullPath($work).StartsWith($workRoot,[StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $work)) { Remove-Item -LiteralPath $work -Recurse -Force }

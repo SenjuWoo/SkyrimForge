@@ -1,58 +1,58 @@
-# Current plan (2026-12-01)
+# Current plan (2026-12-03)
 
-Released: 6.14.0 (three pin moves, each with its own gate). Earlier per-release plans are in Git history; `STATE.md` holds the verified outcome of each release.
+Target: 6.15.0, an owner upgrade pass (start `cc37864`, 6.14.0). Earlier per-release plans are in Git history; `STATE.md` holds the verified outcome of each release.
 
-## 6.14.0: pin moves (start `47df12c`)
+## Baseline at `cc37864`
+
+| Measure | Value |
+|---|---|
+| preflight / unit suite / full validator | PASS 30 s / 517 tests OK (7 skipped) 113 s / PASS 107 s (9 categories) |
+| open Dependabot / code-scanning / secret-scanning alerts | 0 / 0 / 0 |
+| CI on `main` | success; Dependabot PR 31 red |
+| `forge --help` warm, median of 5 | 262 ms (`import skyrim_forge.cli` 200 ms, bare `python -c pass` 42 ms) |
+| `forge doctor`, median of 5 | 1,384 ms |
+| `forge self-test` | 811 ms |
+| Release ZIP / wheel / sdist | 7,462,399 / 2,899,181 / 7,565,825 B |
+| Workspace on disk | 181.3 MB (`.git` 115.9 MB, 100 MB of it loose objects) |
+| Agent bytes: `skyrim-forge/SKILL.md` + root `AGENTS.md` | 13,668 + 4,749 B; `STATE.md` 58,089 B |
+| Pins (`check_freshness.py --online`) | houseCARL 2.2.0 vs upstream 2.2.1 DRIFT (moved to 2.2.1 in F5); the rest current |
+
+## 6.15.0 tasks, ranked by cost to the owner
 
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
-| P1 | Go 1.27.3 -> 1.27.4 in ci.yml/release.yml/docs/tests; rebuild both helpers | complete | - | `cmd:python scripts/rebuild_native_helpers.py` twice, equal SHA-256 | `cmd:python scripts/rebuild_native_helpers.py` x2 @ 47df12c+wip exit=0; linux cf7e3682..., win 7ef1a63e... both runs (superseded by the 6.14.0 rebuild in R2) |
-| P2 | houseCARL 2.1.2 -> 2.2.0 pin (installer, PACK.json, pin file); release asset SHA-256 | complete | - | `cmd:FORGE_HOUSECARL_ONLINE=1 python -m unittest tests.test_housecarl_pin` | @ 47df12c+wip exit=0; asset 677c0c2e... equals GitHub digest |
-| P3 | Installer refreshes the plugin files beside server\ (skills were 2.1.1 and call the refused housecarl_skypatcher_layer); -CheckOnly fails on stale plugin files | complete | P2 | `cmd:python -m unittest tests.test_modular_installers` | @ 47df12c+wip exit=0; new test fails on the 6.13.1 installer |
-| P4 | Live install: Install-HouseCarl.ps1 -SourceZip, then -CheckOnly, then MCP handshake | complete | P3 | `cmd:Install-HouseCarl.ps1 -CheckOnly` | exit=0 "houseCARL 2.2.0 verified ...; plugin 2.2.0"; handshake serverInfo houseCARL 2.2.0, 31 tools, housecarl_layer present, housecarl_skypatcher_layer absent |
-| P5 | Pack skills: houseCARL 2.2 tool/parameter renames (layer, provider=) | complete | P2 | `file:integrations/skyrim-pack/skills/skypatcher-authoring/SKILL.md` | names checked against the live 2.2.0 tools/list schema |
-| C1 | SDK vault: clean checkout of an older pin is retained as `<id>.pin-<12>` and the new pin fetched | complete | - | `cmd:python -m unittest tests.test_sdk_vault` | @ 47df12c+wip exit=0; retain test fails on 6.13.1 |
-| C2 | CommonLibSSE-NG v14.1.0 -> v17.0.0 in both locks; deps per upstream vcpkg.json; COMMONLIB_PREBUILT OFF; previous_pin route | complete | C1 | `cmd:python -m unittest tests.test_native_sdk_integration` | @ 47df12c+wip exit=0 |
-| C3 | Real build: scaffold + `forge native-build` against v17 with pinned MSVC/vcpkg; PE audit | complete | C2 | `cmd:forge native-build C:\sf17\ws\ForgeProbe17 C:\sf17\ws\out --approve` | `cmd:forge native-build ... --approve` @ 47df12c+wip exit=0; MSVC 19.52.37029.0, 546/546, ForgeProbe17.dll 489,472 B sha256 1721f11d..., PE audit PASS, 3 SKSE exports, no prebuilt |
-| C4 | Docs/skills for v17 (NATIVE-SOURCE-LOCK.md, toolchain-setup, REX::TSingleton/TEnumSet) | complete | C3 | `file:docs/NATIVE-SOURCE-LOCK.md` | - |
-| C5 | Live SDK vault migration via sdk-install (retains v14.1.0 checkout) | complete | C1 | `cmd:forge sdk-install commonlibsse_ng --approve` | `cmd:skyrim-forge sdk-install commonlibsse_ng --approve` @ 704717d exit=0; retained commonlibsse_ng.pin-896f6d02e465, v17 current |
-| R1 | Version 6.14.0 mirrors, CHANGELOG.md/txt, DECISIONS, STATE | complete | P1-C5 | `cmd:python scripts/preflight.py` | `cmd:python scripts/preflight.py` @ 47df12c+wip exit=0 PASS |
-| R2 | Full gate | complete | R1 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | `cmd:python scripts/validate_repository.py --scope full --write-reports` @ 47df12c+wip exit=0 PASS x2 (517 tests, 7 skipped); first run caught a form feed in STATE.md and stale version strings in README.md and main.go, fixed and helpers rebuilt (linux d007fbbc..., win 893afd1d..., byte-identical twice) |
-| R3 | Commit, push, exact-SHA CI, release, asset hashes vs SHA256SUMS.txt | complete | R2 | `cmd:gh run list --commit <sha>` | `cmd:gh api .../commits/704717d.../check-runs` all success; v6.14.0 on 704717d, 8 assets OK vs SHA256SUMS.txt |
-| R4 | Update-Forge.ps1 -ReleaseVersion 6.14.0; skyrim-forge doctor | complete | R3 | `cmd:skyrim-forge doctor` | `cmd:skyrim-forge doctor` @ 704717d exit=0 PASS 0 warnings; 617/617 manifest |
+| F1 | Dependabot PRs can never pass: `MANIFEST.json` hashes `.github/**`, so any workflow bump fails `test_packaging` (10 of 11 Dependabot PRs closed unmerged; PR 31 red). Keep CI-only files out of the hashed manifest; take setup-go 7.1.0 | pending | - | `cmd:python -m unittest tests.test_packaging tests.test_preflight` | - |
+| F2 | Field report: `skyrim-tool-router` must carry the pack rules the bundle no longer writes into instruction files (read-only realms, verify before write, light-plugin HEDR ranges, MCM Helper default, structural is not runtime + rollback, doc set, adult-content line) | pending | - | `cmd:python -m unittest tests.test_pack_content_policy tests.test_pack_router_rules` | - |
+| F3 | Stale docs: `RELEASING.md` (Go 1.23.2), `PUBLISH-TO-GITHUB.md` (5.0.0 hand procedure), `AUDIT.md` (October snapshot), orphan list in `STATE.md` | pending | - | `file:RELEASING.md` | - |
+| F4 | Errors (lesson): a missing path prints only the path, a refused path names no accepted root, an unknown command dumps 2.4 KB of choices, nothing shows a working call. Fix in the shared handler: cause, usage, example, accepted roots, did-you-mean. JSON stays on stderr, keys and exit codes stay | pending | - | `cmd:python -m unittest tests.test_cli_errors` | - |
+| F5 | houseCARL pin 2.2.0 -> 2.2.1 through its gate (asset SHA-256, install, `-CheckOnly`, handshake) | pending | - | `cmd:Install-HouseCarl.ps1 -CheckOnly` | - |
+| F6 | `uabs-companion.json` in the repository (forge standard), checked against the launchers by a test | pending | - | `cmd:python -m unittest tests.test_companion_manifest` | - |
+| F7 | Installers under an MSIX-packaged desktop app: a new top-level `%LOCALAPPDATA%` folder is redirected. Probe and create through a process outside the container, or stop with one line | pending | - | `cmd:python -m unittest tests.test_modular_installers` | - |
+| F8 | No uninstall. `Uninstall-Forge.ps1`: dry run by default, removes only what the installer owns, keeps workspaces and config unless asked | pending | F7 | `cmd:python -m unittest tests.test_uninstall` | - |
+| F9 | `doctor` split by cause (own payload, toolchain, game discovery), each failure with its fix; existing keys stay | pending | F4 | `cmd:python -m unittest tests.test_doctor_groups` | - |
+| F10 | Startup: `version`, `--help` and usage errors load the whole service (200 ms import). Lazy imports; doctor's ten `git` calls | pending | F4 | `cmd:python scripts/measure_startup.py` | - |
+| F11 | `--help` lists 115 names with no description. One line of help and one parseable example per command, enforced by a test that parses every example | pending | F4 | `cmd:python -m unittest tests.test_cli_examples` | - |
+| F12 | Agent bytes: `SKILL.md` repeats discovery twice and carries the venv repair inline; `STATE.md` is 58 KB of release log. Route from the skill, move the rest to on-demand references and `docs/RELEASE-LOG.md` | pending | F2 | `file:integrations/skyrim-pack/skills/skyrim-forge/SKILL.md` | - |
+| F13 | Lesson: `skyrim-versioned-workspace` copies a full snapshot per version and never prunes. Git first for new mods; snapshot projects keep active + previous | pending | - | `file:integrations/skyrim-pack/skills/skyrim-versioned-workspace/SKILL.md` | - |
+| F14 | Dead copies and leftovers: five unread `skyrim_forge/*.schema.json`, empty `_seqcheck`, root `__pycache__`, 100 MB of loose Git objects (`git gc`) | pending | - | `cmd:python scripts/validate_repository.py --scope full` | - |
+| F15 | Issue 32 (houseCARL's author): the pack ships stale copies of houseCARL's seven skills, and Forge's skills name tools 2.x retired. Drop the copies, install houseCARL's skills from the installed release into every provider, retire old copies with digest proof, test Forge's skills against the recorded tool surface | pending | F5 | `cmd:python -m unittest discover -s tests -p test_skyrim_pack_ownership.py`; `cmd:python -m unittest discover -s tests -p "test_pack_*.py"` | - |
+| R1 | Version 6.15.0 mirrors, changelogs, DECISIONS, STATE; full gate twice | pending | F1-F15 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | - |
+| R2 | Verifier pass on the diff | pending | R1 | verifier verdict | - |
+| R3 | Commit, push, exact-SHA CI, release, asset hashes, `Update-Forge.ps1`, doctor | pending | R2 | `cmd:skyrim-forge doctor` | - |
 
-Decisions: commonlib-shared comes from upstream's SHA512-pinned FetchContent route (portable; the overlay port would need a machine path). Scaffolds force COMMONLIB_PREBUILT OFF. Version is 6.14.0 because the native SDK line changes.
-Assumptions: the local Go toolchain folder named go1.27.3 actually holds go1.27.4 (its VERSION file says so); GOTOOLCHAIN pins the exact version anyway.
-Risks: no in-game SKSE load of a v17 DLL; CI must reproduce the new helper hashes.
+## Decisions
 
+- Error JSON stays on stderr. Failure output on stderr meets the forge standard, and moving it would break every caller that reads stdout for results only. New keys are additive.
+- The mirrored `docs/`, `references/`, `schemas/` and `writer/published` copies stay: the wheel needs package data, and `validate_repository.py` and four tests enforce byte equality. Only the five package-root `skyrim_forge/*.schema.json` copies have no reader (`git grep` finds none outside the manifest).
+- No Git history rewrite. 264 MB of helper binaries live in history (63 revisions of each); `git gc` packs them and the tags stay where they are.
+- houseCARL's skills are synced from the installed release by Forge's own installer, not by running `houseCARL-Setup.exe`: that installer covers two of Forge's six providers and writes outside Forge's ownership ledger. Six skills that houseCARL no longer ships (biped slots, bulk record jobs, dialogue, FaceGen, Papyrus optimization, tool-output awareness) stay Forge-owned.
+- MCP exposure of the 6.13 read-only commands stays in Open: it is a feature, not a defect.
 
-## Done in 6.13.0: parity with Fallout 4 Forge 0.1.1
-
-Reference implementation read in place (not modified): Fallout 4 Forge `src/f4forge`, `workers/F4Forge.Records`, `tools.lock.json`.
-Every item is adapted to Forge's shape: path in, JSON out, workspace-only writes behind `approved`, external processes behind
-`allow_external_processes`. Tests use synthetic bytes; game files are read only by the gate run.
-
-| # | Item | Decision | Command(s) |
-|---|---|---|---|
-| 1 | Records worker (Mutagen.Bethesda.Skyrim 0.54.4, the version houseCARL 2.1.1 ships) | adopt | `worker-build`, `worker-status`, `records-find/show/override/new/conflicts/overlap/validate/index` |
-| 2 | Spriggit YAML round trip (Spriggit.Yaml.Skyrim, pinned CLI 0.41.0) | adopt | `spriggit-export`, `spriggit-build`, `spriggit-roundtrip` |
-| 3 | PEX reader (Skyrim PEX is big-endian) + one diagnostics format for the official compiler and Caprica 0.3.0 (`-g skyrim` verified in its help) | adopt | `pex-info`, `papyrus-check` |
-| 4 | NIF header/texture references + headless PyNifly round trip | adopt | `nif-info`, `nif-refs`, `nif-blender` |
-| 5 | Voice: LIP generation and one-command WAV -> XWM + LIP -> FUZ (xwmaencode and LipGenerator ship with the CK) | adopt (FUZ pack already present) | `audio-encode`, `audio-lip`, `voice-generate` |
-| 6 | Deploy/undeploy with a receipt, dry run unless `--approve` | adopt; CLI only | `deploy`, `undeploy` |
-| 7 | Creation Kit switches read from CreationKit.exe | adopt; CLI only | `ck-info`, `ck-run` |
-| 8 | Evidence tiers static / compiled / packaged / runtime | adopt | `check` |
-| 9 | Deterministic package | **drop**: `release-build` uses fixed timestamps and sorted entries, `tests/test_core.py` builds twice and compares; the product ZIP is built from tracked files | - |
-| 10 | Facts with tier/source/recheck command, `plan <goal>` | adopt | `facts`, `plan` |
-| 11 | Nexus GraphQL v2 lookups (no key) | adopt | `nexus-mod`, `nexus-find` |
-| 12 | Tool lock with asset SHA-256, receipt-owned tools root, SAFE-TOOLS verdicts, no-download second sync | adopt | `tools-sync`, `tools-lock-status` |
-| 13 | Native BSA v104/v105 reader/writer with LZ4 frames | adopt | `bsa-info`, `bsa-extract`, `bsa-pack` |
-| 14 | CLI contract: JSON usage errors, exit 0/1/2/3, parser-generated command list, invocation log, hygiene test | adopt | all |
-| 15 | BodySlide presets/groups and INI validators; BOS quirks downgraded to warnings | adopt (BOS lint already present) | `data-validate` |
+Evidence for the findings: F1 `gh run view 47057640456 --log-failed` -> `AssertionError: Lists differ: ['.github/workflows/ci.yml: recorded 9566 ...` (`tests/test_packaging.py:67`); F4 `forge plugin-info C:\nope\x.esp` -> `{"error":"FileNotFoundError","message":"C:\\nope\\x.esp"}` (`skyrim_forge/safety.py:92,98`, `cli.py:203,359`), `forge frobnicate` -> 2,421 B; F10 `python -X importtime -c "import skyrim_forge.cli"` -> `skyrim_forge.service` 164 ms cumulative, cProfile of doctor -> `sdk.py:65(_git)` 10 calls 0.77 s of 1.13 s.
 
 ## Open
 
-0. Put the 6.13 read-only commands (records, PEX, NIF, BSA, facts, plan, check) on the MCP surface once their CLI contract has settled.
+0. Put the 6.13 read-only commands (records, PEX, NIF, BSA, facts, plan, check) on the MCP surface.
 1. Runtime proof for the commands that only have static or sandboxed evidence: a real SKSE load for `skse-inspect-pe` and `skse-audit-imports`, an MO2 and a Vortex installation for `fomod-test-install`, and one dialogue line in game for the `audio-*` commands.
 2. Pin delayed expansion off in the scheduled maintenance task's `cmd.exe` action. It changes the canonical task arguments, so it needs a takeover path for tasks registered by earlier versions.
 

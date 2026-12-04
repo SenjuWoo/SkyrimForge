@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "skyrim-forge",
+  "entry": {
+    "root_env": "SKYRIM_FORGE_ROOT",
+    "title": "SkyrimForge",
+    "repo": "https://github.com/SenjuWoo/SkyrimForge",
+    "install": {
+      "kind": "release_zip",
+      "asset": "Skyrim-Forge-*.zip",
+      "entrypoint": "Install-or-Update.ps1"
+    },
+    "update": {
+      "entrypoint": "Update-Forge.ps1"
+    },
+    "uninstall": {
+      "entrypoint": "Uninstall-Forge.ps1",
+      "dry_run_default": true,
+      "apply_flag": "-Apply"
+    },
+    "doctor": {
+      "entrypoint": ["python", "-m", "skyrim_forge", "doctor"]
+    },
+    "markers": ["forge.cmd", "INSTALLATION.json"],
+    "capabilities": {
+      "cli": "skyrim-forge",
+      "mcp": "skyrim-forge",
+      "skills": ["skyrim-*"],
+      "gui": true
+    },
+    "requires": ["housecarl optional"],
+    "platforms": ["windows"],
+    "launch": [
+      {"name": "skyrim-forge", "launcher": "forge.cmd"}
+    ]
+  }
+}

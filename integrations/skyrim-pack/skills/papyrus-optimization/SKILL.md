@@ -17,7 +17,7 @@ make it*. The deep cost model, exact numbers, full technique catalogue, and cita
 when you need the *why* behind a verdict; the workflow below is enough for most reviews.
 
 It reads script *text* rather than houseCARL's record/conflict surfaces, so it composes with normal
-file reading (or `housecarl_bsa_extract` + the decompiler when the script is packed) — no L2 query
+file reading (or `housecarl_decompile_script` when only a `.pex` is shipped, loose or packed) — no L2 query
 surface is required.
 
 ## First step: establish the trigger before judging anything
@@ -180,5 +180,6 @@ that re-arms until the bleed count is spent, so the thread is free between ticks
   verdict rather than overstating.
 - **Signatures:** confirm any function's parameters/flags via `papyrus-reference` before relying on
   them in a fix.
-- **Packed scripts:** when only a `.pex` is shipped, extract with `housecarl_bsa_extract` and decompile
-  before reviewing — you can only classify source you can read.
+- **Packed scripts:** when only a `.pex` is shipped, decompile it with `housecarl_decompile_script`
+  (`paths=["scripts/<name>.pex"]`, or `provider=` for a whole mod; it reads loose and BSA-packed scripts
+  with no extract step) before reviewing — you can only classify source you can read.

@@ -8,6 +8,8 @@ The bundled xEdit Pascal scripts are original Forge integration scripts written 
 
 `references/spdx-2.3.schema.json` is the unmodified SPDX 2.3 JSON schema from the SPDX specification (CC-BY-3.0). See `references/SPDX-SCHEMA-PROVENANCE.md`. It is used only by tests to validate the generated SBOM.
 
-## Skills derived from houseCARL
+## houseCARL
 
-These Skyrim pack skills started from the skills that ship with houseCARL by Avick3110 (<https://github.com/Avick3110/houseCARL>), which is licensed GPL-3.0-only, and have since been edited or extended for Forge: `housecarl`, `kid-authoring`, `spid-authoring`, `skypatcher-authoring`, `papyrus-reference`, `mutagen-reference`, `skse-plugin-authoring` and `oar-authoring` (upstream `open-animation-replacer`). Those directories remain under GPL-3.0-only; the full text is `integrations/skyrim-pack/skills/housecarl/LICENSE`. The MIT licence of the rest of Forge does not apply to them. The generated half of `papyrus-reference/references/` comes from BellCube's papyrus-index (<https://github.com/BellCubeDev/papyrus-index>), and `mutagen-reference/references/` is generated from Mutagen.Bethesda.Skyrim 0.54.4 (GPL-3.0-only).
+Forge does not ship houseCARL or its skills. `Install-HouseCarl.ps1` downloads the pinned houseCARL release by Avick3110 (<https://github.com/Avick3110/houseCARL>, GPL-3.0-only), verifies its SHA-256, and installs the server and the skills that release carries. They stay under houseCARL's licence.
+
+The pack's `housecarl` skill (setup helper, Vortex load-order shim and notes) started from houseCARL's files and remains under GPL-3.0-only; the full text is `integrations/skyrim-pack/skills/housecarl/LICENSE`. The MIT licence of the rest of Forge does not apply to that directory.

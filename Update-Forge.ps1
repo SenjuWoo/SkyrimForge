@@ -10,6 +10,10 @@ param(
     [switch]$SkipSetup
 )
 $ErrorActionPreference='Stop'
+# Shared MSIX AppData guard: logs under a new %LOCALAPPDATA%\Skyrim-Forge must be visible to every app.
+$ForgeAppDataHelper=Join-Path $PSScriptRoot 'scripts\Forge-AppData.ps1'
+if (-not (Test-Path -LiteralPath $ForgeAppDataHelper -PathType Leaf)) { throw "Forge helper missing: $ForgeAppDataHelper. Re-extract the complete Forge release." }
+. $ForgeAppDataHelper
 if (-not $Root) { $Root=if($env:SKYRIM_FORGE_ROOT) {$env:SKYRIM_FORGE_ROOT} else {$PSScriptRoot} }
 $Root=[IO.Path]::GetFullPath($Root).TrimEnd('\')
 if ($Root -eq [IO.Path]::GetPathRoot($Root).TrimEnd('\')) { throw 'Refusing drive-root update.' }
@@ -80,7 +84,8 @@ try {
             else { Write-Host "Forge update available: $current -> $ReleaseVersion" }
             return
         }
-        New-Item -ItemType Directory -Force -Path $work,$logs | Out-Null
+        New-Item -ItemType Directory -Force -Path $work | Out-Null
+        $null=Initialize-ForgeRealAppDataDir -Path $logs
         if ($SourceDir) { $payload=$SourceDir } else {
             if (-not $Archive) { $Archive=Join-Path $work 'release.zip'; Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $Archive }
             if ((Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash -ine $Sha256) { throw 'Forge release archive SHA-256 mismatch.' }
@@ -212,8 +217,11 @@ try {
                 }
             } catch { $cause+="; rollback failed: $($_.Exception.Message); recover $backup" }
         }
-        New-Item -ItemType Directory -Force -Path $logs | Out-Null
-        Add-Content -LiteralPath (Join-Path $logs 'owner-update.log') -Value ("$(Get-Date -Format o) root=$Root failure=$cause")
+        # The failure log is best effort: a log problem must not replace the real cause.
+        try {
+            $null=Initialize-ForgeRealAppDataDir -Path $logs
+            Add-Content -LiteralPath (Join-Path $logs 'owner-update.log') -Value ("$(Get-Date -Format o) root=$Root failure=$cause")
+        } catch { $cause+="; failure log unavailable: $($_.Exception.Message)" }
         throw $cause
     } finally {
         if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }

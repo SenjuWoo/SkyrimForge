@@ -85,6 +85,15 @@ class PreflightTests(unittest.TestCase):
         self.manifest([self.row("a.txt"), self.row("skyrim_forge/version.py")])
         self.assertEqual(preflight.manifest_report(self.repo), {"missing": [], "unexpected": [], "mismatch": []})
 
+    def test_ci_configuration_is_outside_the_hashed_inventory(self) -> None:
+        # Dependabot edits workflow files; a manifest that hashed them failed every such pull request.
+        workflow = self.repo / ".github" / "workflows" / "ci.yml"
+        workflow.parent.mkdir(parents=True)
+        workflow.write_text("on: push\n", encoding="utf-8")
+        self.commit("workflow")
+        self.manifest([self.row("a.txt"), self.row("skyrim_forge/version.py")])
+        self.assertEqual(preflight.manifest_report(self.repo), {"missing": [], "unexpected": [], "mismatch": []})
+
     def test_manifest_missing_entry_is_reported(self) -> None:
         self.manifest([self.row("a.txt")])
         report = preflight.manifest_report(self.repo)

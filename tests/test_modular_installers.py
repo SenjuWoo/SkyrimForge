@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class ModularInstallerTests(unittest.TestCase):
     def test_external_skill_pack_is_complete_and_registry_is_valid(self):
         skills = ROOT / 'integrations/skyrim-pack/skills'
-        self.assertEqual(len(list(skills.glob('*/SKILL.md'))), 50)
+        self.assertEqual(len(list(skills.glob('*/SKILL.md'))), 43)
         registry = json.loads((skills / 'skyrim-memory/references/ERROR-REGISTRY.json').read_text(encoding='utf-8-sig'))
         entries = registry['entries']
         self.assertEqual(len({e['id'] for e in entries}), len(entries))
@@ -116,6 +116,59 @@ if(-not $failed){throw 'locked payload file did not fail the copy'}
             self.assertFalse((root / 'LICENSE').exists())
             self.assertEqual((root / 'skills/a/SKILL.md').read_text(encoding='utf-8'), '2.1.1')
             self.assertIn('2.1.1', (root / '.claude-plugin/plugin.json').read_text(encoding='utf-8'))
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows AppData guard')
+    def test_appdata_guard_plain_wmi_and_shadow_routes(self):
+        # The MSIX redirect cannot be produced without a packaged app. The hook forces only the
+        # "redirected" verdict; the out-of-container create and the shadow check run for real.
+        with tempfile.TemporaryDirectory(dir=ROOT) as td:
+            base = Path(td)
+            local, roaming = base / 'local', base / 'roaming'
+            local.mkdir(); roaming.mkdir()
+            script = base / 'guard.ps1'
+            script.write_text("param($Helper, $Target)\n$ErrorActionPreference = 'Stop'\nSet-StrictMode -Version Latest\n. $Helper\n"
+                              "try { $p = Initialize-ForgeRealAppDataDir -Path $Target; $script:ForgeAppDataLastRoute + '|' + $p }\n"
+                              "catch { 'ERROR|' + $_.Exception.Message }\n", encoding='utf-8')
+            clean = {k: v for k, v in os.environ.items() if k.upper() != 'SKYRIM_FORGE_TEST_MSIX_REDIRECT'}
+
+            def guard(target: Path, redirect: bool | Path = False) -> list[str]:
+                env = dict(clean, LOCALAPPDATA=str(local), APPDATA=str(roaming))
+                if redirect:
+                    env['SKYRIM_FORGE_TEST_MSIX_REDIRECT'] = '1' if redirect is True else str(redirect)
+                result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script),
+                                         str(ROOT / 'scripts/Forge-AppData.ps1'), str(target)],
+                                        env=env, capture_output=True, text=True, timeout=60)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                return result.stdout.strip().splitlines()[-1].split('|', 1)
+
+            outside = base / 'elsewhere' / 'logs'
+            self.assertEqual(guard(outside, redirect=True)[0], 'plain', 'paths outside AppData never probe')
+            self.assertTrue(outside.is_dir())
+            self.assertEqual(guard(local / 'Skyrim-Forge' / 'logs')[0], 'plain', 'no Packages folder: not redirected')
+            self.assertEqual(guard(local / 'Skyrim-Forge' / 'managed-skills', redirect=True)[0], 'existing',
+                             'a real top-level folder needs no out-of-container step')
+            route, created = guard(roaming / 'houseCARL-test' / 'server', redirect=True)
+            self.assertEqual(route, 'wmi')
+            self.assertTrue(Path(created).is_dir())
+            shadow = local / 'Packages' / 'Claude_fixture' / 'LocalCache' / 'Local' / 'houseCARL'
+            shadow.mkdir(parents=True)
+            route, message = guard(local / 'houseCARL' / 'server', redirect=True)
+            self.assertEqual(route, 'ERROR')
+            self.assertIn(str(shadow), message)
+            self.assertNotIn('\n', message)
+            self.assertFalse((local / 'houseCARL').exists(), 'a shadowed target must not be written')
+            # A copy in ANOTHER app's package cache does not shadow anything for this shell: on the maintainer
+            # machine a Codex-package copy of Skyrim-Forge blocked an install run from a different packaged app.
+            mine = local / 'Packages' / 'Mine_fixture'
+            mine.mkdir()
+            (local / 'OtherTool').mkdir()
+            (local / 'Packages' / 'Claude_fixture' / 'LocalCache' / 'Local' / 'OtherTool').mkdir()
+            self.assertEqual(guard(local / 'OtherTool' / 'logs', redirect=mine)[0], 'existing')
+            (mine / 'LocalCache' / 'Local' / 'OtherTool').mkdir(parents=True)
+            self.assertEqual(guard(local / 'OtherTool' / 'logs2', redirect=mine)[0], 'ERROR')
+            # The same stale copy in a shell that is not redirected (real probe, nothing redirected) is harmless.
+            self.assertEqual(guard(local / 'houseCARL' / 'server')[0], 'plain')
+            self.assertTrue((local / 'houseCARL' / 'server').is_dir())
 
 if __name__ == '__main__':
     unittest.main()

@@ -9,7 +9,7 @@ description: Use when finding, filtering, auditing, or patching Skyrim armor/clo
 
 Skyrim armor and clothing occupy **biped slots** numbered 30–61, stored as a bitmask in a record's
 `BodyTemplate.FirstPersonFlags`. This skill turns a slot — given as a number (52), a vanilla name (Body),
-or a community label (SOS, pelvis, a back/cape slot) — into the right `housecarl_cross_plugin_query`
+or a community label (SOS, pelvis, a back/cape slot) — into the right `housecarl_records` `where=`
 filter, so "find every armor on slot X" is one query instead of a guess. It is a reference-lookup skill
 with a short query procedure on top (the same look-it-up-never-guess discipline as `mutagen-reference`).
 The full slot↔bit↔value mapping lives in `references/biped-slots.md`.
@@ -30,8 +30,8 @@ Use the `where ... has` predicate (a bitwise set-test) so a multi-slot item stil
 asked for:
 
 ```
-housecarl_cross_plugin_query(
-    type="Armor",
+housecarl_records(
+    types=["Armor"],
     where=["BodyTemplate.FirstPersonFlags has 4194304"])   # slot 52
 ```
 

@@ -131,7 +131,7 @@
       "name": "houseCARL",
       "category": "record-authoring",
       "url": "https://github.com/Avick3110/houseCARL",
-      "version_scope": "runtime pin 2.2.0",
+      "version_scope": "runtime pin 2.2.1",
       "supports": ["SE", "AE"],
       "provenance": "integrations/skyrim-pack/housecarl-pin.json and capability parity notes",
       "limitations": "Forge does not bundle it; live record work requires the pinned installation and record-level verification."

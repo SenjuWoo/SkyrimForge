@@ -304,11 +304,18 @@ def inspect(config: ForgeConfig, *, days: int = 7, keep_backups: int = 2,
     sandboxes = _stale_children(forge / "vfs-sandbox", days)
     backups, kept = _provider_backups(keep_backups, provider_homes)
     removals: list[dict[str, Any]] = []
-    for kind, paths in (("spill", spills), ("sandbox", sandboxes), ("skill-backup", backups)):
+    for kind, paths in (("spill", spills), ("sandbox", sandboxes), ("skill-backup", backups), ("config-backup", _config_backups(config))):
         for path in paths:
             size = sum(f.stat().st_size for f in path.rglob("*") if f.is_file()) if path.is_dir() else path.stat().st_size
             removals.append({"kind": kind, "path": str(path), "files": 1 if path.is_file() else sum(1 for f in path.rglob("*") if f.is_file()), "bytes": size})
     return {"removals": removals, "kept_skill_backups": kept}
+
+
+def _config_backups(config: ForgeConfig) -> list[Path]:
+    """Timestamped config backups written on every install before 6.15.0; the newest one stays as the rollback."""
+    config_path = Path(config.config_path)
+    found = sorted(config_path.parent.glob(config_path.name + ".before-reverse-*.bak"), key=lambda p: p.stat().st_mtime)
+    return [p for p in found[:-1] if p.is_file() and not p.is_symlink()]
 
 
 def _owned_bases(config: ForgeConfig, provider_homes: Iterable[Path] | None = None) -> list[Path]:
@@ -328,7 +335,10 @@ def apply(config: ForgeConfig, report: dict[str, Any], provider_homes: Iterable[
     for item in report["removals"]:
         path = Path(item["path"])
         resolved = path.resolve()
-        if resolved in bases or not any(resolved.is_relative_to(base) for base in bases):
+        if item.get("kind") == "config-backup":
+            if path not in _config_backups(config):
+                raise SafetyError(f"Refusing to remove a file that is not an old Forge config backup: {path}")
+        elif resolved in bases or not any(resolved.is_relative_to(base) for base in bases):
             raise SafetyError(f"Refusing to remove a path outside Forge-owned storage: {path}")
         if path.is_dir():
             shutil.rmtree(path)
