@@ -1311,8 +1311,8 @@
     {
       "executable": false,
       "path": "PLAN.md",
-      "sha256": "5d9b93e08771cc86a69f30434636fa4c8bc629c4288ddbb4374e44f3c249bf7f",
-      "size": 8093
+      "sha256": "7c6ab2b437550b7470eaf9dba20f0deb72113cb28bfeed6a2a08e378c816208a",
+      "size": 9777
     },
     {
       "executable": false,
@@ -2277,8 +2277,8 @@
     {
       "executable": false,
       "path": "STATE.md",
-      "sha256": "3c42b9a7bc399f2d9f2db16627d1a64b67bee74884deb6a45a1a9d584a9b66ed",
-      "size": 12008
+      "sha256": "9f4de60514598bce11fd87c2f04c1d3aa405ddc06a642d87776be3adf67660b6",
+      "size": 15066
     },
     {
       "executable": false,
