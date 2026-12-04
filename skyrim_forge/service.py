@@ -80,6 +80,7 @@ build_publication_bundle = _lazy("nexus", "build_publication_bundle")
 load_nexus_plan = _lazy("nexus", "load_and_validate_plan")
 nexus_policy_status = _lazy("nexus", "policy_status")
 render_mod_page = _lazy("nexus", "render_mod_page")
+nexus_changelog_entry = _lazy("nexus", "nexus_changelog_entry")
 nexus_self_test = _lazy("nexus", "self_test")
 write_nexus_scaffold = _lazy("nexus", "write_scaffold")
 inspect_plugin_header = _lazy("plugin_header", "inspect_plugin_header")
@@ -398,6 +399,17 @@ class ForgeService:
         atomic_write_text(target, text)
         return {"result": "PASS", "output": str(target)}
 
+    def nexus_changelog(self, changelog: str, version: str | None, output: str | None, approved: bool) -> dict[str, Any]:
+        value = nexus_changelog_entry(self._read(changelog).read_text(encoding="utf-8-sig", errors="replace"), version)
+        if not output:
+            return value
+        require_approval(approved, "Nexus changelog entry write")
+        target = require_within(Path(output), self.config.workspace_root)
+        if target.exists():
+            raise FileExistsError(target)
+        atomic_write_text(target, value["entry"] + "\n")
+        return value | {"output": str(target)}
+
     def plan_validate(self, path: str) -> dict[str, Any]:
         return {"result": "PASS", "plan": validate_plan(load(self._read(path)))}
 
@@ -529,9 +541,9 @@ class ForgeService:
         from .deploy import deploy
         return deploy(self.config, self._read(source), to=to, mod_id=mod_id, approved=approved, force=force)
 
-    def undeploy(self, source_or_id: str, approved: bool, to: str | None = None) -> dict[str, Any]:
+    def undeploy(self, source_or_id: str, approved: bool, to: str | None = None, force_restore: bool = False) -> dict[str, Any]:
         from .deploy import undeploy
-        return undeploy(self.config, source_or_id, to=to, approved=approved)
+        return undeploy(self.config, source_or_id, to=to, approved=approved, force_restore=force_restore)
 
     def ck_info(self) -> dict[str, Any]:
         from . import ck

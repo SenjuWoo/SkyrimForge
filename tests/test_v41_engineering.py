@@ -130,7 +130,7 @@ class V41EngineeringTests(unittest.TestCase):
             self.assertEqual(result["result"],"PASS",result)
             matches=query_records(out/"X.esp")
             local_ids=[int(item["local_form_id_hex"],16) for item in matches["matches"]]
-            self.assertEqual(min(local_ids),1)
+            self.assertEqual(min(local_ids),0x800)  # portable layout: loads on runtimes before 1.6.1130 too
 
 
 if __name__ == "__main__":

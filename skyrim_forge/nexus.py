@@ -764,6 +764,136 @@ def render_mod_page(plan: dict[str, Any]) -> str:
     return "\n\n".join(sections).strip() + "\n"
 
 
+_VERSION_HEADING = re.compile(r"^(#{1,6}\s+)?(?:[Vv]ersion\s+)?\[?[Vv]?(\d+(?:\.\d+){1,3}[\w.+-]*)\]?(?:\s*[-–—(:].*)?\s*$")
+_UNDERLINE = re.compile(r"^\s*[-=~]{3,}\s*$")
+_BULLET = re.compile(r"^(\s*)(?:[-*+•]|\d+[.)])\s+(.*)$")
+_CATEGORIES = {
+    "fixed", "fixes", "added", "additions", "new", "changed", "changes", "removed", "deprecated", "security",
+    "improved", "improvements", "updated", "tweaks", "performance", "compatibility", "requirements", "notes",
+    "known issues",
+}
+
+
+def _plain(text: str) -> str:
+    """Drop Markdown emphasis and code ticks (the Nexus changelog box is plain text) and collapse spacing."""
+    text = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"\1 (\2)", text)
+    text = re.sub(r"(\*\*|__|`)", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _category(line: str, above_bullet: bool = False) -> str | None:
+    stripped = line.strip()
+    heading = re.match(r"^#{1,6}\s+(.*)$", stripped)
+    name = _plain(heading.group(1) if heading else stripped).rstrip(":").strip()
+    if not name or _BULLET.match(line):
+        return None
+    if name.casefold() in _CATEGORIES or (heading and len(name) <= 40):
+        return name
+    # An unlisted group name ("Bug fixes", "Features"): a short line without sentence punctuation that sits
+    # directly above a bullet at the list's own level, or a line that is bold from end to end.
+    bold = re.fullmatch(r"(\*\*|__).+\1:?", stripped) is not None
+    if len(name) <= 40 and not re.search(r"[.!?;,]", name) and (bold or above_bullet):
+        return name
+    return None
+
+
+_DATE_TAIL = re.compile(r"^\s*(?:[-–—:]\s*)?\(?\s*(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d{1,2}\s+\w+\s+\d{4}|\w+\s+\d{1,2},?\s+\d{4})?\s*\)?\s*$")
+
+
+def _version_headings(lines: list[str]) -> list[tuple[int, str]]:
+    """Lines that start a version: a Markdown heading, an underlined line, or a bare version with at most a date.
+    A wrapped sentence that happens to begin with a number ("1.6.1130 (or newer)") is none of these."""
+    found = []
+    for index, line in enumerate(lines):
+        match = _VERSION_HEADING.match(line)
+        if not match:
+            continue
+        underlined = index + 1 < len(lines) and _UNDERLINE.match(lines[index + 1]) is not None
+        bare = _DATE_TAIL.match(line[match.end(2):]) is not None
+        if match.group(1) or underlined or bare:
+            found.append((index, match.group(2)))
+    return found
+
+
+def nexus_changelog_entry(text: str, version: str | None = None) -> dict[str, Any]:
+    """Turn one version's section of a changelog file into the text for the Nexus "Add changelog" box.
+
+    Nexus (and Vortex, which shows the same data) draws one bullet per line of that box. So a
+    hard-wrapped paragraph becomes several bullets, a "Fixed" heading becomes a bullet of its own
+    and a blank line an empty one. The entry therefore carries one whole change per line: wrapped
+    lines and sub-lists are folded into their item, and the heading the item sat under becomes
+    its prefix ("Fixed: ...").
+    """
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").lstrip("﻿").split("\n")
+    headings = _version_headings(lines)
+    if not headings:
+        raise ValidationError("No version heading found in the changelog (expected a line such as '3.4.0' or '## 3.4.0').")
+    if version is None:
+        position = 0
+    else:
+        wanted = version.lstrip("vV")
+        position = next((i for i, (_, found) in enumerate(headings) if found == wanted), -1)
+        if position < 0:
+            raise ValidationError(f"Version {version} is not in the changelog; found: {', '.join(found for _, found in headings[:10])}")
+    start, found_version = headings[position]
+    end = headings[position + 1][0] if position + 1 < len(headings) else len(lines)
+    body = []
+    for offset, line in enumerate(lines[start + 1:end]):
+        if _UNDERLINE.match(line):
+            if offset and not lines[start + offset].strip():
+                break               # a rule after a blank line ends the section; what follows is a footer
+            continue                # the underline of the version line or of a group name
+        body.append(line)
+    bullet_indents = [len(m.group(1).expandtabs(4)) for m in map(_BULLET.match, body) if m]
+    base = min(bullet_indents) if bullet_indents else None
+
+    entry: list[str] = []
+    category: str | None = None
+    parts: list[str] = []      # the item's own text, then one string per sub-bullet
+    def flush() -> None:
+        if parts:
+            head, children = _plain(parts[0]), [c for c in map(_plain, parts[1:]) if c]
+            if children:
+                head = f"{head} {'; '.join(children)}" if head.endswith(":") else f"{head}: {'; '.join(children)}"
+            if head:
+                entry.append(f"{category}: {head}" if category else head)
+        parts.clear()
+
+    for index, line in enumerate(body):
+        if not line.strip():
+            if base is None:        # no bullets in this section: a blank line ends the paragraph
+                flush()
+            continue
+        indent = len(line.expandtabs(4)) - len(line.expandtabs(4).lstrip())
+        following = next((later for later in body[index + 1:] if later.strip()), "")
+        above = base is not None and indent <= base and _BULLET.match(following) is not None
+        name = _category(line, above)
+        if name is not None:
+            flush()
+            category = name
+            continue
+        bullet = _BULLET.match(line)
+        if bullet and len(bullet.group(1).expandtabs(4)) <= (base or 0):
+            flush()
+            parts.append(bullet.group(2))
+        elif bullet and parts:
+            parts.append(bullet.group(2))
+        elif parts:
+            parts[-1] += " " + line.strip()
+        else:
+            parts.append(line.strip())
+    flush()
+    if not entry:
+        raise ValidationError(f"Version {found_version} has no changelog lines.")
+    return {
+        "result": "PASS",
+        "version": found_version,
+        "lines": entry,
+        "entry": "\n".join(entry),
+        "format": "One change per line, no blank lines, no bullet marks, no heading lines: the Nexus changelog box draws a bullet for every line.",
+    }
+
+
 def _credits_markdown(plan: dict[str, Any]) -> str:
     rows = ["# Credits", "", "## Project contributors", ""]
     if plan["ownership"]["collaborators"]:

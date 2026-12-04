@@ -2,7 +2,7 @@
 
 ![Skyrim Forge: the ice-blue Forge mark beside the tagline 'Typed, safety-first Skyrim SE/AE mod engineering for AI agents. Offline, free, MCP-ready.' and the note that game Data, saves and mod-manager staging stay read-only](docs/presentation/hero.png)
 
-# Skyrim Forge 6.15.0
+# Skyrim Forge 6.15.1
 
 [![CI](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/SkyrimForge?label=release&color=8EC8E8&labelColor=0d1117)](https://github.com/SenjuWoo/SkyrimForge/releases/latest)
@@ -21,7 +21,7 @@ It runs **outside** the game and never installs into `Data`. Live game files, sa
 ## What you get
 
 - **Answers read from your own install.** Plugin headers, records, FormIDs, load order and conflicts come from Forge's own parser; compiled scripts, BSA archives and NIF meshes are read natively with the standard library. Nothing is guessed from a wiki.
-- **One command line, JSON out.** 115 CLI commands, each printing one JSON object with stable exit codes (0 ok, 1 findings, 2 a named failure, 3 a bug). `capabilities` lists them all from the parser, `forge --help` gives each one a line, and `forge <command> --help` ends with a working example. A failure prints JSON on stderr that says what was wrong, shows the usage and an example, lists the accepted folders for a refused path and suggests the nearest command for a typo. `doctor` reports Forge's own files, the toolchain and game discovery separately, each problem with its fix.
+- **One command line, JSON out.** 116 CLI commands, each printing one JSON object with stable exit codes (0 ok, 1 findings, 2 a named failure, 3 a bug). `capabilities` lists them all from the parser, `forge --help` gives each one a line, and `forge <command> --help` ends with a working example. A failure prints JSON on stderr that says what was wrong, shows the usage and an example, lists the accepted folders for a refused path and suggests the nearest command for a typo. `doctor` reports Forge's own files, the toolchain and game discovery separately, each problem with its fix.
 - **An MCP server for any AI client.** 75 annotated tools on MCP `2026-07-28` plus the older `initialize` handshake, and a four-tool compact surface for hosts with a server-slot or token ceiling.
 - **Writes you can undo.** Plugins, FOMODs, releases and test deploys go to a workspace or behind `--approve`, with receipts that list every file and its SHA-256.
 - **Evidence tiers that never lie.** Static, compiled and packaged results are labelled separately; runtime is reported as not run, because nothing here starts Skyrim.

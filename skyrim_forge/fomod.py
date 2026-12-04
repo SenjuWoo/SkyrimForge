@@ -534,6 +534,148 @@ def _expand_mapping(root: Path, entry: MappingEntry) -> tuple[list[tuple[str, st
     return rows, None
 
 
+# Cap on OR-of-AND expansion of one dependency tree. Past it the tree is treated
+# as unknown, which keeps reporting collisions instead of guessing.
+_CONJUNCT_LIMIT = 256
+
+ActivationCase = tuple[dict[str, str], dict[str, frozenset[str]]]
+
+
+def _merge_flag_requirements(left: dict[str, str], right: dict[str, str]) -> dict[str, str] | None:
+    """Join two flag conjunctions; None when one flag would need two values.
+
+    Values are compared casefolded, so a conflict is only claimed when no mod
+    manager (case-sensitive or not) could satisfy both requirements.
+    """
+    merged = dict(left)
+    for name, value in right.items():
+        current = merged.get(name)
+        if current is not None and current.casefold() != value.casefold():
+            return None
+        merged[name] = value
+    return merged
+
+
+def _flag_conjuncts(dependency: Any) -> list[dict[str, str]] | None:
+    """Flatten a dependency tree into an OR of flag conjunctions (name -> value).
+
+    File and version leaves add no constraint: they may hold in some install,
+    so dropping them only widens what can be active together. Contradictory
+    conjunctions are removed (they can never fire). None means unknown, which
+    callers treat as "may be active with anything".
+    """
+    if not isinstance(dependency, dict) or len(dependency) != 1:
+        return None
+    key, raw = next(iter(dependency.items()))
+    if key in {"all", "any"}:
+        if not isinstance(raw, list) or not raw:
+            return None
+        children = [_flag_conjuncts(child) for child in raw]
+        if key == "any":
+            if any(child is None for child in children):
+                return None
+            union = [conjunct for child in children for conjunct in child]  # type: ignore[union-attr]
+            return union if len(union) <= _CONJUNCT_LIMIT else None
+        result: list[dict[str, str]] = [{}]
+        for child in children:
+            if child is None:
+                continue  # an unknown And-branch only drops a constraint
+            product = []
+            for left in result:
+                for right in child:
+                    merged = _merge_flag_requirements(left, right)
+                    if merged is not None:
+                        product.append(merged)
+            if len(product) > _CONJUNCT_LIMIT:
+                return None
+            result = product
+        return result
+    if key == "flag":
+        if not isinstance(raw, dict) or not raw.get("name") or not raw.get("value"):
+            return None
+        return [{raw["name"]: raw["value"]}]
+    return [{}]
+
+
+def _exclusivity_model(plan: dict[str, Any], exclusive_owner_groups: dict[str, str]) -> Any:
+    """Return can_coexist(row_a, row_b): False only when the rows provably never install together.
+
+    Rules (each one sound on its own; anything unproven counts as co-active):
+    - final flags hold one value per flag, so two conditions that need different
+      values of the same flag cannot both be true when conditionalFileInstalls run;
+    - a SelectExactlyOne/SelectAtMostOne group installs at most one plugin, so a
+      plugin's files exclude its group siblings, and a flag value that only
+      plugins of one such group set pins that group to those setters.
+    Required files and alwaysInstall/installIfUsable mappings are unconditional.
+    """
+    setters: dict[tuple[str, str], set[str]] = {}
+    for step in plan.get("steps", []):
+        for group in step["groups"]:
+            for plugin in group["plugins"]:
+                plugin_id = f"plugin:{step['name']}/{group['name']}/{plugin['name']}".casefold()
+                for name, value in plugin.get("flags", {}).items():
+                    # Casefolded keys give a superset of setters, which only weakens pins.
+                    setters.setdefault((name.casefold(), value.casefold()), set()).add(plugin_id)
+    # Key each pattern by the owner its own mappings carry. validate_fomod skips
+    # malformed patterns, so a list position can differ from the N in "conditional:N".
+    conditional_dependencies: dict[str, Any] = {}
+    for pattern in plan.get("conditional_files", []):
+        for mapping in pattern.get("files", []):
+            conditional_dependencies[mapping["owner"].casefold()] = pattern.get("dependencies")
+
+    def pins_for(requirements: dict[str, str]) -> dict[str, frozenset[str]] | None:
+        pins: dict[str, frozenset[str]] = {}
+        for name, value in requirements.items():
+            found = setters.get((name.casefold(), value.casefold()), set())
+            groups = {exclusive_owner_groups.get(plugin_id) for plugin_id in found}
+            if not found or len(groups) != 1 or None in groups:
+                continue  # no setter, or setters outside one exclusive group: no pin
+            group_id = next(iter(groups))
+            narrowed = pins.get(group_id, frozenset(found)) & frozenset(found)
+            if not narrowed:
+                return None
+            pins[group_id] = narrowed
+        return pins
+
+    cache: dict[tuple[str, bool], list[ActivationCase]] = {}
+
+    def activation(row: dict[str, Any]) -> list[ActivationCase]:
+        owner = row["owner"].casefold()
+        unconditional = bool(row["always_install"] or row["install_if_usable"])
+        key = (owner, unconditional)
+        if key in cache:
+            return cache[key]
+        cases: list[ActivationCase] = [({}, {})]
+        if not unconditional and owner in exclusive_owner_groups:
+            cases = [({}, {exclusive_owner_groups[owner]: frozenset({owner})})]
+        elif not unconditional and owner in conditional_dependencies:
+            # simulate_plan passes rows with their original owners but no
+            # conditional_files; a miss means "unknown", never "exclusive".
+            conjuncts = _flag_conjuncts(conditional_dependencies[owner])
+            if conjuncts is not None:
+                cases = []
+                for conjunct in conjuncts:
+                    pins = pins_for(conjunct)
+                    if pins is not None:
+                        cases.append((conjunct, pins))
+        cache[key] = cases
+        return cases
+
+    def can_coexist(left: dict[str, Any], right: dict[str, Any]) -> bool:
+        if left["owner"].casefold() == right["owner"].casefold():
+            return True
+        for left_flags, left_pins in activation(left):
+            for right_flags, right_pins in activation(right):
+                if _merge_flag_requirements(left_flags, right_flags) is None:
+                    continue
+                if any(group_id in left_pins and not (left_pins[group_id] & members) for group_id, members in right_pins.items()):
+                    continue
+                return True
+        return False
+
+    return can_coexist
+
+
 def analyze_plan_files(plan: dict[str, Any], source_root: Path, *, strict_coverage: bool = True) -> dict[str, Any]:
     source_root = source_root.resolve(strict=True)
     errors: list[str] = []
@@ -568,16 +710,39 @@ def analyze_plan_files(plan: dict[str, Any], source_root: Path, *, strict_covera
                 missing.append(f"{image} (missing image for {image_owner})")
             else:
                 covered.add(image)
+    can_coexist = _exclusivity_model(plan, exclusive_owner_groups)
+
+    def coactive_pair(group: list[dict[str, Any]]) -> bool:
+        return any(
+            a["source"].casefold() != b["source"].casefold() and can_coexist(a, b)
+            for i, a in enumerate(group) for b in group[i + 1:]
+        )
+
     collisions = []
     for rows in destinations.values():
         sources = {row["source"].casefold() for row in rows}
         if len(sources) <= 1:
             continue
         highest = max(row["priority"] for row in rows)
-        winners = [row for row in rows if row["priority"] == highest]
-        owner_groups = {exclusive_owner_groups.get(row["owner"].casefold()) for row in rows}
-        mutually_exclusive = None not in owner_groups and len(owner_groups) == 1 and len({row["owner"].casefold() for row in rows}) == len(rows) and not any(row["always_install"] or row["install_if_usable"] for row in rows)
-        resolved_by_priority = len({row["source"].casefold() for row in winners}) == 1
+        mutually_exclusive = not coactive_pair(rows)
+        # Walk priority tiers from the top. A single-source tier wins. A tier whose
+        # rows can install together is ambiguous. A tier whose rows are pairwise
+        # exclusive may have none of them fire, so the next tier down decides.
+        # Below the top tier a single-source tier only settles it when that entry
+        # always installs; a conditional one may not fire, exposing the tier below.
+        verdict, decided_at = "exclusive", highest
+        for priority in sorted({row["priority"] for row in rows}, reverse=True):
+            tier = [row for row in rows if row["priority"] == priority]
+            decided_at = priority
+            if len({row["source"].casefold() for row in tier}) == 1:
+                if priority == highest or any(row["owner"] == "required" or row["always_install"] for row in tier):
+                    verdict = "resolved"
+                    break
+                continue
+            if coactive_pair(tier):
+                verdict = "ambiguous"
+                break
+        resolved_by_priority = verdict != "ambiguous"
         collision = {
             "destination": rows[0]["destination"],
             "entries": rows,
@@ -585,12 +750,17 @@ def analyze_plan_files(plan: dict[str, Any], source_root: Path, *, strict_covera
             "resolved_by_priority": resolved_by_priority,
         }
         collisions.append(collision)
+        destination = rows[0]["destination"]
         if mutually_exclusive:
-            warnings.append(f"FOMOD destination collision at {rows[0]['destination']!r} is safe because options are mutually exclusive")
-        elif not resolved_by_priority:
-            errors.append(f"Ambiguous FOMOD destination collision at {rows[0]['destination']!r}: equal highest priority {highest}")
+            warnings.append(f"FOMOD destination collision at {destination!r} is safe because options are mutually exclusive")
+        elif verdict == "ambiguous" and decided_at == highest:
+            errors.append(f"Ambiguous FOMOD destination collision at {destination!r}: equal highest priority {highest}")
+        elif verdict == "ambiguous":
+            errors.append(f"Ambiguous FOMOD destination collision at {destination!r}: equal priority {decided_at} when the mutually exclusive higher-priority entries do not install")
+        elif decided_at == highest:
+            warnings.append(f"FOMOD destination collision at {destination!r} is resolved by priority {highest}")
         else:
-            warnings.append(f"FOMOD destination collision at {rows[0]['destination']!r} is resolved by priority {highest}")
+            warnings.append(f"FOMOD destination collision at {destination!r} is resolved: higher-priority entries are mutually exclusive and priority {decided_at} wins otherwise")
     payload = _payload_files(source_root)
     unreferenced = sorted(payload - covered, key=str.casefold)
     if unreferenced:

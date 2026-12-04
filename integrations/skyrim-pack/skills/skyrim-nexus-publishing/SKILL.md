@@ -79,6 +79,22 @@ Use this order unless the mod genuinely needs something different:
 7. Authors, asset-by-asset credits, licences/permissions, source links, and AI disclosure.
 8. Concise version-matched changelog. When the user asks for a small easy-to-read Nexus changelog, write player-facing plain-text bullet lines for the Nexus page, not a BBCode wall and not the internal AI/model CHANGELOG header.
 
+### The Nexus "Add changelog" box (also what Vortex shows)
+
+Nexus draws one bullet for every line of that box, and Vortex shows the same list. Text pasted from a
+wrapped `CHANGELOG.txt` therefore turns into a bullet per wrapped line, a bullet that only says "Fixed",
+and empty bullets for blank lines. Write the entry as:
+
+- one whole change per line, however long: never hard-wrap, never split a sub-list over lines;
+- no blank lines, no `-`/`*` marks (Nexus adds the bullet), no BBCode, no Markdown;
+- no heading lines: put the group in front of each line instead (`Fixed: ...`, `Added: ...`, `Notes: ...`);
+- the version goes in the version field, not in the text.
+
+`forge nexus-changelog <CHANGELOG file> --mod-version <x.y.z>` produces exactly that from the mod's own
+changelog (`entry` is the text to paste, `lines` the bullets it becomes); without `--mod-version` it takes the
+newest version in the file. Keep the wrapped, grouped layout in the changelog file inside the workspace; the
+box text is generated from it, not hand-copied.
+
 Lead with the experience; keep implementation detail below the player-facing explanation. Use headings and short paragraphs, not a
 single wall of text. Do not copy another author's branding, images, page text, or visual assets.
 

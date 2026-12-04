@@ -144,7 +144,13 @@ class CoreTests(unittest.TestCase):
             header = inspect_plugin_header(plugin)
             self.assertTrue(header.is_light_flag)
             self.assertEqual(header.form_version, 44)
-            self.assertAlmostEqual(header.header_version or 0, 1.71, places=2)
+            self.assertAlmostEqual(header.header_version or 0, 1.70, places=2)  # loads on every SE/AE runtime
+            self.assertEqual(sorted(int(item["form_id"], 16) & 0xFFFFFF for item in report["records"]), [0x800, 0x801, 0x802, 0x803])
+            compact_plan = json.loads(plan.read_text(encoding="utf-8")) | {"output": "Compact.esp", "form_id_layout": "compact"}
+            plan.write_text(json.dumps(compact_plan), encoding="utf-8")
+            compact = build_plugin(plan, output, approved=True)
+            self.assertAlmostEqual(inspect_plugin_header(output / "Compact.esp").header_version or 0, 1.71, places=2)
+            self.assertEqual(min(int(item["form_id"], 16) & 0xFFFFFF for item in compact["records"]), 0x001)
             query = query_records(plugin, editor_id="Test")
             self.assertEqual(len(query["matches"]), 4)
             self.assertTrue(all(item["identity_status"] == "local_record" for item in query["matches"]))

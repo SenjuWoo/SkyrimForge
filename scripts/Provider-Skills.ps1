@@ -94,19 +94,19 @@ function Get-ForgeSkillLedgerTargets {
 # Install houseCARL's own skills into one provider folder, or retire Forge's former copies when
 # houseCARL has none to give. Returns the source used, or $null.
 function Sync-ForgeHouseCarlSkills {
-    param([string]$Provider, [string]$SkillsRoot, [switch]$Check)
+    param([string]$Provider, [string]$SkillsRoot, [switch]$Check, [switch]$ReplaceEdited)
     $source = Get-ForgeHouseCarlSkillsSource
     if (-not $source) { Write-Host "${Provider}: houseCARL skills not installed (run Install-HouseCarl.ps1); Forge skills cover the same work without them."; return $null }
     $own = if (Test-Path -LiteralPath $ForgePackSkillsRoot -PathType Container) { @(Get-ChildItem -LiteralPath $ForgePackSkillsRoot -Directory | ForEach-Object { $_.Name }) } else { @() }
     $names = @(Get-ChildItem -LiteralPath $source -Directory | Where-Object { ($own -notcontains $_.Name) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf) } | ForEach-Object { $_.Name })
     if (-not $names.Count) { return $null }
-    Sync-ForgeProviderSkills -Provider $Provider -Source $source -Skills $names -SkillsRoot $SkillsRoot -Check:$Check -Label 'houseCARL'
+    Sync-ForgeProviderSkills -Provider $Provider -Source $source -Skills $names -SkillsRoot $SkillsRoot -Check:$Check -Label 'houseCARL' -ReplaceEdited:$ReplaceEdited
     return $source
 }
 
 function Sync-ForgeProviderSkills {
     param([string]$Provider, [string]$Source, [string]$Descriptor, [string[]]$Skills, [switch]$Check, [string]$SkillsRoot,
-        [string[]]$Retire, [string]$Label='Skyrim')
+        [string[]]$Retire, [string]$Label='Skyrim', [switch]$ReplaceEdited)
     $skillsRoot = if ($SkillsRoot) { [IO.Path]::GetFullPath($SkillsRoot) } else { [IO.Path]::GetFullPath((Get-ForgeProviderSkillsRoot $Provider)) }
     $stateRoot = Join-Path $env:LOCALAPPDATA 'Skyrim-Forge'
     $stateDir = Join-Path $stateRoot 'managed-skills'
@@ -169,9 +169,9 @@ function Sync-ForgeProviderSkills {
             $wanted = Get-ForgeSkillDigest $stage
             if ($current -ceq $wanted) { $owned[$dir.Name] = $wanted; [void]$preserved.Remove($dir.Name); continue }
             $proof = if ($owned.ContainsKey($dir.Name)) { $owned[$dir.Name] } else { $legacy[$dir.Name] }
-            if ($current -and $current -cne $proof) {
+            if ($current -and $current -cne $proof -and -not $ReplaceEdited) {
                 $preserved[$dir.Name] = $current; $kept++
-                Write-Warning "Personal or unowned skill preserved: $target"
+                Write-Warning "Personal or unowned skill preserved (it may be out of date; -ReplaceEdited replaces it and keeps a backup): $target"
                 continue
             }
             $backup = Join-Path $work ('backup-' + $dir.Name + '-' + [guid]::NewGuid().ToString('N'))

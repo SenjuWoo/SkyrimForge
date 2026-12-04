@@ -141,6 +141,41 @@ def _lint_spid_level_filters(value: str, line: int) -> list[dict[str, Any]]:
         issues.append({"severity": "warning", "line": line, "message": "SPID accepts only one actor-level expression; only the last one is used"})
     return issues
 
+SPID_FILTER_FIELDS = ((1, "string-filter"), (2, "form-filter"))
+
+
+def _lint_spid_all_terms(fields: list[str], line: int) -> list[dict[str, Any]]:
+    """Flag a filter field that carries two or more `A+B` terms.
+
+    SPID (LookupConfigs.h / LookupNPC.cpp) appends every `+` term of one field
+    to a single ALL list and requires the actor to satisfy every member of it
+    (`std::ranges::all_of`). `A+B,C+D` therefore means A and B and C and D, not
+    (A and B) or (C and D). A shipped mod carried 315 such rows that could never
+    match. Negated (`-X`) and wildcard (`*X`) terms are not `+` terms.
+    """
+    issues: list[dict[str, Any]] = []
+    for index, label in SPID_FILTER_FIELDS:
+        value = fields[index] if index < len(fields) else ""
+        if not value or value.upper() == "NONE":
+            continue
+        combined = [term.strip() for term in value.split(",") if "+" in term and not term.strip().startswith(("-", "*"))]
+        if len(combined) < 2:
+            continue
+        members = [member.strip() for term in combined for member in term.split("+") if member.strip()]
+        races: dict[str, str] = {}
+        for member in members:
+            if not member.startswith(("-", "*")) and member.endswith("Race"):
+                races.setdefault(member.casefold(), member)
+        advice = "Tag the group with a Keyword row first, then use a single ActorTypeNPC+ThatKeyword term; put factions in the form-filter field."
+        semantics = f"SPID {label} field has {len(combined)} '+' terms ({', '.join(combined)}); SPID ANDs every '+' term in one field into a single list, so the actor must match all of {', '.join(members)} at once, not any one group."
+        if len(races) >= 2:
+            first, second = list(races.values())[:2]
+            issues.append({"severity": "error", "line": line, "message": f"{semantics} {first!r} and {second!r} are both races and an actor has one race, so this row never matches. {advice}"})
+        else:
+            issues.append({"severity": "warning", "line": line, "message": f"{semantics} {advice}"})
+    return issues
+
+
 def _collapse_advisories(issues: list[dict[str, Any]], code: str, summary: str) -> list[dict[str, Any]]:
     """Fold a repeated advisory into one entry naming the first line and count.
 
@@ -183,6 +218,7 @@ def _lint_spid(path: Path) -> list[dict[str, Any]]:
             continue
         if family == "ordinary":
             fields += [""] * (7 - len(fields))
+            issues.extend(_lint_spid_all_terms(fields, number))
             level, traits, count, chance = fields[3], fields[4], fields[5], fields[6]
             if level and level.upper() != "NONE":
                 issues.extend(_lint_spid_level_filters(level, number))
@@ -393,6 +429,8 @@ def self_test() -> dict[str, Any]:
         composite.write_text("Perk = 0x1~A.esp|||25/255,0(55/255)|||100\n", encoding="utf-8")
         bad = root / "bad_DISTR.ini"
         bad.write_text("Weapon = 0x1~A.esp|||10/24,0(25)|||10\n", encoding="utf-8")
+        all_list = root / "all_list_DISTR.ini"
+        all_list.write_text("Spell = 0x1~A.esp|ActorTypeNPC+NordRace,ActorTypeNPC+ImperialRace\n", encoding="utf-8")
         kid = root / "test_KID.ini"
         kid.write_text("ExclusiveGroup = G|A,B\nKeyword = MyKeyword|Weapon|||100\n", encoding="utf-8")
         kid_bad = root / "bad_KID.ini"
@@ -403,6 +441,7 @@ def self_test() -> dict[str, Any]:
             "spid_special_keys": not _lint_spid(good),
             "spid_actor_and_skill_range": not _lint_spid(composite),
             "spid_single_value_skill_rejected": bool(_lint_spid(bad)),
+            "spid_two_race_all_list_rejected": any(item["severity"] == "error" for item in _lint_spid(all_list)),
             "kid_exclusive_and_type": not _lint_kid(kid),
             "kid_signature_rejected": bool(_lint_kid(kid_bad)),
             "bos_whitespace_rejected": bool(_lint_bos(bos)),

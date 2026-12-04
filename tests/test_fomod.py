@@ -312,6 +312,118 @@ class FomodSchemaHardeningTests(unittest.TestCase):
             with self.assertRaisesRegex(ValidationError, "Ambiguous FOMOD destination collision"):
                 validate_plan_data(plan, source)
 
+    @staticmethod
+    def _conditional_collision_plan(red_dependency: dict, blue_dependency: dict) -> dict:
+        """Two conditional patterns install different files to one destination at priority 0.
+
+        Theme is set by the SelectExactlyOne Theme group (Red -> "Red", Blue -> "Blue").
+        """
+        plan = sample_plan()
+        plan["conditional_files"].extend([
+            {"dependencies": red_dependency,
+             "files": [{"kind": "file", "source": "10 Red/textures/theme.dds", "destination": "textures/mode.dds", "priority": 0}]},
+            {"dependencies": blue_dependency,
+             "files": [{"kind": "file", "source": "20 Blue/textures/theme.dds", "destination": "textures/mode.dds", "priority": 0}]},
+        ])
+        return plan
+
+    def _mode_collision(self, plan: dict, source: Path) -> dict:
+        normalized = validate_plan_data(plan, source)
+        return next(item for item in normalized["file_analysis"]["destination_collisions"] if item["destination"] == "textures/mode.dds")
+
+    def test_conditional_patterns_on_different_flag_values_do_not_collide(self):
+        red = {"flag": {"name": "Theme", "value": "Red"}}
+        blue = {"flag": {"name": "Theme", "value": "Blue"}}
+        cases = {
+            "single flags": (red, blue),
+            "And with an extra non-flag leaf": ({"all": [red, {"file": {"path": "Other.esp", "state": "Active"}}]}, blue),
+            "Or whose every branch conflicts": ({"any": [{"all": [red]}, red]}, {"all": [blue]}),
+        }
+        for label, (red_dep, blue_dep) in cases.items():
+            with self.subTest(label), tempfile.TemporaryDirectory() as td:
+                source = Path(td)
+                create_payload(source)
+                collision = self._mode_collision(self._conditional_collision_plan(red_dep, blue_dep), source)
+                self.assertTrue(collision["mutually_exclusive"], collision)
+                self.assertTrue(collision["resolved_by_priority"], collision)
+
+    def test_conditional_patterns_that_can_overlap_still_collide(self):
+        red = {"flag": {"name": "Theme", "value": "Red"}}
+        blue = {"flag": {"name": "Theme", "value": "Blue"}}
+        file_only = {"file": {"path": "Other.esp", "state": "Active"}}
+        cases = {
+            "same flag value": (red, red),
+            "no flag dependency": (red, file_only),
+            "Or with an overlapping branch": ({"any": [red, blue]}, blue),
+            "same value differing only by case": (red, {"flag": {"name": "Theme", "value": "red"}}),
+        }
+        for label, (red_dep, blue_dep) in cases.items():
+            with self.subTest(label), tempfile.TemporaryDirectory() as td:
+                source = Path(td)
+                create_payload(source)
+                with self.assertRaisesRegex(ValidationError, "Ambiguous FOMOD destination collision at 'textures/mode.dds'"):
+                    validate_plan_data(self._conditional_collision_plan(red_dep, blue_dep), source)
+
+    def test_conditional_pattern_versus_exclusive_plugin_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td)
+            create_payload(source)
+            # Blue's flag can only come from Blue, which excludes Red in the
+            # SelectExactlyOne group, so this pattern never installs beside Red.
+            plan = sample_plan()
+            plan["conditional_files"].append({
+                "dependencies": {"flag": {"name": "Theme", "value": "Blue"}},
+                "files": [{"kind": "file", "source": "20 Blue/textures/theme.dds", "destination": "textures/theme.dds", "priority": 10}],
+            })
+            normalized = validate_plan_data(plan, source)
+            collision = next(item for item in normalized["file_analysis"]["destination_collisions"] if item["destination"] == "textures/theme.dds")
+            self.assertTrue(collision["mutually_exclusive"], collision)
+            # Requiring Red instead installs beside Red's own file: a real collision.
+            plan["conditional_files"][-1]["dependencies"] = {"flag": {"name": "Theme", "value": "Red"}}
+            with self.assertRaisesRegex(ValidationError, "Ambiguous FOMOD destination collision at 'textures/theme.dds'"):
+                validate_plan_data(plan, source)
+
+    def test_exclusive_overrides_above_a_base_file_resolve(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td)
+            create_payload(source)
+            plan = self._conditional_collision_plan({"flag": {"name": "Theme", "value": "Red"}}, {"flag": {"name": "Theme", "value": "Blue"}})
+            for pattern in plan["conditional_files"][-2:]:
+                pattern["files"][0]["priority"] = 5
+            plan["required_files"].append({"kind": "file", "source": "Extras/red.ini", "destination": "textures/mode.dds", "priority": 0})
+            collision = self._mode_collision(plan, source)
+            self.assertFalse(collision["mutually_exclusive"])
+            self.assertTrue(collision["resolved_by_priority"])
+            # Two always-installed base files below the exclusive pair still conflict
+            # whenever neither override fires.
+            plan["required_files"].append({"kind": "file", "source": "00 Core/SKSE/Plugins/Core.dll", "destination": "textures/mode.dds", "priority": 0})
+            with self.assertRaisesRegex(ValidationError, "equal priority 0 when the mutually exclusive"):
+                validate_plan_data(plan, source)
+            # A lone conditional entry in between does not shield them: it may not fire either.
+            plan["conditional_files"].append({
+                "dependencies": {"file": {"path": "Other.esp", "state": "Active"}},
+                "files": [{"kind": "file", "source": "Extras/red.ini", "destination": "textures/mode.dds", "priority": 3}],
+            })
+            with self.assertRaisesRegex(ValidationError, "equal priority 0 when the mutually exclusive"):
+                validate_plan_data(plan, source)
+
+    def test_fomod_validate_accepts_exclusive_conditional_patterns_from_xml(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "source"
+            workspace = root / "workspace"
+            source.mkdir(); workspace.mkdir()
+            create_payload(source)
+            plan_path = root / "plan.json"
+            plan = self._conditional_collision_plan({"flag": {"name": "Theme", "value": "Red"}}, {"flag": {"name": "Theme", "value": "Blue"}})
+            plan_path.write_text(json.dumps(plan), encoding="utf-8")
+            self.assertEqual(build_fomod(plan_path, source, workspace / "Built", workspace, approved=True)["result"], "PASS")
+            validation = validate_fomod(workspace / "Built")
+            self.assertEqual(validation["result"], "PASS", validation["errors"])
+            self.assertFalse(any("textures/mode.dds" in item for item in validation["errors"]))
+            collision = next(item for item in validation["destination_collisions"] if item["destination"] == "textures/mode.dds")
+            self.assertTrue(collision["mutually_exclusive"])
+
     def test_existing_xml_omitted_destination_defaults_to_source(self):
         import xml.etree.ElementTree as ET
         from skyrim_forge.fomod import plan_to_xml, _write_xml

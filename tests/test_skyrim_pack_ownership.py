@@ -44,14 +44,14 @@ class SkillOwnershipTests(unittest.TestCase):
                         SKYRIM_FORGE_HOUSECARL_ROOT=str(self.housecarl))
         self.target = self.claude / 'skills/skyrim-forge'
 
-    def run_install(self, provider='Claude', script='Install-Skyrim-Pack.ps1', harness=None):
+    def run_install(self, provider='Claude', script='Install-Skyrim-Pack.ps1', harness=None, extra=()):
         path = self.root / script
         if harness:
             path = self.base / 'fault.ps1'
             path.write_text(harness + '\n& $args[0] -Provider $args[1]\n', encoding='utf-8-sig')
             args = [str(self.root / script), provider]
         else:
-            args = ['-Provider', provider]
+            args = ['-Provider', provider, *extra]
         return subprocess.run([str(PS), '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(path), *args], env=self.env,
                               capture_output=True, text=True, timeout=60)
 
@@ -86,6 +86,18 @@ class SkillOwnershipTests(unittest.TestCase):
         self.good(self.run_install(script='Install-Forge-Skill.ps1'))
         self.assertEqual(path.read_bytes(), personal)
         self.assertTrue((self.target / 'personal.txt').is_file())
+
+    def test_replace_edited_replaces_and_keeps_a_backup(self):
+        self.target.mkdir(parents=True)
+        personal = b'---\nname: skyrim-forge\n---\nstale copy from another installer\n'
+        (self.target / 'SKILL.md').write_bytes(personal)
+        self.good(self.run_install())
+        self.assertEqual((self.target / 'SKILL.md').read_bytes(), personal)
+        self.good(self.run_install(extra=['-ReplaceEdited']))
+        self.assertEqual((self.target / 'SKILL.md').read_bytes(), (self.source / 'SKILL.md').read_bytes())
+        backups = [p for p in self.base.rglob('SKILL.md') if 'backup-' in str(p) and p.read_bytes() == personal]
+        self.assertTrue(backups, 'the replaced copy was not kept')
+        self.good(self.run_install(extra=['-Check']))
 
     def test_owned_upgrade_keeps_recoverable_backup_outside_index(self):
         self.good(self.run_install())

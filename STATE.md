@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Version: 6.15.0 (start `cc37864`, 6.14.0). Last good release before it: 6.14.0, kept by the installer as its backup. The release page holds the published commit, assets and checksums.
+- Version: 6.15.1 (start `9f42af9`, 6.15.0). Last good release before it: 6.15.0, kept by the installer as its backup. The release page holds the published commit, assets and checksums.
 - Goal of 6.15.0: a full owner pass. The CLI explains its own failures, starts faster, installs and uninstalls cleanly from any shell, Dependabot pull requests can pass, and the pack stops shipping copies of houseCARL's skills (issue 32).
-- Interface: one CLI (`forge`, 115 commands, JSON on stdout, error JSON on stderr, exit 0 ok / 1 findings / 2 named failure / 3 bug) and an opt-in MCP server (75 tools; the 6.13 commands are CLI-only). Cold start: `doctor`, `capabilities`, `plan`, `facts`, `architect-recommend`, `quality-plan`; see `AGENTS.md`.
+- Interface: one CLI (`forge`, 116 commands, JSON on stdout, error JSON on stderr, exit 0 ok / 1 findings / 2 named failure / 3 bug) and an opt-in MCP server (75 tools; the 6.13 commands are CLI-only). Cold start: `doctor`, `capabilities`, `plan`, `facts`, `architect-recommend`, `quality-plan`; see `AGENTS.md`.
 - Pack: 43 Forge skills in `integrations/skyrim-pack/skills`. houseCARL's seven skills are installed from the installed houseCARL release by `Install-Skyrim-Pack.ps1`; `housecarl-tools.json` is the tool surface Forge's skills are tested against.
 - Pins: houseCARL 2.2.1, CommonLibSSE-NG v17.0.0, Go 1.27.4.
 
@@ -39,6 +39,17 @@ Build/run: `forge.cmd self-test`; quick gate `python scripts/preflight.py`; rele
 ## Release log
 
 Newest first. Each entry records what was verified for that release at the time.
+
+### Forge 6.15.1: Nexus changelog box, undeploy, FOMOD exclusivity (2026-12-04)
+- Start: `9f42af9` (6.15.0). Ten `lessons/` files folded in and closed (two were deleted unread by a loop and recovered from the sessions that wrote them).
+- `nexus-changelog` (new, CLI only): one change per line for the Nexus/Vortex changelog box; rule also in `skyrim-nexus-publishing`.
+- `undeploy`: skipped files reported, `PARTIAL` / exit 1, `--force-restore`, hard-link restore; `deploy` keeps the first backup on a redeploy.
+- `fomod-validate`: mutually exclusive conditional installs are not collisions (`analyze_plan_files`). The package that reported it was not available; proven on built fixtures only.
+- `papyrus-compile`: 127.6 s to 5.1 s on the real compiler (four probe scripts, both game source folders), equal PEX sizes; measured with a scratch copy of the config because external processes are off in the live one.
+- `plugin-build`: HEDR 1.70 / IDs from 0x800 by default, `form_id_layout: compact` for the 1.71 layout. Not done from that lesson: `FACT` in a plan, and a `plugin-info` warning for light IDs below 0x800.
+- SPID lint: several `A+B` terms in one filter field (both linters).
+- Declined: `bsa-extract` writing outside the workspace (the write boundary is deliberate; since 6.15.0 the refusal names the accepted folder and the fix).
+- `Install-Skyrim-Pack.ps1 -ReplaceEdited`. The lesson's other half (register the MCP server at project scope) is declined: see `DECISIONS.md`.
 
 ### Forge 6.15.0 owner pass: errors, startup, uninstall, houseCARL skills from its release (2026-12-03)
 - Start: `cc37864` (6.14.0). Baseline and ranked findings: `PLAN.md`.

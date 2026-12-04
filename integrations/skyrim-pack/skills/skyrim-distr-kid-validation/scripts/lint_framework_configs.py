@@ -123,6 +123,31 @@ def lint_spid_chance(value,n,errors):
     chance=float(value[:-1] if value.endswith("!") else value)
     if chance<0 or chance>100: errors.append((n,f"SPID Chance outside 0-100: {value!r}"))
 
+def lint_spid_all_terms(fields,n,errors,warnings):
+    """Flag a filter field with two or more `A+B` terms.
+
+    SPID (LookupConfigs.h / LookupNPC.cpp) appends every `+` term of one field
+    to a single ALL list checked with std::ranges::all_of, so `A+B,C+D` needs
+    A, B, C and D at once, never (A and B) or (C and D). Negated (`-X`) and
+    wildcard (`*X`) terms are not `+` terms; one `A+B+C` term is fine.
+    """
+    for idx,label in ((1,"string-filter"),(2,"form-filter")):
+        value=fields[idx]
+        if not value or value.upper()=="NONE": continue
+        combined=[t.strip() for t in value.split(",") if "+" in t and not t.strip().startswith(("-","*"))]
+        if len(combined)<2: continue
+        members=[m.strip() for t in combined for m in t.split("+") if m.strip()]
+        races={}
+        for m in members:
+            if not m.startswith(("-","*")) and m.endswith("Race"): races.setdefault(m.casefold(),m)
+        advice="Tag the group with a Keyword row first, then use a single ActorTypeNPC+ThatKeyword term; put factions in the form-filter field."
+        semantics=(f"SPID {label} field has {len(combined)} '+' terms ({', '.join(combined)}); SPID ANDs every '+' term in one field "
+                   f"into a single list, so the actor must match all of {', '.join(members)} at once, not any one group.")
+        if len(races)>=2:
+            a,b=list(races.values())[:2]
+            errors.append((n,f"{semantics} {a!r} and {b!r} are both races and an actor has one race, so this row never matches. {advice}"))
+        else: warnings.append((n,f"{semantics} {advice}"))
+
 def split_bos_functions(value):
     tokens=[]; start=0; depth=0
     for i,ch in enumerate(value):
@@ -223,6 +248,7 @@ def lint_file(path):
                 if not 1<=len(fields)<=7: errors.append((n,f"SPID allows 1-7 value fields; found {len(fields)}"))
                 fields=pad(fields[:7],7)
                 if not fields[0]: errors.append((n,"SPID distributable form is empty"))
+                lint_spid_all_terms(fields,n,errors,warnings)
                 lint_spid_level(fields[3],n,errors)
                 lint_spid_traits(fields[4],n,errors)
                 lint_spid_count(fields[5],kind['type'],n,errors)
@@ -287,6 +313,21 @@ def self_test():
             e,w=lint_file(p); assert e,f"expected failure: {rel}"
         e,_=lint_file(root/'ForHonor_DISTR.ini'); joined=' '.join(x[1] for x in e)
         assert 'LevelFilters' in joined and 'trait' not in joined.lower() and 'chance' not in joined.lower()
+        # SPID ALL list: every '+' term in one filter field is ANDed together.
+        allcases={
+            "AllRaces_DISTR.ini":("Spell = 0x800~A.esp|ActorTypeNPC+NordRace,ActorTypeNPC+ImperialRace\n","error"),
+            "AllFormRaces_DISTR.ini":("Spell = 0x800~A.esp||ActorTypeNPC+NordRace,ActorTypeNPC+ImperialRace\n","error"),
+            "AllWarn_DISTR.ini":("Spell = 0x800~A.esp|ActorTypeNPC+Vampire,ActorTypeNPC+Bandit\n","warning"),
+            "AllOne_DISTR.ini":("Spell = 0x800~A.esp|ActorTypeNPC+NordRace\n",None),
+            "AllTriple_DISTR.ini":("Spell = 0x800~A.esp|ActorTypeNPC+NordRace+Vampire,Bandit\n",None),
+            "AllNegWild_DISTR.ini":("Spell = 0x800~A.esp|ActorTypeNPC+NordRace,-ImperialRace,*Guard,-A+B,*C+D\n",None),
+        }
+        for rel,(text,expect) in allcases.items():
+            p=root/rel; p.write_text(text); e,w=lint_file(p)
+            hits_e=[x for x in e if "'+' terms" in x[1]]; hits_w=[x for x in w if "'+' terms" in x[1]]
+            if expect=="error": assert hits_e and not hits_w and "never matches" in hits_e[0][1] and "ActorTypeNPC+ThatKeyword" in hits_e[0][1],(rel,e,w)
+            elif expect=="warning": assert hits_w and not hits_e and not e and "ActorTypeNPC+ThatKeyword" in hits_w[0][1],(rel,e,w)
+            else: assert not hits_e and not hits_w and not e,(rel,e,w)
     print('SELF-TEST: PASS')
 
 def main():

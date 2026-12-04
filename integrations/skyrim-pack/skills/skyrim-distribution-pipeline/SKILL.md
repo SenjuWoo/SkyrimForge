@@ -53,6 +53,21 @@ to each dedicated framework skill.
 Never copy punctuation or selector conventions between frameworks because they
 look similar.
 
+## Optional exclusions: one keyword file, not a second file tree
+
+To let a user leave a class of NPCs out (followers, creatures, a faction), do not
+ship Include/Exclude copies of every `_DISTR.ini` behind FOMOD steps: the steps
+can disagree and the package doubles. SPID distributes `Keyword` rows first and
+refreshes each actor's keyword set, so:
+
+- every distribution row carries one negative string filter, e.g. `-MyMod_NoSpells`;
+- one optional `_DISTR.ini` (a single FOMOD choice) tags the class with that keyword;
+- installed, the whole mod skips the class; not installed, nothing changes.
+
+Prove the two layouts equal by comparing the resolved rows, and read the SPID log
+for the keyword being created from that one file. Race EditorIDs belong in the
+form-filter field: in the string-filter field they never match.
+
 ## Bulk-change gate
 
 A mass replacement such as `Weapon =` to `Item =` is permitted only after:

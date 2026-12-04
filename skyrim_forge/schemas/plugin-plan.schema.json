@@ -23,6 +23,12 @@
         "espfe"
       ]
     },
+    "form_id_layout": {
+      "enum": [
+        "portable",
+        "compact"
+      ]
+    },
     "masters": {
       "type": "array",
       "items": {
