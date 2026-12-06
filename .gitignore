@@ -20,3 +20,4 @@ config.toml
 # .NET worker build output
 workers/*/bin/
 workers/*/obj/
+/tools/CLibDT (Windows)/
