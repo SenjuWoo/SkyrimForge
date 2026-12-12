@@ -1317,8 +1317,8 @@
     {
       "executable": false,
       "path": "PLAN.md",
-      "sha256": "a47fb5681975d996dcda3032a0756d60cfca2d518060bc9cc0e0fa0d98ccc95a",
-      "size": 14856
+      "sha256": "fc02782bbf86bf10ff4780aa91219c71bd975d8f637c419135fba7462e13f01d",
+      "size": 14907
     },
     {
       "executable": false,
@@ -1335,8 +1335,8 @@
     {
       "executable": false,
       "path": "QUALITY.md",
-      "sha256": "f468d5f620ccc7e1ba04de8136a183c9182126f9f6d14ae0babc9c51688eca91",
-      "size": 4079
+      "sha256": "8d6561866b1a193e41b696995ab88123e53e9284bee7775fec292f85fa60efc1",
+      "size": 4196
     },
     {
       "executable": false,
@@ -2289,8 +2289,8 @@
     {
       "executable": false,
       "path": "STATE.md",
-      "sha256": "4af252991f7e21c108aa3c4ec4b2dfcc9f20a037b8fa09bd15c1aedb4206b53a",
-      "size": 25070
+      "sha256": "da712ca8ad2a3d14026ce388930aa629dc52ffac0c2764ffa57afd75b9af6e72",
+      "size": 25482
     },
     {
       "executable": false,

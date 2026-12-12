@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Version: 6.16.3 (local candidate; 6.16.2 `55817c9` shipped and was live-installed, then superseded for a preflight-only fix — see the 6.16.3 log entry). 6.16.0 and 6.16.1 were likewise published and superseded the same day. Last good release before the 6.16 line: 6.15.1, kept as the installer's backup.
+- Version: 6.16.3 (shipped `2b33fdd`, tag v6.16.3; live install updated to 6.16.3 and verified). 6.16.0, 6.16.1 and 6.16.2 were likewise published and superseded the same day (see log). Last good release before the 6.16 line: 6.15.1, kept as the installer's backup.
 - Goal of 6.16.0: the AI-first contract the finished forges shipped on 2026-12-11 (GPU-Forge 0.2.2, Minecraft-Forge 1.15.2, Risk-Of-Rain-2-Forge 1.17.2 and siblings): `--json` accepted everywhere with a compact form, generated capabilities/plan routing, a lean opt-in MCP bridge, and a shared agent-contract test — adapted to Forge's 118-command surface without breaking the pretty default or the 75-tool server.
 - Interface: one CLI (`forge`, 118 commands, JSON on stdout, error JSON on stderr, exit 0 ok / 1 findings / 2 named failure / 3 bug; `--json` anywhere gives the compact one-line form), an opt-in MCP server (75 tools), and the lean stdio bridge `forge_mcp.py` (4 tools: plan, capabilities, doctor, run; run reaches the CLI-only commands). New: `guide [topic]`, `verify [--quick]`. Cold start: `doctor`, `capabilities`, `plan`, `guide`, `facts`, `architect-recommend`, `quality-plan`; see `AGENTS.md`.
 - Pack: 43 Forge skills in `integrations/skyrim-pack/skills`. houseCARL's seven skills are installed from the installed houseCARL release by `Install-Skyrim-Pack.ps1`; `housecarl-tools.json` is the tool surface Forge's skills are tested against.
@@ -25,7 +25,7 @@
 
 ## Next
 
-NEXT ACTION: finish the 6.16.3 release (RELEASING.md steps 4-7), then the evidence commit — which the preflight fix now lets pass as POST_RELEASE. The 6.16.2 entry below says "Shipped" and "Live install" for that release; 6.16.3 supersedes it as the live install once its own entry does.
+NEXT ACTION: none open for the 6.16 line. If a future release starts, resume at the first missing step of `RELEASING.md`; the 6.16.3 log entry below says "Shipped" and "Live install".
 
 Open items, in order of value:
 
@@ -40,9 +40,10 @@ Build/run: `forge.cmd self-test`; quick gate `python scripts/preflight.py`; rele
 
 Newest first. Each entry records what was verified for that release at the time.
 
-### Forge 6.16.3: QUALITY.md is preflight evidence (2026-12-12, local candidate)
+### Forge 6.16.3: QUALITY.md is preflight evidence (2026-12-12)
 - Found by CI on the 6.16.2 evidence commit (`806c5d4`): Development preflight FAIL, `STALE_VERSION — 1 product file(s) after v6.16.2: QUALITY.md`. `scripts/preflight.py`'s EVIDENCE set lacked the new quality record, so the evidence commit itself read as an unbumped product change. Fix: `QUALITY.md` joins EVIDENCE next to STATE.md/PLAN.md. Because `scripts/preflight.py` is itself a product file, the fix bumps to 6.16.3 by the repo's own rule (product change after a tag without a bump is the error). No shipped behaviour changes; 6.16.2 archives and the 6.16.2 live install are unaffected except supersession.
 - Native helpers rebuilt for 6.16.3 (Go 1.27.4, twice byte-identical).
+- Shipped: commit `2b33fdd`, tag v6.16.3; CI on that SHA all 17 checks success (Development preflight included, ubuntu gate go race PASS), alerts 0/0/0; all 7 assets downloaded and `sha256sum -c` clean; extracted ZIP: version 6.16.3, doctor PASS, bridge `--check` ok. Live install: `Update-Forge.ps1 -ReleaseVersion 6.16.3` installed; installed copy verified: version 6.16.3, doctor PASS, `verify --quick` PASS, bridge present. This evidence commit is the proof of the fix: preflight reads POST_RELEASE (STATE/PLAN/QUALITY/reports only after the tag) instead of STALE_VERSION.
 
 ### Forge 6.16.2: shared-Python patch update is best-effort (2026-12-12)
 - Found by the 6.16.1 live-install update: `Update-SharedPython` ran the pymanager patch advance through fatal `Invoke-Checked`; with the base Python's files in use by running apps it threw, `Update-Forge.ps1` rolled back cleanly to 6.15.1 (verified: VERSION.txt and `forge.cmd version` still 6.15.1, no partial payload). Same defect as the 2026-12-09 lesson-inbox report, now folded and closed.
