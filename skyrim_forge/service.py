@@ -566,6 +566,38 @@ class ForgeService:
         from .facts import plan
         return plan(goal, set(subcommands()))
 
+    def guide(self, topic: str | None = None) -> dict[str, Any]:
+        from .facts import guide
+        return guide(topic)
+
+    def verify(self, quick: bool = False) -> dict[str, Any]:
+        """One fast health verdict for an agent loop: the self-test fixtures, plus doctor unless --quick.
+
+        Ends with a flat failures list (check, cause) so nobody reads the whole report to find what broke.
+        Doctor warnings (an optional tool pin, external processes off) stay in the doctor check detail and
+        do not fail verify; only a failed core doctor result does.
+        """
+        from .selftest import run_all
+        checks: list[dict[str, Any]] = []
+        failures: list[dict[str, Any]] = []
+        skipped: list[str] = []
+        report = run_all()
+        failed_fixtures = list(report.get("failed", []))
+        checks.append({"check": "self-test", "status": "PASS" if not failed_fixtures else "FAIL", "failed": failed_fixtures})
+        failures.extend({"check": "self-test", "cause": name} for name in failed_fixtures)
+        if not failed_fixtures and report.get("result") != "PASS":
+            failures.append({"check": "self-test", "cause": "self-test did not report PASS"})
+        if quick:
+            skipped.append("doctor (run forge verify without --quick)")
+        else:
+            doc = self.doctor()
+            doc_failures = list(doc.get("failures", []))
+            checks.append({"check": "doctor", "status": str(doc.get("result", "FAIL")), "failures": doc_failures})
+            if doc.get("result") != "PASS":
+                failures.append({"check": "doctor", "cause": "core doctor checks failed; see the doctor check failures"})
+        return {"result": "FAIL" if failures else "PASS", "version": VERSION, "quick": bool(quick),
+                "checks": checks, "skipped": skipped, "failures": failures}
+
     def nexus_mod(self, mod_id: int, game: str = "skyrimspecialedition", description: bool = False) -> dict[str, Any]:
         from .nexus_api import mod
         return mod(mod_id, game=game, description=description)

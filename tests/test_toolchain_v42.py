@@ -8,6 +8,7 @@ import zipfile
 from pathlib import Path
 
 from skyrim_forge.config import ForgeConfig, ToolConfig, default_tools, save_config
+from skyrim_forge.delivery import source_files
 from skyrim_forge.tool_adapters import bsarch_pack
 from skyrim_forge.toolchain import configure_existing_tool, import_all_tools, import_tool, load_catalog, resolve_capability, scan_tool_source
 from skyrim_forge.util import sha256_file
@@ -76,7 +77,9 @@ class ToolchainV42Tests(unittest.TestCase):
         self.assertTrue(all(not item["public_bundle_allowed"] for item in catalog["tools"]))
         repository = Path(__file__).resolve().parents[1]
         forbidden = {name.casefold() for item in catalog["tools"] for name in item["names"]}
-        bundled = [p for p in repository.rglob("*") if p.is_file() and p.name.casefold() in forbidden]
+        # Tracked files only: a gitignored supplied copy in tools/ (see .gitignore) is a local
+        # install the maintainer chose, not a public bundle; rglob over the tree failed on it.
+        bundled = [p for p in source_files(repository) if p.name.casefold() in forbidden]
         self.assertEqual(bundled, [], bundled)
 
     def test_bsarch_adapter_uses_pinned_real_tool_contract_and_reopens(self):

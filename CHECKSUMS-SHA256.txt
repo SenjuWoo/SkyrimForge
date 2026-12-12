@@ -1,2 +1,2 @@
-b1c0ada8feba5d6a2ba2001c49d4fa96ebddab08a5d9e5ae0eec508815f7a2b6  writer/published/linux-x64/SkyrimForge.Native
-8919fc6eb746f73ea62c00994ff9a2865d73d64209929400bf1c42dd95ec1562  writer/published/win-x64/SkyrimForge.Native.exe
+2b0841cfded92507c7c175e374e825f903d3337c91dc583d840ddeb4b1cf7538  writer/published/linux-x64/SkyrimForge.Native
+be4d9c9d1c3dcd2f5488e8f31f624c52c30738dc0a1a342485c662ce8a26d2fa  writer/published/win-x64/SkyrimForge.Native.exe

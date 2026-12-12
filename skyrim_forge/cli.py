@@ -175,6 +175,8 @@ def parser() -> argparse.ArgumentParser:
     chk = add("check"); chk.add_argument("root"); chk.add_argument("--package", help="extracted release folder to count as the packaged tier")
     fct = add("facts"); fct.add_argument("query", nargs="?")
     pln = add("plan"); pln.add_argument("goal")
+    gd = add("guide"); gd.add_argument("topic", nargs="?")
+    vf = add("verify"); vf.add_argument("--quick", action="store_true")
     nxm = add("nexus-mod"); nxm.add_argument("mod_id", type=int); nxm.add_argument("--game", default="skyrimspecialedition"); nxm.add_argument("--description", action="store_true")
     nxf = add("nexus-find"); nxf.add_argument("name"); nxf.add_argument("--game", default="skyrimspecialedition"); nxf.add_argument("--limit", type=int, default=10)
     add("tools-lock-status")
@@ -294,6 +296,12 @@ def main(argv: list[str] | None = None) -> int:
     import time
     started = time.time()
     raw = list(sys.argv[1:] if argv is None else argv)
+    # Output is always JSON: --json (the flag agents pass to every forge) is accepted anywhere and asks
+    # for the compact one-line form instead of the pretty one. Stripped before argparse so no command
+    # can reject it; the invocation log keeps the line as typed.
+    compact = "--json" in raw
+    logged = raw
+    raw = [item for item in raw if item != "--json"]
     root = parser()
     try:
         args = root.parse_args(raw)
@@ -303,23 +311,24 @@ def main(argv: list[str] | None = None) -> int:
         if not exc.command:
             row.setdefault("fix", "Run forge --help for every command with a one-line description, or forge capabilities for the list as JSON.")
         row.update(_guidance(root, exc.command))
-        print(dumps(row), file=sys.stderr)
-        _log_invocation(raw, "", EXIT_FAILURE, started)
+        print(dumps(row, pretty=not compact), file=sys.stderr)
+        _log_invocation(logged, "", EXIT_FAILURE, started)
         return EXIT_FAILURE
-    code = _run(args, root)
+    code = _run(args, root, compact=compact)
     if args.command not in {"mcp", "gui"}:
-        _log_invocation(raw, args.command, code, started)
+        _log_invocation(logged, args.command, code, started)
     return code
 
 
-def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None) -> int:
+def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None, *, compact: bool = False) -> int:
+    # --json anywhere on the line makes every print below the compact one-line form (see main).
     if args.command == "version":
-        print(dumps({"product": "Skyrim Forge", "version": VERSION}))
+        print(dumps({"product": "Skyrim Forge", "version": VERSION}, pretty=not compact))
         return 0
     if args.command == "self-test":
         from .selftest import run_all
         value = run_all()
-        print(dumps(value))
+        print(dumps(value, pretty=not compact))
         return _exit_code(value)
     if args.command == "mcp":
         from .mcp_server import serve
@@ -434,6 +443,8 @@ def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None) 
             case "check": value = service.check(args.root, args.package)
             case "facts": value = service.facts(args.query)
             case "plan": value = service.plan(args.goal)
+            case "guide": value = service.guide(args.topic)
+            case "verify": value = service.verify(args.quick)
             case "nexus-mod": value = service.nexus_mod(args.mod_id, args.game, args.description)
             case "nexus-find": value = service.nexus_find(args.name, args.game, args.limit)
             case "tools-lock-status": value = service.tools_lock_status()
@@ -459,13 +470,13 @@ def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None) 
         if args.command == "capabilities" and not args.identifier and isinstance(value, dict):
             value["commands"] = subcommands(root)
             value["command_help"] = command_help(root)
-        print(dumps(value))
+        print(dumps(value, pretty=not compact))
         return _exit_code(value)
     except (ForgeError, OSError, UsageError) as exc:
-        print(dumps(_failure(exc, args, root or parser(), EXIT_FAILURE)), file=sys.stderr)
+        print(dumps(_failure(exc, args, root or parser(), EXIT_FAILURE), pretty=not compact), file=sys.stderr)
         return EXIT_FAILURE
     except Exception as exc:
-        print(dumps(_failure(exc, args, root or parser(), EXIT_BUG)), file=sys.stderr)
+        print(dumps(_failure(exc, args, root or parser(), EXIT_BUG), pretty=not compact), file=sys.stderr)
         return EXIT_BUG
 
 

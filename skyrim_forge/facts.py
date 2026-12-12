@@ -78,6 +78,57 @@ def facts(query: str | None = None) -> dict[str, Any]:
             "pages": [{**page, "url": f"https://www.nexusmods.com/{page.get('game', 'skyrimspecialedition')}/mods/{page['nexus']}"} for page in pages]}
 
 
+# Agent guide topics, kept as data so `forge guide [topic]` is one small static
+# answer an agent can read from a cold start, without loading the whole runbook.
+GUIDE_TOPICS = ("workflow", "mcp", "errors", "release")
+GUIDE = {
+    "workflow": (
+        "Cold start: forge doctor (health by cause: payload, toolchain, game; every failure names its fix), "
+        "then forge plan \"<goal>\" to route the request to commands, then forge capabilities [id] for the "
+        "evidence-level registry. Read only under the configured read roots; writes go to the configured "
+        "workspace and need --approve. While building, forge verify --quick runs the deterministic self-test "
+        "in seconds. Before calling a mod done, forge check <mod-folder> runs the applicable validators; "
+        "structural PASS is not runtime proof (no in-game load is claimed here). The repository release gate "
+        "is scripts/validate_repository.py --scope full, not a forge command."
+    ),
+    "mcp": (
+        "Two stdio MCP surfaces, both opt-in and neither started automatically. The full server is "
+        "`forge mcp` (75 typed tools; --surface compact collapses them into meta-tools). The lean bridge "
+        "is python forge_mcp.py at the install root: four tools (skyrimforge_plan, skyrimforge_capabilities, "
+        "skyrimforge_doctor, skyrimforge_run) that delegate to the CLI, so CLI-only commands (records worker, "
+        "BSA, PEX, NIF, Spriggit, voice, deploy, Creation Kit) are reachable over MCP too. Register it as "
+        "python with args [\"<forge root>/forge_mcp.py\"]; `python forge_mcp.py --check` answers without a host. "
+        "Prefer the CLI or the bridge unless a task needs the typed full surface."
+    ),
+    "errors": (
+        "Exit codes: 0 ok, 1 the command ran and reported findings, 2 a named failure (bad input, missing "
+        "tool, refused write, usage error), 3 a Forge defect. Results are JSON on stdout; failures are JSON "
+        "on stderr carrying result, error, message and exit, plus fix, usage, a working example, "
+        "accepted_roots for a refused path, and did_you_mean for a mistyped command. Every command accepts "
+        "--json anywhere in the line: output is JSON either way, and --json asks for the compact one-line "
+        "form. --config FILE selects an alternate config.toml."
+    ),
+    "release": (
+        "Repository release steps live in RELEASING.md: bump every version mirror together (version.py, "
+        "VERSION.txt, CURRENT.txt, server.json, START-HERE.bat, pyproject.toml, README title and the Go "
+        "helper constant), rebuild the native helpers only when writer/native-go or the Go pin changed, run "
+        "scripts/validate_repository.py --scope full --write-reports twice (the second pass is the gate) plus "
+        "a confirming run, commit and push, wait for every CI check on that exact SHA and query the GitHub "
+        "alerts, let the workflow tag and publish, verify the downloaded assets, then update the live install."
+    ),
+}
+
+
+def guide(topic: str | None = None) -> dict[str, Any]:
+    """Return one guide topic (workflow by default) plus the list of topics that exist."""
+    if topic is None:
+        return {"result": "PASS", "topic": "workflow", "topics": list(GUIDE_TOPICS), "guide": GUIDE["workflow"]}
+    key = topic.casefold()
+    if key not in GUIDE:
+        raise ValidationError(f"unknown guide topic {topic!r}; topics: {', '.join(GUIDE_TOPICS)}")
+    return {"result": "PASS", "topic": key, "topics": list(GUIDE_TOPICS), "guide": GUIDE[key]}
+
+
 def plan(goal: str, available: set[str]) -> dict[str, Any]:
     if not goal.strip():
         raise ValidationError("describe the goal")

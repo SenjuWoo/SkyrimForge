@@ -1,3 +1,13 @@
+## 6.16.0 (2026-12-12)
+
+- AI-first contract, the same shape the other finished forges shipped on 2026-12-11. Every command accepts `--json` anywhere in the line (`forge doctor --json`, `forge --json doctor`): output was always JSON, and `--json` now asks for the compact one-line form instead of rejecting the flag as an unknown argument (exit 2). The pretty form stays the default, so existing callers see no change.
+- New lean MCP bridge at the install root, `forge_mcp.py`: four stdio tools (`skyrimforge_plan`, `skyrimforge_capabilities`, `skyrimforge_doctor`, `skyrimforge_run`), standard library only, nothing started automatically. `run` delegates to the CLI, so the commands that are CLI-only on the 75-tool surface (records worker, native BSA/PEX/NIF, Spriggit, voice, deploy, Creation Kit) are reachable over MCP without adding 43 tools of schema. `python forge_mcp.py --check` answers offline with the indexed command count.
+- New `forge guide [workflow|mcp|errors|release]`: the cold-start loop, both MCP surfaces and how to register the bridge, exit codes and the `--json` form, and the release chain, as one small JSON answer.
+- New `forge verify [--quick]`: the deterministic self-test plus doctor health in one verdict, ending with the flat `failures` list (check, cause) the repository validator uses. `--quick` runs the self-test only and names doctor under `skipped`.
+- `forge plan` routes widened from 15 to 22: follower/companion/weapon/armor/spell/item builds, inspecting a file, FOMOD installers, SKSE native plugins, frame-time performance, load-order sorting and crash-log triage now route, as do bare `quest`, `texture` and `dialogue`. Before, "make a follower mod" and "inspect this plugin" matched no route and returned INCOMPLETE.
+- `tests/test_agent_contract.py`: version, `--json` acceptance and compactness, plan routing, guide/verify, and the bridge stdio handshake (initialize, tools/list, wrong-prefix refusal, one real capabilities call) exercised as subprocesses.
+- 118 commands. Native helpers rebuilt for 6.16.0 with the pinned Go 1.27.4; two builds byte-identical. No pin moved.
+
 ## 6.15.1 (2026-12-04)
 
 - New `forge nexus-changelog <CHANGELOG file> [--mod-version x.y.z]`: the text for the Nexus "Add changelog" box. Nexus and Vortex draw a bullet for every line of that box, so a pasted wrapped changelog became a bullet per wrapped line plus bullets that only said "Fixed". The command gives one whole change per line with its group in front (`Fixed: ...`), no blank lines, bullet marks or heading lines; `skyrim-nexus-publishing` states the same rule. CLI only; 116 commands.

@@ -2,7 +2,7 @@
 
 ![Skyrim Forge: the ice-blue Forge mark beside the tagline 'Typed, safety-first Skyrim SE/AE mod engineering for AI agents. Offline, free, MCP-ready.' and the note that game Data, saves and mod-manager staging stay read-only](docs/presentation/hero.png)
 
-# Skyrim Forge 6.15.1
+# Skyrim Forge 6.16.0
 
 [![CI](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/SkyrimForge?label=release&color=8EC8E8&labelColor=0d1117)](https://github.com/SenjuWoo/SkyrimForge/releases/latest)
@@ -21,8 +21,8 @@ It runs **outside** the game and never installs into `Data`. Live game files, sa
 ## What you get
 
 - **Answers read from your own install.** Plugin headers, records, FormIDs, load order and conflicts come from Forge's own parser; compiled scripts, BSA archives and NIF meshes are read natively with the standard library. Nothing is guessed from a wiki.
-- **One command line, JSON out.** 116 CLI commands, each printing one JSON object with stable exit codes (0 ok, 1 findings, 2 a named failure, 3 a bug). `capabilities` lists them all from the parser, `forge --help` gives each one a line, and `forge <command> --help` ends with a working example. A failure prints JSON on stderr that says what was wrong, shows the usage and an example, lists the accepted folders for a refused path and suggests the nearest command for a typo. `doctor` reports Forge's own files, the toolchain and game discovery separately, each problem with its fix.
-- **An MCP server for any AI client.** 75 annotated tools on MCP `2026-07-28` plus the older `initialize` handshake, and a four-tool compact surface for hosts with a server-slot or token ceiling.
+- **One command line, JSON out.** 118 CLI commands, each printing one JSON object with stable exit codes (0 ok, 1 findings, 2 a named failure, 3 a bug); `--json` anywhere asks for the compact one-line form. `capabilities` lists them all from the parser, `forge --help` gives each one a line, and `forge <command> --help` ends with a working example. A failure prints JSON on stderr that says what was wrong, shows the usage and an example, lists the accepted folders for a refused path and suggests the nearest command for a typo. `doctor` reports Forge's own files, the toolchain and game discovery separately, each problem with its fix. `forge guide [topic]` answers cold-start, MCP, errors and release questions; `forge verify [--quick]` ends with a flat failures list.
+- **An MCP server for any AI client.** 75 annotated tools on MCP `2026-07-28` plus the older `initialize` handshake, a four-tool compact surface for hosts with a server-slot or token ceiling, and a four-tool stdio bridge (`forge_mcp.py`: plan, capabilities, doctor, run) that reaches every CLI command, including the CLI-only ones.
 - **Writes you can undo.** Plugins, FOMODs, releases and test deploys go to a workspace or behind `--approve`, with receipts that list every file and its SHA-256.
 - **Evidence tiers that never lie.** Static, compiled and packaged results are labelled separately; runtime is reported as not run, because nothing here starts Skyrim.
 - **A 43-skill Skyrim SE/AE pack** for Claude, Codex, Grok, Kimi, Hermes and Antigravity, shipped inside this repository, plus houseCARL's own seven skills installed from its pinned release.
@@ -166,7 +166,7 @@ Updates are explicit: `Update Forge.bat` or `Update-Forge.ps1 -CheckOnly`. The u
 
 ## MCP
 
-Forge serves the current **MCP `2026-07-28`** revision and the `initialize` handshake older clients still use, from one process. The full surface exposes 75 tools with annotations; `--surface compact` exposes four orthogonal tools for hosts with a server-slot or token ceiling. Oversized results spill to a workspace artifact instead of being truncated, and Grok's 8-server limit is handled by skipping registration rather than taking the last slot. The newest commands (records worker, Spriggit, native BSA/PEX/NIF, voice, deploy, Creation Kit) are CLI-only so far. See [docs/MCP.md](docs/MCP.md).
+Forge serves the current **MCP `2026-07-28`** revision and the `initialize` handshake older clients still use, from one process. The full surface exposes 75 tools with annotations; `--surface compact` exposes four orthogonal tools for hosts with a server-slot or token ceiling. Oversized results spill to a workspace artifact instead of being truncated, and Grok's 8-server limit is handled by skipping registration rather than taking the last slot. The newest commands (records worker, Spriggit, native BSA/PEX/NIF, voice, deploy, Creation Kit) are CLI-only on the full surface; the lean bridge at the install root (`python forge_mcp.py`, tools `skyrimforge_plan/capabilities/doctor/run`) reaches them through its run tool, and `python forge_mcp.py --check` answers without a host. Every CLI command also accepts `--json` anywhere in the line for compact one-line output. See [docs/MCP.md](docs/MCP.md).
 
 ## Safety and evidence
 
