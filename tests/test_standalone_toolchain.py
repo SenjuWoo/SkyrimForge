@@ -306,6 +306,29 @@ Update-SharedPython ([pscustomobject]@{Exe=$env:PYTHON_FIXTURE;Args=@()})
         result=self.run_ps(script); self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         self.assertEqual(marker.read_text(),f'install|--update|--yes|{line}-64')
 
+    def test_manager_patch_failure_is_not_fatal(self):
+        # Regression (lesson inbox, 2026-12-09): pymanager cannot replace in-use files while apps
+        # run, and that failure aborted a whole Forge update that needed no new base Python.
+        manager=self.base/'pymanager.cmd'
+        line=f'{sys.version_info.major}.{sys.version_info.minor}'
+        inventory={'versions':[{'company':'PythonCore','tag':line+'-64','executable':sys._base_executable}]}
+        manager.write_text('@echo off\n@echo '+json.dumps(inventory)+'\n',encoding='ascii')
+        script=self.base/'manager-fail-probe.ps1'
+        script.write_text(r'''$ErrorActionPreference='Stop'
+$Root=$env:FORGE_FIXTURE
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile($env:FORGE_INSTALLER,[ref]$tokens,[ref]$errors)
+if($errors.Count){throw ($errors|Out-String)}
+foreach($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$false)){Invoke-Expression $fn.Extent.Text}
+function Get-Command { param($Name,$ErrorAction) if($Name -eq 'pymanager'){return [pscustomobject]@{Source=$env:MANAGER_FIXTURE}} }
+function Invoke-Checked { param($Label,$Command,$Arguments) throw 'injected patch failure: files still in use' }
+Update-SharedPython ([pscustomobject]@{Exe=$env:PYTHON_FIXTURE;Args=@()})
+Write-Host 'SURVIVED'
+''',encoding='utf-8')
+        self.env.update(FORGE_FIXTURE=str(self.owner),FORGE_INSTALLER=str(ROOT/'Install-or-Update.ps1'),MANAGER_FIXTURE=str(manager),PYTHON_FIXTURE=sys.executable)
+        result=self.run_ps(script); self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertIn('SURVIVED',result.stdout); self.assertIn('patch update skipped',result.stdout)
+
     def test_owner_swap_failure_restores_the_complete_previous_root(self):
         script=self.base/'fault.ps1'
         script.write_text(r'''$ErrorActionPreference='Stop'

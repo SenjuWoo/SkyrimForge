@@ -135,7 +135,13 @@ function Update-SharedPython($Candidate) {
     if ($ManagedRows.Count -ne 1 -or $ManagedRows[0].company -ne 'PythonCore' -or $ManagedRows[0].tag -notmatch ('^'+[regex]::Escape($Details.line)+'(-32|-64|-arm64)?$')) {
         Write-Host 'Shared Python update unverified: manual/app-owned base preserved.'; return
     }
-    Invoke-Checked 'Shared Python patch update (same feature line)' $Manager.Source @('install','--update','--yes',[string]$ManagedRows[0].tag)
+    # Best effort only: a patch update cannot replace files a running app holds open, and Forge
+    # runs on its durable runtime as-is, so a failed patch advance must never abort the update.
+    try {
+        Invoke-Checked 'Shared Python patch update (same feature line)' $Manager.Source @('install','--update','--yes',[string]$ManagedRows[0].tag)
+    } catch {
+        Write-Host "Shared Python patch update skipped (continuing on the current runtime): $($_.Exception.Message)"
+    }
 }
 
 $Python = Find-Python
