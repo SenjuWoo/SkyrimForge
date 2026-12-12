@@ -263,7 +263,8 @@ def import_tool(config: ForgeConfig, source: Path, identifier: str, *, approved:
     workspace = config.workspace_root.resolve(strict=False)
     repository = Path(__file__).resolve().parents[1]
     if vault == workspace or workspace in vault.parents or vault == repository or repository in vault.parents:
-        raise SafetyError("Tool vault must be outside the Forge workspace and repository to prevent accidental redistribution")
+        raise SafetyError("Tool vault must be outside the Forge workspace and repository to prevent accidental redistribution",
+                          fix=f"point tools_root at a folder outside {workspace} and outside {repository}")
     vault.mkdir(parents=True, exist_ok=True)
     target = vault / entry["id"] / candidate["sha256"][:16]
     existing_exe = target / PurePosixPath(candidate["location"].replace("\\", "/")).name

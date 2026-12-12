@@ -1,3 +1,12 @@
+## 6.16.4 (2026-12-12)
+
+- `forge --read-root DIR` (repeatable, before the command): grants read access under DIR for that one invocation only, for projects mirrored outside Forge's configured roots. Writes still require the workspace, nothing is persisted, and read refusals now teach the flag. Folded from the lesson inbox.
+- PEX builds are reproducible and identity-free: `papyrus-compile` normalizes its output (compile/debug timestamps zeroed, source reduced to its file name, compiler user/machine blanked) and records the fields in the build manifest; `release-validate` fails any shipped PEX whose header still names its compiler. A batch compile that exits 0 but drops a mutually-referencing script now has a regression test (the per-script fallback already landed in 6.15.1). String-table/member ordering is still compiler-dependent — the one remainder of the reproducibility lesson, kept open in the inbox.
+- Refusals name their accepted folders: maintenance removals list the Forge-owned bases (or the config-backup folder), LOOT targets list the configured profile files and MO2 root, the tool vault refusal names the folders it must avoid, and the nexus page/changelog writers raise a SafetyError with the workspace as accepted root instead of a bare FileExistsError.
+- Skills folded from the inbox: dialogue-authoring warns that DIAL subtype numbers copied from Skyrim.esm are stale (off by six) and to take code/number pairs from CK-saved plugins or Mutagen enums; skyrim-nif documents the NiflySharp `GetShader()` untyped-trap and the `ShaderPropertyRef()`/`GetBlockById` route; skyrim-distr-kid-validation states SPID's four gates are ANDed with each other.
+- Live config re-pinned: PyNifly 30.3.0's folder was removed; `tool-configure --read-root` pinned the PyNifly 30.4.0 DLL beside it (hash verified).
+- `AGENTS.md` loop gained the `verify --quick` and bridge `--check` lines (the protected-file gate refused them last cycle; applied when the operator was present).
+
 ## 6.16.3 (2026-12-12)
 
 - Fixed: the post-release evidence commit reddened CI's Development preflight. `scripts/preflight.py` counts files changed after a tag to decide STALE_VERSION, and its EVIDENCE set (STATE.md, PLAN.md, the reports) did not include the new `QUALITY.md`, so reassessing the quality record in the evidence commit read as a product change after v6.16.2. `QUALITY.md` is now evidence like STATE.md. No shipped behaviour changes; the 6.16.2 archives are unaffected.

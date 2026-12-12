@@ -310,6 +310,12 @@ has no `Subtype` field. Copy the exact value from a known-good ForceGreet topic 
    `mutagen-reference`.) The write is non-destructive: it lands in a reviewable patch; read it back before
    enabling + sorting in MO2.
 
+   **Never copy the numeric subtype values out of Skyrim.esm (or the DLC masters).** The esm numbers are
+   stale — a FollowerForge check against a Creation-Kit-resaved plugin found most topic subtypes off by six
+   (esms say `1`, CK says `7`). The engine reads the 4-letter subtype code stored in the topic, not the
+   number, so numeric tables copied from the masters write topics CK then refuses to recognize. Take
+   code/number pairs from a CK-saved plugin or the Mutagen enum names instead.
+
 **Recipe C — un-bind a result-script fragment from an INFO.** Clearing a fragment binding is a supported
 `Remove` now — no `housecarl_remove` + recreate. `Remove` the whole result-script adapter:
 

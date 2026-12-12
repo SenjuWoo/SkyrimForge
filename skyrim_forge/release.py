@@ -11,6 +11,7 @@ from typing import Any
 
 from .errors import SafetyError, ValidationError
 from .fomod import validate_fomod
+from .pex import header as pex_header
 from .safety import require_approval, require_within, validate_filename
 from .util import sha256_file
 
@@ -66,6 +67,20 @@ def validate_release_tree(root: Path) -> dict[str, Any]:
                 text = path.read_text(encoding="utf-8-sig", errors="replace")
                 if PRIVATE_WINDOWS_PATH.search(text):
                     errors.append(f"private Windows user path in release text: {rel}")
+            if path.suffix.casefold() == ".pex" and path.stat().st_size <= 64 * 1024 * 1024:
+                # A compiled PEX names its builder (user/machine) and compile time in its header;
+                # a shipped copy must be identity-free. forge papyrus-compile normalizes its own
+                # output; inherited PEX needs the same scrub before it can ship.
+                try:
+                    identity = pex_header(path.read_bytes())
+                except ValidationError as cause:
+                    errors.append(f"unreadable PEX header: {rel}: {cause}")
+                else:
+                    if identity["user"] or identity["machine"]:
+                        errors.append(
+                            f"PEX header carries compiler identity: {rel} "
+                            f"(user={identity['user']!r}, machine={identity['machine']!r}); "
+                            "recompile with forge papyrus-compile or scrub the header before release")
             files.append({"path": rel, "size": path.stat().st_size, "sha256": sha256_file(path)})
     if not files:
         errors.append("release payload is empty")
@@ -95,13 +110,16 @@ def build_release(root: Path, output: Path, workspace_root: Path, *, approved: b
     root = root.resolve(strict=True)
     output = require_within(output, workspace_root)
     if output == root or output.is_relative_to(root):
-        raise SafetyError("Release output must be outside its staged runtime payload")
+        raise SafetyError("Release output must be outside its staged runtime payload",
+                          fix=f"choose an output path outside {root}")
     report = validate_release_tree(root)
     if report["result"] != "PASS":
         raise ValidationError(f"Release tree failed validation: {report['errors']}")
     validate_filename(output.name, {".zip"})
     if output.exists():
-        raise SafetyError(f"Refusing to overwrite release archive: {output}")
+        raise SafetyError(f"Refusing to overwrite release archive: {output}",
+                          accepted_roots=[str(output.parent)],
+                          fix="choose a new output file name; release archives are never overwritten")
     output.parent.mkdir(parents=True, exist_ok=True)
     handle, name = tempfile.mkstemp(prefix=f".{output.name}.", suffix=".forge.tmp", dir=output.parent)
     os.close(handle)

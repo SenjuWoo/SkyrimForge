@@ -337,9 +337,13 @@ def apply(config: ForgeConfig, report: dict[str, Any], provider_homes: Iterable[
         resolved = path.resolve()
         if item.get("kind") == "config-backup":
             if path not in _config_backups(config):
-                raise SafetyError(f"Refusing to remove a file that is not an old Forge config backup: {path}")
+                raise SafetyError(f"Refusing to remove a file that is not an old Forge config backup: {path}",
+                                  accepted_roots=[str(Path(config.config_path).parent)],
+                                  fix="only timestamped config backups beside the config file can be removed by maintenance")
         elif resolved in bases or not any(resolved.is_relative_to(base) for base in bases):
-            raise SafetyError(f"Refusing to remove a path outside Forge-owned storage: {path}")
+            raise SafetyError(f"Refusing to remove a path outside Forge-owned storage: {path}",
+                              accepted_roots=[str(base) for base in bases],
+                              fix="maintenance only removes paths under Forge-owned storage bases")
         if path.is_dir():
             shutil.rmtree(path)
         else:

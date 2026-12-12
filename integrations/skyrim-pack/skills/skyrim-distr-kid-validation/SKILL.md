@@ -35,6 +35,8 @@ and `kid-authoring`.
 - key-specific field layouts;
 - one-to-seven normal fields and one-to-four linked fields;
 - field-aware LevelFilters, TraitFilters, count/index, and Chance;
+- the four filter gates (ALL, ANY, NONE, NOT) are ANDed with each other: `*partial + exact(Gender == Female)`
+  requires both, so an exact gate silently narrows every `*partial` row it shares a file with;
 - trailing semicolon comments;
 - `Weapon =` rejection while `Item =` remains valid.
 

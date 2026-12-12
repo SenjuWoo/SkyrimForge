@@ -73,6 +73,51 @@ class V41CompletionTests(unittest.TestCase):
             with self.assertRaises(SafetyError):
                 compile_scripts(config, [source], config.workspace_root / "pex2", imports=[imports], flags_file=flags, approved=True)
 
+    def test_papyrus_batch_that_drops_a_script_falls_back_and_normalizes(self):
+        # Regression (lesson inbox): a -all batch can exit 0, report every script compiled, and
+        # still write fewer PEX files. The missing output must force the per-script fallback, and
+        # compiled PEX ships with zeroed timestamps and blank user/machine header strings.
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with patch("pathlib.Path.home", return_value=root):
+                config = load_config(root / "config.toml")
+            config.allow_external_processes = True
+            flags = root / "TESV_Papyrus_Flags.flg"; flags.write_text("flags\n", encoding="utf-8")
+            imports = root / "imports"; imports.mkdir()
+            first = root / "First.psc"; first.write_text("ScriptName First extends Quest\n", encoding="utf-8")
+            second = root / "Second.psc"; second.write_text("ScriptName Second extends Quest\n", encoding="utf-8")
+
+            worker = root / "drop_compiler.py"
+            worker.write_text(
+                "import pathlib,struct,sys\n"
+                "src=pathlib.Path(sys.argv[1])\n"
+                "out=next(pathlib.Path(a[3:]) for a in sys.argv if a.startswith('-o='))\n"
+                "out.mkdir(parents=True,exist_ok=True)\n"
+                "def wstr(t):\n"
+                "    r=t.encode('cp1252'); return struct.pack('>H',len(r))+r\n"
+                "def make(stem):\n"
+                "    return (struct.pack('>I',0xFA57C0DE)+bytes([3,0])+struct.pack('>H',1)+struct.pack('>Q',4242)\n"
+                "            +wstr('C:\\\\build\\\\'+stem+'.psc')+wstr('alice')+wstr('PC-1')\n"
+                "            +struct.pack('>H',1)+wstr(stem)+bytes([1])+struct.pack('>Q',777)\n"
+                "            +struct.pack('>H',0)+struct.pack('>H',0)+struct.pack('>H',0))\n"
+                "if src.is_dir():\n"
+                "    names=sorted(p.stem for p in src.glob('*.psc'))\n"
+                "    (out/(names[0]+'.pex')).write_bytes(make(names[0]))  # drops the rest, still exits 0\n"
+                "else:\n"
+                "    (out/(src.stem+'.pex')).write_bytes(make(src.stem))\n",
+                encoding="utf-8",
+            )
+            config.tools["papyrus_compiler"] = ToolConfig(executable=worker, sha256=sha256_file(worker), timeout_seconds=30)
+            report = compile_scripts(config, [first, second], config.workspace_root / "pexdrop", imports=[imports], flags_file=flags, approved=True)
+            self.assertEqual(report["result"], "PASS", report)
+            self.assertEqual(report["compiler_starts"], 2)
+            from skyrim_forge.pex import header
+            for stem in ("First", "Second"):
+                found = header((config.workspace_root / "pexdrop" / f"{stem}.pex").read_bytes())
+                self.assertEqual((found["user"], found["machine"], found["source"]), ("", "", f"{stem}.psc"), stem)
+                self.assertEqual((found["compile_time"], found["debug_time"]), (0, 0), stem)
+            self.assertTrue(all("user" in row["normalized"] for row in report["compiled"]), report["compiled"])
+
     def test_v41_mcp_surface_is_complete(self):
         expected = {
             "forge_capabilities", "forge_framework_build", "forge_papyrus_analyze", "forge_papyrus_compile",
