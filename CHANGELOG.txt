@@ -1,3 +1,7 @@
+## 6.16.3 (2026-12-12)
+
+- Fixed: the post-release evidence commit reddened CI's Development preflight. `scripts/preflight.py` counts files changed after a tag to decide STALE_VERSION, and its EVIDENCE set (STATE.md, PLAN.md, the reports) did not include the new `QUALITY.md`, so reassessing the quality record in the evidence commit read as a product change after v6.16.2. `QUALITY.md` is now evidence like STATE.md. No shipped behaviour changes; the 6.16.2 archives are unaffected.
+
 ## 6.16.2 (2026-12-12)
 
 - Fixed: an update aborted when the shared-Python patch advance failed. `Update-SharedPython` ran the pymanager same-feature-line patch update through the fatal `Invoke-Checked`, so files held open by running apps (the normal case while an agent is updating Forge) rolled the whole update back to the previous version even though Forge runs fine on the current durable runtime. The patch update is now best-effort: it warns and continues, and `test_standalone_toolchain` pins the non-fatal behaviour with the injected-failure probe. Found by the 6.16.1 live-install update, which rolled back cleanly to 6.15.1; no install took a partial payload. The lesson-inbox report of this defect is folded and closed.
