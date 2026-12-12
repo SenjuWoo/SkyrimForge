@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Version: 6.16.4 (local candidate; 6.16.3 `2b33fdd` shipped and was live-installed, then superseded by this cycle). 6.16.0–6.16.2 were likewise published and superseded the same day (see log). Last good release before the 6.16 line: 6.15.1, kept as the installer's backup.
+- Version: 6.16.4 (shipped `8f832d7`, tag v6.16.4; live install updated to 6.16.4 and verified). 6.16.0–6.16.3 were likewise published and superseded the same day (see log). Last good release before the 6.16 line: 6.15.1, kept as the installer's backup.
 - Goal of 6.16.0: the AI-first contract the finished forges shipped on 2026-12-11 (GPU-Forge 0.2.2, Minecraft-Forge 1.15.2, Risk-Of-Rain-2-Forge 1.17.2 and siblings): `--json` accepted everywhere with a compact form, generated capabilities/plan routing, a lean opt-in MCP bridge, and a shared agent-contract test — adapted to Forge's 118-command surface without breaking the pretty default or the 75-tool server.
 - Interface: one CLI (`forge`, 118 commands, JSON on stdout, error JSON on stderr, exit 0 ok / 1 findings / 2 named failure / 3 bug; `--json` anywhere gives the compact one-line form; `--read-root DIR` grants one-invocation read access outside configured roots, writes still workspace-only), an opt-in MCP server (75 tools), and the lean stdio bridge `forge_mcp.py` (4 tools: plan, capabilities, doctor, run; run reaches the CLI-only commands). New: `guide [topic]`, `verify [--quick]`. Cold start: `doctor`, `capabilities`, `plan`, `guide`, `facts`, `architect-recommend`, `quality-plan`; see `AGENTS.md`.
 - Pack: 43 Forge skills in `integrations/skyrim-pack/skills`. houseCARL's seven skills are installed from the installed houseCARL release by `Install-Skyrim-Pack.ps1`; `housecarl-tools.json` is the tool surface Forge's skills are tested against.
@@ -25,7 +25,7 @@
 
 ## Next
 
-NEXT ACTION: finish the 6.16.4 release (RELEASING.md steps 4-7), then the evidence commit. The lesson inbox then holds exactly one file — the Papyrus string-table-ordering remainder, consciously deferred below.
+NEXT ACTION: none open for the 6.16 line beyond the standing items below (runtime proof; Papyrus string-sort remainder; typed-MCP design decision). If a future release starts, resume at the first missing step of `RELEASING.md`; the 6.16.4 log entry says "Shipped" and "Live install".
 
 Open items, in order of value:
 
@@ -40,7 +40,7 @@ Build/run: `forge.cmd self-test`; quick gate `python scripts/preflight.py`; rele
 
 Newest first. Each entry records what was verified for that release at the time.
 
-### Forge 6.16.4: lesson-inbox folds, --read-root, reproducible PEX (2026-12-12, local candidate)
+### Forge 6.16.4: lesson-inbox folds, --read-root, reproducible PEX (2026-12-12)
 - `--read-root DIR` (repeatable root flag): one-invocation read access outside configured roots; writes still workspace-only, nothing persisted. Read refusals teach it. Proven live: `tool-configure` for PyNifly first refused exit 2 naming accepted roots, then passed with the flag.
 - `pex.normalize_header` + `pex.header`: zero compile/debug timestamps, source reduced to basename, user/machine blanked (mutated bytes must still parse). `papyrus-compile` normalizes staged output and records fields per script; `release-validate` FAILs shipped PEX with compiler identity. Batch-drop regression test added (fallback itself landed in 6.15.1). Remainder consciously open: string-table/member ordering sort (needs full object parser/writer + decompile-equal proof) — the inbox's one remaining file.
 - Refusals name accepted folders in maintenance/release/toolchain/loot; service nexus writers raise SafetyError with workspace root instead of bare FileExistsError.
@@ -48,6 +48,7 @@ Newest first. Each entry records what was verified for that release at the time.
 - Live config: PyNifly re-pinned to 30.4.0 (`bdd87b58...`, exists + hash_match). `go test -race` now runs locally (WinLibs gcc 16.2.0 on PATH): PASS, closing the standing local-only gap in the validator.
 - `AGENTS.md` verify/bridge loop lines applied (protected-file gate accepted them with the operator present).
 - Native helpers rebuilt for 6.16.4 (Go 1.27.4, twice byte-identical: win `94777e00...`, linux `4dace90a...`).
+- Shipped: commit `8f832d7`, tag v6.16.4; validator exits 0 locally on every category including go race (first full local PASS); CI on that SHA all checks success including Publish release; alerts 0/0/0; all 7 assets downloaded and `sha256sum -c` clean; extracted ZIP: version 6.16.4, doctor PASS, bridge `--check` ok, `--read-root` read past the safety gate. Live install: `Update-Forge.ps1 -ReleaseVersion 6.16.4` installed; installed copy verified: version 6.16.4, doctor PASS, PyNifly tool-status exists+hash_match.
 
 ### Forge 6.16.3: QUALITY.md is preflight evidence (2026-12-12)
 - Found by CI on the 6.16.2 evidence commit (`806c5d4`): Development preflight FAIL, `STALE_VERSION — 1 product file(s) after v6.16.2: QUALITY.md`. `scripts/preflight.py`'s EVIDENCE set lacked the new quality record, so the evidence commit itself read as an unbumped product change. Fix: `QUALITY.md` joins EVIDENCE next to STATE.md/PLAN.md. Because `scripts/preflight.py` is itself a product file, the fix bumps to 6.16.3 by the repo's own rule (product change after a tag without a bump is the error). No shipped behaviour changes; 6.16.2 archives and the 6.16.2 live install are unaffected except supersession.
