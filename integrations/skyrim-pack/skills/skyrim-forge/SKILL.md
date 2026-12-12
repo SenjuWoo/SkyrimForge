@@ -38,10 +38,29 @@ installation, not an optional skip.
 | Architecture before writing | `forge architect-recommend request.json` (`NEEDS_INPUT` when the brief is vague) |
 | Which checks apply | `forge quality-plan --types <types>`, then `forge quality-audit report.json` |
 | Evidence for a mod folder | `forge check <mod folder>`: `static`, `compiled`, `packaged`, `runtime` |
+| Quick orientation | `forge guide` (topics: `workflow`, `mcp`, `errors`, `release`) |
+| Fast health verdict | `forge verify --quick` (self-test only) or `forge verify` (self-test + doctor) |
 
 Every command prints JSON on stdout. Exit 0 ok, 1 findings, 2 named failure, 3 Forge bug. A
 failure prints JSON on stderr with `message`, `usage`, `example`, and for a refused path
 `accepted_roots`; an unknown command adds `did_you_mean`. Read it instead of guessing a retry.
+
+## Agent surface (6.16+)
+
+- `--json` anywhere in the line (`forge doctor --json`, `forge --json doctor`) selects the compact
+  one-line form on stdout and stderr. Agents should always pass it; the pretty multi-line form
+  remains the human default. `--json` after the command is accepted (it is stripped, not an error).
+- MCP, two doors: the typed opt-in server (`forge mcp`, 75 tools, `--surface compact` for loaded
+  clients) and the lean stdio bridge `forge_mcp.py` beside the CLI — 4 tools (`skyrimforge_plan`,
+  `skyrimforge_capabilities`, `skyrimforge_doctor`, `skyrimforge_run`); `run` reaches every
+  CLI-only command. Handshake without a client: `python forge_mcp.py --check`.
+- `forge --read-root DIR` (repeatable, before the command) grants read access under DIR for that
+  one invocation — for projects mirrored outside Forge's configured roots. Writes still require
+  the workspace; nothing is persisted. A read refusal names `accepted_roots` and teaches the flag.
+- `forge guide [topic]` prints the short agent quickstart; `forge verify [--quick]` is the
+  self-test verdict in seconds (add doctor without `--quick`).
+- `forge plan "<goal>"` routes 22 goal shapes (follower mod, plugin inspect, FOMOD, SKSE, fps,
+  crash log, dialogue, ...) to typed commands; `forge capabilities` is the generated catalog.
 
 ## Hard rules
 
