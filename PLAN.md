@@ -1,6 +1,24 @@
-# Current plan (2026-12-03)
+# Current plan (2026-12-12)
 
-Target: 6.15.0, an owner upgrade pass (start `cc37864`, 6.14.0). Earlier per-release plans are in Git history; `STATE.md` holds the verified outcome of each release.
+Target: 6.16.0, the AI-first contract (start `1b397c2`, 6.15.1). Earlier per-release plans are in Git history; `STATE.md` holds the verified outcome of each release.
+
+## 6.16.0 AI-first contract
+
+Reference: the finished forges' 2026-12-11 commits (`--json` everywhere, capabilities/plan, optional MCP bridge) — GPU-Forge 0.2.2 `9a3fee4`, Minecraft-Forge 1.15.2 `c2cf68b`, Risk-Of-Rain-2-Forge 1.17.2 `1e12992`. Baseline at `1b397c2`: preflight FAIL (stale manifest on `.gitignore` + `docs/LOCAL-TOOL-COVERAGE.md`, the post-release CLibDT commit); `forge doctor --json` exit 2; `plan "make a follower mod"` INCOMPLETE; no `guide`/`verify`/`forge_mcp.py`.
+
+| ID | Task | Status | Depends on | Verify | Evidence |
+|---|---|---|---|---|---|
+| A1 | `--json` accepted anywhere, compact one-line stdout/stderr; pretty stays default | complete | - | `cmd:python -m unittest tests.test_agent_contract` | `cmd:python -m unittest tests.test_agent_contract tests.test_cli_contract tests.test_cli_errors tests.test_cli_examples` (26 tests OK) |
+| A2 | `forge guide [topic]` and `forge verify [--quick]` with cli_help entries | complete | A1 | `cmd:forge guide mcp --json; forge verify --quick --json` | agent-contract `test_guide_and_verify`; examples test parses both |
+| A3 | Lean stdio MCP bridge `forge_mcp.py` (plan/capabilities/doctor/run, `--check`) | complete | A1 | `cmd:python forge_mcp.py --check` | ok=true, 4 tools, 118 commands indexed; handshake in agent-contract test |
+| A4 | `plan` routes 15 -> 22 in both SKYRIM-FACTS.json mirrors | complete | - | `cmd:forge plan "make a follower mod" --json` | 9 probe goals route to their top route (follower/inspect/FOMOD/SKSE/crash/load-order/fps/quest/dialogue) |
+| A5 | Agent-contract test (shared forge shape + Skyrim compact/guide/verify) | complete | A1-A4 | `cmd:python -m unittest tests.test_agent_contract` | 7 tests OK |
+| A6 | Version 6.16.0 mirrors, Go helpers rebuilt twice byte-identical, changelog | complete | A1-A5 | `cmd:python scripts/preflight.py` | win `be4d9c9d...` linux `2b0841cf...` both builds; mirrors enforced by validator version category |
+| A7 | Pre-existing local gate failures fixed at cause (stale manifest regenerated; toolchain test scans tracked files; two CRLF working copies renormalized to declared LF) | complete | - | `cmd:python -m unittest tests.test_packaging tests.test_toolchain_v42` | packaging integrity OK after renormalization |
+| R1 | Full gate: validate_repository --scope full --write-reports (twice), full suite, startup timings | complete | A6-A7 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | see VALIDATION.json; `go test -race` NOT RUN locally (no C compiler on this machine), CI ubuntu gate owns it |
+| R2 | Commit locally; push/tag/release/live-install on operator call | pending | R1 | `cmd:git log --oneline -1` | STATE.md NEXT ACTION |
+
+Decisions: `--json` means compact (agents pass it to every forge; humans keep pretty). The 75-tool server stays; the bridge is additive and its `run` covers the CLI-only commands without schema growth. Version bump is a minor (new commands), no pin moves.
 
 ## Baseline at `cc37864`
 

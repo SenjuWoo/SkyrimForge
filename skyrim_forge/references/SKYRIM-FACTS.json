@@ -52,13 +52,13 @@
     {"id": "bethini", "nexus": 631, "game": "site", "name": "Bethini Pie (Performance INI Editor)"}
   ],
   "routes": [
-    {"goal": "new quest or smoke-test mod without the Creation Kit", "keywords": ["new quest", "smoke", "start game enabled", "quest script", "new record"], "commands": ["worker-build", "records-new", "records-validate", "check"]},
+    {"goal": "new quest or smoke-test mod without the Creation Kit", "keywords": ["quest", "new quest", "smoke", "start game enabled", "quest script", "new record"], "commands": ["worker-build", "records-new", "records-validate", "check"]},
     {"goal": "find a record or EditorID in the load order", "keywords": ["find", "editorid", "editor id", "formkey", "where is"], "commands": ["records-index", "records-find", "records-show", "record-conflicts"]},
     {"goal": "override or patch a record", "keywords": ["override", "patch", "forward", "conflict", "winning"], "commands": ["records-override", "records-overlap", "records-conflicts", "records-validate"]},
     {"goal": "edit a plugin as text", "keywords": ["yaml", "text", "spriggit", "diff plugin", "source of truth"], "commands": ["spriggit-export", "spriggit-build", "spriggit-roundtrip"]},
     {"goal": "compile Papyrus and read errors", "keywords": ["papyrus", "compile", "psc", "pex", "script error"], "commands": ["papyrus-analyze", "papyrus-check", "papyrus-compile", "pex-info"]},
-    {"goal": "check a mesh and its textures", "keywords": ["nif", "mesh", "texture path", "blender", "model"], "commands": ["nif-info", "nif-refs", "nif-blender"]},
-    {"goal": "make a voice line", "keywords": ["voice", "lip", "fuz", "xwm", "dialogue audio", "wav"], "commands": ["voice-generate", "audio-encode", "audio-lip", "audio-inspect", "voice-path-validate"]},
+    {"goal": "check a mesh and its textures", "keywords": ["nif", "mesh", "texture", "texture path", "dds", "blender", "model"], "commands": ["nif-info", "nif-refs", "nif-blender", "texture-inspect"]},
+    {"goal": "make a voice line", "keywords": ["voice", "voiceover", "voice line", "lip", "fuz", "xwm", "dialogue", "dialogue audio", "wav"], "commands": ["voice-generate", "audio-encode", "audio-lip", "audio-inspect", "voice-path-validate"]},
     {"goal": "read or build a BSA archive", "keywords": ["bsa", "archive", "extract", "pack", "lz4"], "commands": ["bsa-info", "bsa-extract", "bsa-pack"]},
     {"goal": "test the mod in game", "keywords": ["deploy", "test in game", "install to data", "undeploy"], "commands": ["check", "deploy", "undeploy"]},
     {"goal": "run a Creation Kit job", "keywords": ["facegen", "creation kit", "generate lips", "seq", "convert to esl", "export dialogue"], "commands": ["ck-info", "ck-run", "seq-build"]},
@@ -66,6 +66,13 @@
     {"goal": "look something up on Nexus", "keywords": ["nexus", "requirement", "mod page", "mod id"], "commands": ["nexus-find", "nexus-mod", "facts"]},
     {"goal": "install or update the pinned toolchain", "keywords": ["tool", "install", "spriggit", "caprica", "champollion", "pynifly", "sync"], "commands": ["tools-lock-status", "tools-sync", "toolchain-status"]},
     {"goal": "validate BodySlide or INI files", "keywords": ["bodyslide", "slider", "ini", "preset"], "commands": ["data-validate", "lint"]},
-    {"goal": "write SPID, KID, BOS or SkyPatcher configs", "keywords": ["spid", "kid", "bos", "skypatcher", "distribution", "_distr", "_kid", "_swap"], "commands": ["lint", "framework-plan-validate", "framework-build"]}
+    {"goal": "write SPID, KID, BOS or SkyPatcher configs", "keywords": ["spid", "kid", "bos", "skypatcher", "distribution", "_distr", "_kid", "_swap"], "commands": ["lint", "framework-plan-validate", "framework-build"]},
+    {"goal": "inspect or identify a file (plugin, archive, mesh, texture, script)", "keywords": ["inspect", "examine", "identify", "look at", "what is in", "contents", "header"], "commands": ["plugin-info", "record-query", "archive-info", "bsa-info", "pex-info", "nif-info", "texture-inspect"]},
+    {"goal": "build a new plugin (follower, weapon, armor, spell, item, race...)", "keywords": ["follower", "companion", "npc", "weapon", "armor", "armour", "outfit", "spell", "magic", "perk", "race", "item", "potion", "enchantment", "new plugin", "plugin mod", "esp", "esl"], "commands": ["plugin-plan-validate", "plugin-build", "records-validate", "check", "facts"]},
+    {"goal": "build or test a FOMOD installer", "keywords": ["fomod", "installer", "install wizard", "optional files", "module"], "commands": ["fomod-validate", "fomod-scaffold", "fomod-build", "fomod-simulate", "fomod-test-install"]},
+    {"goal": "write an SKSE native plugin (C++ DLL)", "keywords": ["skse", "native", "dll", "native plugin", "mod code", "gameplay code"], "commands": ["native-plan-validate", "native-scaffold", "native-build", "skse-inspect-pe", "skse-audit-imports"]},
+    {"goal": "measure or compare frame-time performance", "keywords": ["performance", "fps", "lag", "stutter", "frame time"], "commands": ["perf-compare", "perf-ingest", "quality-plan"]},
+    {"goal": "resolve the load order or sort plugins", "keywords": ["load order", "plugin order", "sorted", "sorting", "loot"], "commands": ["load-order", "plugins", "record-conflicts", "records-index"]},
+    {"goal": "triage a crash or a startup error log", "keywords": ["crash", "ctd", "crash log", "error log", "startup error"], "commands": ["doctor", "framework-correlate-logs", "check"]}
   ]
 }

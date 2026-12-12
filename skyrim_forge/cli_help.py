@@ -48,6 +48,8 @@ COMMANDS: dict[str, tuple[str, list[str]]] = {
     "knowledge-lookup": ("Look up one Skyrim source/API registry entry by id.", ["knowledge-lookup", "commonlibsse_ng"]),
     "facts": ("Search the tiered Skyrim facts and verified Nexus page ids.", ["facts", "SKSE"]),
     "plan": ("Rank goal routes for a plain-English goal and list the Forge commands to run.", ["plan", "add a voiced line with lip sync"]),
+    "guide": ("Read the agent workflow: cold start, MCP surfaces, exit codes or the release chain.", ["guide", "mcp"]),
+    "verify": ("Run the built-in self-test (and doctor, unless --quick) and end with a failures list.", ["verify", "--quick"]),
     "quality-plan": ("List the evidence dimensions a quality report needs for the given mod types.", ["quality-plan", "--types", "papyrus,native"]),
     "quality-audit": ("Audit a quality evidence report; missing runtime evidence stays UNVERIFIED.", ["quality-audit", MOD + r"\quality-report.json"]),
     "check": ("Run every validator that applies to a mod folder and report the evidence tier reached.", ["check", MOD, "--package", WS + r"\Release\My Mod 1.0.0"]),

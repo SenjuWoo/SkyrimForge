@@ -1,13 +1,13 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-12-04T08:52:51Z",
+    "created": "2026-12-06T00:27:03Z",
     "creators": [
-      "Tool: Skyrim Forge validator 6.15.1"
+      "Tool: Skyrim Forge validator 6.16.0"
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.15.1/64352754b2a3",
+  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.16.0/1b397c2f65c6",
   "files": [
     {
       "SPDXID": "SPDXRef-File-.editorconfig",
@@ -44,7 +44,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "c82899e8370937d2ba4f6fe7440599c1f2db17b95da5c5c2d3da393c1212454e"
+          "checksumValue": "34fe0a3a348e800996703f97e067cd8cc39ade311b6dbdb839cae83aa8119c71"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -104,7 +104,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "44d83a84e84c8ae34e1cf37509365c522fc5dd054d5fa1535900980ec46e2d0a"
+          "checksumValue": "e73f69b505a07bdd7ba5b1079802585c3b987c7be0c2b1574316e32a528b491e"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -119,7 +119,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "292da2dbca4e097a91f1a4bb812fbb2b40213bd5cd5584dd2bef7ff3c014bf64"
+          "checksumValue": "e73f69b505a07bdd7ba5b1079802585c3b987c7be0c2b1574316e32a528b491e"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -224,7 +224,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "5100feb7eb1d46766cf161d140b45783aa04c160d0a3c1a596c8c8d8c04a9536"
+          "checksumValue": "80a88fd6644d8b3bd93775e14221a4b4f84562879d94f066bdbf30d04d37447e"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -494,7 +494,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "8a3f4d0b29a94a8c7d1a3dc4cd5f280fe98ebdbb4899a2aaee66d1dd60e44e5c"
+          "checksumValue": "667f06b85f8162df976791c58e43cab70820faf73b8a67fed0a00c2cd8910de2"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -1249,6 +1249,21 @@
       ],
       "copyrightText": "NOASSERTION",
       "fileName": "./forge_build_backend.py",
+      "licenseConcluded": "MIT",
+      "licenseInfoInFiles": [
+        "MIT"
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-File-forge-mcp.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7c6fe99018226e4ff2fa5cde178a6524ce954dae7c70f0e07e603f0283ca9e82"
+        }
+      ],
+      "copyrightText": "NOASSERTION",
+      "fileName": "./forge_mcp.py",
       "licenseConcluded": "MIT",
       "licenseInfoInFiles": [
         "MIT"
@@ -3284,7 +3299,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "26bc82f236d6863e777484efe9b1f14a92e46354836fdab7f14dfe3ac1af8d24"
+          "checksumValue": "5e124f56a3d4fb583f9b7afde9dd311784d36086ea5ec79f45f5ec06a6db960d"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3314,7 +3329,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "ce3c9bad542d0a36a3cf5b1f0a5b937bc17a46de4d87c690e711bfb06012066c"
+          "checksumValue": "133bcc9769db1369b24c696893f08cd8bbd5129b4fb0dc82a3f2857f0b1ed5bf"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3329,7 +3344,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "a1d25727121386a27fc086cbd14d4580d38933ba44a33dc1509e8f1c7c6b64df"
+          "checksumValue": "2afbb4a9df5b40bd9d3e97090d431f660aff235203cd9b8a099f5973db550363"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3464,7 +3479,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "061816b9b594968afaaf4412d7a3f8d3a16ecbad32ec9ac1a334f38d516f1b50"
+          "checksumValue": "608512479983589b369e6c73dc6f027350c2c711f3e617e94c9ac50bbfb873dc"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3974,7 +3989,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "dd31698a0c9ff3a0bd9dd9f3437ebdbeb9eef2b439eacbfd56804a30669f862e"
+          "checksumValue": "169e7ac275047198c8eac345c289e7fd1b3f0a3a0bf904940d5175770cd19c63"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -4139,7 +4154,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b1c0ada8feba5d6a2ba2001c49d4fa96ebddab08a5d9e5ae0eec508815f7a2b6"
+          "checksumValue": "2b0841cfded92507c7c175e374e825f903d3337c91dc583d840ddeb4b1cf7538"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -4154,7 +4169,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "8919fc6eb746f73ea62c00994ff9a2865d73d64209929400bf1c42dd95ec1562"
+          "checksumValue": "be4d9c9d1c3dcd2f5488e8f31f624c52c30738dc0a1a342485c662ce8a26d2fa"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -4229,7 +4244,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "ebdbfa8c5de557aad762d6a5bdecade43fa5a2f09b464db895f13c8ab9dee073"
+          "checksumValue": "87b23233c81f748a97e6e686af2f7dfef6e18181c70e8dd612bdd00a9090556f"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -4244,7 +4259,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "08a4d49b5f2d36cf04abbd5b8bc487d021077895d4cac10767c35b1374986c36"
+          "checksumValue": "30e246d023bb7fd46358bfcf89b780af9cda99872ddc10e026c74a9e908c848a"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -4589,7 +4604,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "2b92938db936c875e49c57c99c51520d36ec206a6247d5cc03dc046e15509b2b"
+          "checksumValue": "ca4d44a957e346a682d8452413bcd011e421ac631cd5c9e2f4d4d5ee933981d2"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5099,7 +5114,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "061816b9b594968afaaf4412d7a3f8d3a16ecbad32ec9ac1a334f38d516f1b50"
+          "checksumValue": "608512479983589b369e6c73dc6f027350c2c711f3e617e94c9ac50bbfb873dc"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5414,7 +5429,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "2ba69a63fe82ec3ffac135eb1cc02f774f307a0a367345ef7be5740089d66fe4"
+          "checksumValue": "31e55adbab6f64fd9ebf308505ff4c666eb890670a5e85fa6fd7adb74173e7ce"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5609,7 +5624,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "37ca90a1ff5476fd81738af39721108f7423f97886d74c371ba38d725abd3289"
+          "checksumValue": "6a4e96c536a324a841a18fb46de0b95f6816ed536b36c6570abd85d248a74d84"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5684,7 +5699,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "811e07b4ba01ff661d6725542d848e190712cce1af6ed9c7eaf46697e6e5dc78"
+          "checksumValue": "c6d2f854cb45b2d34922fd3ab3b41ef809ded35e52867a3f85969d4e4bf6a182"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5699,7 +5714,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "107e84661d74aa468e79673301d613860429de620880f549c7721ff06003f9db"
+          "checksumValue": "34d2f46c3698e6190c6321bff52689eb1047f9e2d2028e4970fb7abf0ea9dcd0"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5734,6 +5749,21 @@
       ],
       "copyrightText": "NOASSERTION",
       "fileName": "./tests/test_adapter_outputs.py",
+      "licenseConcluded": "MIT",
+      "licenseInfoInFiles": [
+        "MIT"
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-File-tests-test-agent-contract.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "431c7d969ffa686b5108735fe676d7e9ae94245240d2114910fcf47aa1965f42"
+        }
+      ],
+      "copyrightText": "NOASSERTION",
+      "fileName": "./tests/test_agent_contract.py",
       "licenseConcluded": "MIT",
       "licenseInfoInFiles": [
         "MIT"
@@ -6644,7 +6674,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b0e07252e1840225e9902617cce038ff2f3e7e0cf6732952be4421f36234aa16"
+          "checksumValue": "93db9634fbb6213e6b54b433d23395cc679777f63d351a4f8a91beb29a1eb1f5"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -6839,7 +6869,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "fe2b5ed50a0948e41038165592f4ed54211dc43d81bd1b558d55bb44d15d47a7"
+          "checksumValue": "b4ce35a3c3bab187e79773550d97b9755769c3d3cd64e8ecb03614c558424bf5"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -6959,7 +6989,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b2cf09f49cfbf85a3b8eda222171aa10d929b9976a8bd83f2432a091bff8521e"
+          "checksumValue": "35a5f727c410098652f63526101b2c07c2c34b2e2341a6455cab02beb1412d6e"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -6989,7 +7019,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b1c0ada8feba5d6a2ba2001c49d4fa96ebddab08a5d9e5ae0eec508815f7a2b6"
+          "checksumValue": "2b0841cfded92507c7c175e374e825f903d3337c91dc583d840ddeb4b1cf7538"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7004,7 +7034,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "8919fc6eb746f73ea62c00994ff9a2865d73d64209929400bf1c42dd95ec1562"
+          "checksumValue": "be4d9c9d1c3dcd2f5488e8f31f624c52c30738dc0a1a342485c662ce8a26d2fa"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7015,7 +7045,7 @@
       ]
     }
   ],
-  "name": "Skyrim-Forge-6.15.1",
+  "name": "Skyrim-Forge-6.16.0",
   "packages": [
     {
       "SPDXID": "SPDXRef-Package-Forge",
@@ -7029,9 +7059,9 @@
       ],
       "name": "Skyrim Forge",
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "e2bd22d50ca6a84b7b7f3adcb44f91d0a9bed3c1"
+        "packageVerificationCodeValue": "bf22cb4ab93c6a3e71efcd58a3289632477c30a3"
       },
-      "versionInfo": "6.15.1"
+      "versionInfo": "6.16.0"
     },
     {
       "SPDXID": "SPDXRef-Package-HouseCARL-Skills",
@@ -7047,7 +7077,7 @@
       "packageVerificationCode": {
         "packageVerificationCodeValue": "8bc60fc4166e460b9b87bc3b5cbe3ebd527f123b"
       },
-      "versionInfo": "6.15.1"
+      "versionInfo": "6.16.0"
     },
     {
       "SPDXID": "SPDXRef-Package-SPDX-Schema",
@@ -7494,6 +7524,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-File-forge-build-backend.py",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-Forge"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-File-forge-mcp.py",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-Package-Forge"
     },
@@ -8989,6 +9024,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-File-tests-test-adapter-outputs.py",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-Forge"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-File-tests-test-agent-contract.py",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-Package-Forge"
     },
