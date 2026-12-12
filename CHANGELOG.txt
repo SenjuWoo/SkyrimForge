@@ -1,3 +1,7 @@
+## 6.16.2 (2026-12-12)
+
+- Fixed: an update aborted when the shared-Python patch advance failed. `Update-SharedPython` ran the pymanager same-feature-line patch update through the fatal `Invoke-Checked`, so files held open by running apps (the normal case while an agent is updating Forge) rolled the whole update back to the previous version even though Forge runs fine on the current durable runtime. The patch update is now best-effort: it warns and continues, and `test_standalone_toolchain` pins the non-fatal behaviour with the injected-failure probe. Found by the 6.16.1 live-install update, which rolled back cleanly to 6.15.1; no install took a partial payload. The lesson-inbox report of this defect is folded and closed.
+
 ## 6.16.1 (2026-12-12)
 
 - Fixed: the 6.16.0 archives omitted `forge_mcp.py`. The bridge was tracked and hashed in the manifest but missing from `PRODUCT_FILES` in `skyrim_forge/delivery.py`, so the release ZIP, wheel and sdist shipped without it while the repository tests stayed green (they exercise the working tree, not the shipped file set). It is now a product file and `test_cli_shim` pins that. Update installs straight to 6.16.1; no other 6.16.0 behaviour changed.
