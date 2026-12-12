@@ -25,7 +25,7 @@ Reference: the finished forges' 2026-12-11 commits (`--json` everywhere, capabil
 | A11 | 6.16.4: folds — --read-root, PEX normalize + release flag, refusal accepted-roots, 3 skill fixes, AGENTS loop, PyNifly re-pin | complete | R4 | `cmd:python -m unittest tests.test_pex_header tests.test_cli_errors` | focused 37 OK; tool-configure refused then passed with --read-root; 7 lessons closed, Papyrus string-sort remainder open |
 | R5 | 6.16.4 gate (race now local), publish, live update, evidence commit | complete | A11 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `8f832d7` tag v6.16.4; validator exit 0 incl. race locally; assets verified; live install on 6.16.4 |
 | A12 | 6.16.5: master skyrim-forge skill teaches the 6.16 agent surface (operator-caught skip) | complete | R5 | `cmd:forge guide --json` | guide topics verified live (`workflow/mcp/errors/release`); installed skill copies hash-identical |
-| R6 | 6.16.5 gate, publish, live update, skill-sync check, evidence commit | complete | A12 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | see STATE release log |
+| R6 | 6.16.5 gate, publish, live update, skill-sync check, evidence commit | complete | A12 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `d4f4a83` tag v6.16.5; assets verified; live install on 6.16.5; 43 skills identical in every home (Kimi via -ReplaceEdited) |
 
 Decisions: `--json` means compact (agents pass it to every forge; humans keep pretty). The 75-tool server stays; the bridge is additive and its `run` covers the CLI-only commands without schema growth. Version bump is a minor (new commands), no pin moves.
 
