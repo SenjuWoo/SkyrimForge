@@ -21,7 +21,7 @@ Reference: the finished forges' 2026-12-11 commits (`--json` everywhere, capabil
 | A9 | 6.16.2: shared-Python patch update wrap try/catch (6.16.1 live update rolled back to 6.15.1 intact) | complete | A8 | `cmd:python -m unittest tests.test_standalone_toolchain` | injected-failure probe survives; identical to the folded 2026-12-09 lesson |
 | R3 | 6.16.2 gate, publish, live update, evidence commit | complete | A9 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `55817c9` tag v6.16.2, live install verified; first evidence commit reddened preflight (A10) |
 | A10 | 6.16.3: QUALITY.md into preflight EVIDENCE (evidence commit read as STALE_VERSION product change after v6.16.2) | complete | R3 | `cmd:python scripts/preflight.py` | CI log on `806c5d4`: STALE_VERSION QUALITY.md; fix bumps version because scripts/preflight.py is a product file |
-| R4 | 6.16.3 gate, publish, live update, evidence commit (POST_RELEASE under the fix) | complete | A10 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | see VALIDATION.json + STATE release log; go race NOT RUN locally (no C compiler), CI ubuntu owns it |
+| R4 | 6.16.3 gate, publish, live update, evidence commit (POST_RELEASE under the fix) | complete | A10 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `2b33fdd` tag v6.16.3, all 17 checks success, assets verified, live install on 6.16.3; go race NOT RUN locally (no C compiler), CI ubuntu PASS |
 
 Decisions: `--json` means compact (agents pass it to every forge; humans keep pretty). The 75-tool server stays; the bridge is additive and its `run` covers the CLI-only commands without schema growth. Version bump is a minor (new commands), no pin moves.
 
