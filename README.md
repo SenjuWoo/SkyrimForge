@@ -2,7 +2,7 @@
 
 ![Skyrim Forge: the ice-blue Forge mark beside the tagline 'Typed, safety-first Skyrim SE/AE mod engineering for AI agents. Offline, free, MCP-ready.' and the note that game Data, saves and mod-manager staging stay read-only](docs/presentation/hero.png)
 
-# Skyrim Forge 6.16.5
+# Skyrim Forge 6.17.0
 
 [![CI](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/SkyrimForge?label=release&color=8EC8E8&labelColor=0d1117)](https://github.com/SenjuWoo/SkyrimForge/releases/latest)
@@ -166,7 +166,7 @@ Updates are explicit: `Update Forge.bat` or `Update-Forge.ps1 -CheckOnly`. The u
 
 ## MCP
 
-Forge serves the current **MCP `2026-07-28`** revision and the `initialize` handshake older clients still use, from one process. The full surface exposes 75 tools with annotations; `--surface compact` exposes four orthogonal tools for hosts with a server-slot or token ceiling. Oversized results spill to a workspace artifact instead of being truncated, and Grok's 8-server limit is handled by skipping registration rather than taking the last slot. The newest commands (records worker, Spriggit, native BSA/PEX/NIF, voice, deploy, Creation Kit) are CLI-only on the full surface; the lean bridge at the install root (`python forge_mcp.py`, tools `skyrimforge_plan/capabilities/doctor/run`) reaches them through its run tool, and `python forge_mcp.py --check` answers without a host. Every CLI command also accepts `--json` anywhere in the line for compact one-line output. See [docs/MCP.md](docs/MCP.md).
+Forge serves the current **MCP `2026-07-28`** revision and the `initialize` handshake older clients still use, from one process. The full surface exposes 114 tools with annotations; `--surface compact` exposes four orthogonal tools for hosts with a server-slot or token ceiling. Oversized results spill to a workspace artifact instead of being truncated, and Grok's 8-server limit is handled by skipping registration rather than taking the last slot. Five commands stay CLI-only by safety design (`gui`, `mcp`, `deploy`, `undeploy`, `ck-run` — they touch the game or launch processes); the lean bridge at the install root (`python forge_mcp.py`, tools `skyrimforge_plan/capabilities/doctor/run`) reaches them through its run tool, and `python forge_mcp.py --check` answers without a host. Every CLI command also accepts `--json` anywhere in the line for compact one-line output. See [docs/MCP.md](docs/MCP.md).
 
 ## Safety and evidence
 

@@ -4,8 +4,8 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 6.16.5
-Commit: d4f4a83a5bf0
+Version: 6.17.0
+Commit: 8cf7f21
 Date: 2026-12-12
 Assessor: meta/muse-ember-1.1 via Hermes (also the builder; every claim below is from a command run this session, not recalled state)
 Verdict: usable-with-gaps
