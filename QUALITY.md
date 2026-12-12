@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 6.16.5
-Commit: 7542ceb
+Commit: d4f4a83a5bf0
 Date: 2026-12-12
 Assessor: meta/muse-ember-1.1 via Hermes (also the builder; every claim below is from a command run this session, not recalled state)
 Verdict: usable-with-gaps
@@ -18,7 +18,7 @@ Bar: the finished forges' 2026-12-11 AI-first contract (GPU-Forge 0.2.2, Minecra
 | Robustness (errors, edge cases, bad input, other mods/apps) | 3 | run: 585+ unit tests pass; error JSON carries usage/example/fix/did_you_mean (test_cli_errors); seen: updater rollback restored 6.15.1 byte-intact after the patch-step abort; run: go test -race PASS locally (WinLibs gcc on PATH since 6.16.4). Gap: no in-game runtime proof, as recorded in STATE.md |
 | Code and data health (structure, no dead or copied leftovers) | 4 | run: validate_repository --scope full — files, powershell, python, native, packaging, sbom, mcp, version and go (race included, WinLibs gcc) all PASS locally since 6.16.4; run: preflight PASS with manifest mismatch empty |
 | Install, docs and packaging (a stranger can use it) | 4 | seen: 6.16.0 archives omitted forge_mcp.py (PRODUCT_FILES), caught only by extracting the published ZIP — fixed and pinned in 6.16.1; seen: 6.16.1 live update aborted on the shared-Python patch step — fixed in 6.16.2; run: 6.16.2 live install updated in place and verified from its own folder (version, doctor, verify --quick, bridge present), 6.15.1 kept as backup |
-| Evidence (what was really run or seen, not assumed) | 5 | run: 585 tests in validator; run: sha256sum -c clean on all 7 downloaded 6.16.0, 6.16.1 and 6.16.2 assets; run: two Go builds byte-identical per version; run: CI green on exact SHAs 00841fe, 0ab78f6 and 55817c9 (ubuntu gate includes go race PASS) with 0/0/0 alerts; run: live install of 6.16.2 updated and re-verified; seen: CI preflight STALE_VERSION on the 6.16.2 evidence commit traced to QUALITY.md missing from preflight EVIDENCE, fixed in 6.16.3; run: 6.16.3 CI all 17 checks green on 2b33fdd, assets hash-verified, live install updated to 6.16.3 and re-verified; run: 6.16.4 validator exit 0 locally (592 tests, go race PASS with WinLibs gcc), CI green on 8f832d7 incl. Publish release, assets hash-verified, live install on 6.16.4
+| Evidence (what was really run or seen, not assumed) | 5 | run: 585 tests in validator; run: sha256sum -c clean on all 7 downloaded 6.16.0, 6.16.1 and 6.16.2 assets; run: two Go builds byte-identical per version; run: CI green on exact SHAs 00841fe, 0ab78f6 and 55817c9 (ubuntu gate includes go race PASS) with 0/0/0 alerts; run: live install of 6.16.2 updated and re-verified; seen: CI preflight STALE_VERSION on the 6.16.2 evidence commit traced to QUALITY.md missing from preflight EVIDENCE, fixed in 6.16.3; run: 6.16.3 CI all 17 checks green on 2b33fdd, assets hash-verified, live install updated to 6.16.3 and re-verified; run: 6.16.4 validator exit 0 locally (592 tests, go race PASS with WinLibs gcc), CI green on 8f832d7 incl. Publish release, assets hash-verified, live install on 6.16.4; run: 6.16.5 validator exit 0, CI green on d4f4a83 incl. Publish release, assets hash-verified, live install on 6.16.5, all 43 pack skills hash-identical across repo/live/every skill home
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
