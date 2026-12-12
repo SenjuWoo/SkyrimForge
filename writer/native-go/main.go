@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 )
 
-const version = "6.16.2"
+const version = "6.16.3"
 
 type receipt struct {
 	Result string `json:"result"`

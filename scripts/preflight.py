@@ -21,7 +21,9 @@ if str(ROOT) not in sys.path:
 CRITICAL = ("tests.test_text_hygiene", "tests.test_vfs_sandbox", "tests.test_native_escaping",
             "tests.test_windows_paths", "tests.test_schedule_ownership", "tests.test_maintenance",
             "tests.test_freshness", "tests.test_publish_release")
-EVIDENCE = {"README.md", "AGENTS.md", "CHANGELOG.md", "CHANGELOG.txt", "STATE.md", "PLAN.md",
+# QUALITY.md is evidence too: it is reassessed in the post-release evidence commit, so counting it
+# as a product file after the tag made that commit STALE_VERSION (6.16.2 evidence commit, CI preflight).
+EVIDENCE = {"README.md", "AGENTS.md", "CHANGELOG.md", "CHANGELOG.txt", "STATE.md", "PLAN.md", "QUALITY.md",
             "DECISIONS.md", "MANIFEST.json", "VALIDATION.json", "BUILD-RECEIPT.json",
             "SBOM.spdx.json", "CHECKSUMS-SHA256.txt"}
 REPORTS = {"VALIDATION.json", "BUILD-RECEIPT.json", "MANIFEST.json", "SBOM.spdx.json", "CHECKSUMS-SHA256.txt"}

@@ -1,13 +1,13 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-12-12T04:59:51Z",
+    "created": "2026-12-12T05:08:24Z",
     "creators": [
-      "Tool: Skyrim Forge validator 6.16.2"
+      "Tool: Skyrim Forge validator 6.16.3"
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.16.2/55817c97f0f3",
+  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.16.3/806c5d4e3641",
   "files": [
     {
       "SPDXID": "SPDXRef-File-.editorconfig",
@@ -104,7 +104,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "51f950f2a500bc8adf02e9b383be8a1e89d1962b2efa110a9b7b508a9e7ccfdc"
+          "checksumValue": "005a0ba1a9e6097bd17d34c9e100107b5c2e6d6f1e64ba133b6ed2d2d5210f19"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -119,7 +119,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "51f950f2a500bc8adf02e9b383be8a1e89d1962b2efa110a9b7b508a9e7ccfdc"
+          "checksumValue": "005a0ba1a9e6097bd17d34c9e100107b5c2e6d6f1e64ba133b6ed2d2d5210f19"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -224,7 +224,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "348330380f2022b9064cf264a5d3b54eba23508f40bb5ccd5b873e53445fbf24"
+          "checksumValue": "e12239a4f80e5c92721ee6d66db86be175db654bef52c2c47420a3849ab4c1e8"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3299,7 +3299,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "333827c404b107f17d7d0f7a5e9d508b696e16e399b714e482b48d552fc6c4cf"
+          "checksumValue": "a47fb5681975d996dcda3032a0756d60cfca2d518060bc9cc0e0fa0d98ccc95a"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3329,7 +3329,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "c6b6abb63e1e2fdbd33e6976853b0a6ce3748a052b2b1a2d4b71f374e82f8743"
+          "checksumValue": "6be9cdb75942d83fabf1b2dab19ea080777d219ba0b3cbeeae0c0518967d7827"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3344,7 +3344,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "9bdbe2642c24b460fa8f4a4bfc3ea9fcb593ead41f7700d887275aa886d412c2"
+          "checksumValue": "f468d5f620ccc7e1ba04de8136a183c9182126f9f6d14ae0babc9c51688eca91"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3359,7 +3359,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "e23124eeef225a565eb225660956a7a965126769797f72c707c13d52af392db5"
+          "checksumValue": "ea4646f93f6479cd97ee5cdd31a7544dc67db0488fc78445d04ef989bd2f21f8"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3884,7 +3884,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b438d811c818c1618f9586e77d5215a0fb6aeb9dce2f19e6daad5defc74de38c"
+          "checksumValue": "348cbc8481dcdf6abfd48584a557cd2377da24a9b5397b6f0e32efe98644c383"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -4004,7 +4004,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "ada4c6d0acf0a47544b63685ac9e2b23d13a5ceb6dcb4162a43ef739ad787dde"
+          "checksumValue": "1178981a0fb00a47511d9c72c2a225a7dcdae64c388e26b7e155f5cbb17642c2"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -4169,7 +4169,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "fd5597502027ab779dab696c099ef0e9772a5dc54e4624e09ab4e433892e98e4"
+          "checksumValue": "90870013d95bdc83bd80e69568e10fd044bd946b0a32eef10f5ad9dd52c116c4"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -4184,7 +4184,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "31fcac8724178fe1d18f246da107b91516441ca6abe252966dc28826b29b9598"
+          "checksumValue": "26353fc472603dab663d0eb9c4c4c87d85db2fafb7f880139ae5c66220d3f3f7"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5639,7 +5639,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "07b7aa2739defbfa3196c9b6e2b0719263589df96a311cd53780f572929f9265"
+          "checksumValue": "c7f9b6d07fe0e0a52656facd43e2cb218c9bdca7b42fa2e65abbe4f0e6970c5d"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5714,7 +5714,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "6f30d48a341a866c0295db8fe2abfaa59fb0780189675a77423cce2f53d4c727"
+          "checksumValue": "bda430a60fd6e1d7dab14e82ac96089588e3018ed1036ca025aef04509dfc486"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5729,7 +5729,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "99ed3b9ca8383f37fb2f50e4e60726b530684737769247c1629d93e6df0c2b2f"
+          "checksumValue": "4af252991f7e21c108aa3c4ec4b2dfcc9f20a037b8fa09bd15c1aedb4206b53a"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -6884,7 +6884,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "5832920c61c8afa4a0c802cf694ca47130bcca2ff96968b7e74fda2a8da19499"
+          "checksumValue": "d261b1fd40f50a24a3b316c3c5ef2e8bb302b26359464ead92bb80702f952442"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7004,7 +7004,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "e9e40be3be1e41b0114a781489a3a94e0a06b0aeb15632014a41a13fed1bd8b4"
+          "checksumValue": "c7de306269cb77f15e6934a82d5df933e37eea7c839dcf43c80c2585d7833a94"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7034,7 +7034,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "fd5597502027ab779dab696c099ef0e9772a5dc54e4624e09ab4e433892e98e4"
+          "checksumValue": "90870013d95bdc83bd80e69568e10fd044bd946b0a32eef10f5ad9dd52c116c4"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7049,7 +7049,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "31fcac8724178fe1d18f246da107b91516441ca6abe252966dc28826b29b9598"
+          "checksumValue": "26353fc472603dab663d0eb9c4c4c87d85db2fafb7f880139ae5c66220d3f3f7"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7060,7 +7060,7 @@
       ]
     }
   ],
-  "name": "Skyrim-Forge-6.16.2",
+  "name": "Skyrim-Forge-6.16.3",
   "packages": [
     {
       "SPDXID": "SPDXRef-Package-Forge",
@@ -7074,9 +7074,9 @@
       ],
       "name": "Skyrim Forge",
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "c43a44d2ff6a5a526d70ab90f8357ee2b716f069"
+        "packageVerificationCodeValue": "d34dfd5bbe53b5e921773dd398c90c41e8485b6a"
       },
-      "versionInfo": "6.16.2"
+      "versionInfo": "6.16.3"
     },
     {
       "SPDXID": "SPDXRef-Package-HouseCARL-Skills",
@@ -7092,7 +7092,7 @@
       "packageVerificationCode": {
         "packageVerificationCodeValue": "8bc60fc4166e460b9b87bc3b5cbe3ebd527f123b"
       },
-      "versionInfo": "6.16.2"
+      "versionInfo": "6.16.3"
     },
     {
       "SPDXID": "SPDXRef-Package-SPDX-Schema",

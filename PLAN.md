@@ -19,7 +19,9 @@ Reference: the finished forges' 2026-12-11 commits (`--json` everywhere, capabil
 | R2 | Commit locally; push/tag/release/live-install on operator call | superseded | R1 | `cmd:git log --oneline -1` | 6.16.0 and 6.16.1 published then superseded same-day (A8, A9); live install follows 6.16.2 |
 | A8 | 6.16.1: `forge_mcp.py` into PRODUCT_FILES (6.16.0 archives omitted it; found extracting the published ZIP) | complete | A6 | `cmd:python -m unittest tests.test_cli_shim` | v6.16.1 assets hash-verified, extracted ZIP has bridge, `--check` 118 commands, full MCP 75 tools |
 | A9 | 6.16.2: shared-Python patch update wrap try/catch (6.16.1 live update rolled back to 6.15.1 intact) | complete | A8 | `cmd:python -m unittest tests.test_standalone_toolchain` | injected-failure probe survives; identical to the folded 2026-12-09 lesson |
-| R3 | 6.16.2 gate, publish, live update, evidence commit | complete | A9 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | see VALIDATION.json + STATE release log; go race NOT RUN locally (no C compiler), CI ubuntu owns it |
+| R3 | 6.16.2 gate, publish, live update, evidence commit | complete | A9 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `55817c9` tag v6.16.2, live install verified; first evidence commit reddened preflight (A10) |
+| A10 | 6.16.3: QUALITY.md into preflight EVIDENCE (evidence commit read as STALE_VERSION product change after v6.16.2) | complete | R3 | `cmd:python scripts/preflight.py` | CI log on `806c5d4`: STALE_VERSION QUALITY.md; fix bumps version because scripts/preflight.py is a product file |
+| R4 | 6.16.3 gate, publish, live update, evidence commit (POST_RELEASE under the fix) | complete | A10 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | see VALIDATION.json + STATE release log; go race NOT RUN locally (no C compiler), CI ubuntu owns it |
 
 Decisions: `--json` means compact (agents pass it to every forge; humans keep pretty). The 75-tool server stays; the bridge is additive and its `run` covers the CLI-only commands without schema growth. Version bump is a minor (new commands), no pin moves.
 
