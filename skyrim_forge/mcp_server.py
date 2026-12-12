@@ -133,6 +133,45 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
     "forge_skse_verify_reproducible": {"description": "Compare a built DLL with a reference DLL byte-for-byte, then with linker timestamps normalised.", "inputSchema": _schema({"built": _string(), "reference": _string()}, ["built", "reference"])},
     "forge_framework_correlate_logs": {"description": "Match static framework-lint findings against SKSE framework logs and report which rows runtime evidence proves.", "inputSchema": _schema({"mod_root": _string(), "log_dir": _string()}, ["mod_root", "log_dir"])},
     "forge_fomod_test_install": {"description": "Extract a FOMOD branch into MO2- and Vortex-shaped folders in the workspace sandbox and write an install receipt.", "inputSchema": _schema({"plan": _string(), "source_root": _string(), "selections": _string(), "state": _string(), "all_branches": _boolean(), "approved": _boolean()}, ["plan", "source_root", "approved"])},
+    "forge_bsa_info": {"description": "Inspect a BSA natively (Forge's own reader, no external tool): version, compression, folder/file tables.", "inputSchema": _schema({"archive": _string()}, ["archive"])},
+    "forge_bsa_extract": {"description": "Extract a BSA natively into Forge workspace staging; only optionally limits to one path prefix.", "inputSchema": _schema({"archive": _string(), "output_dir": _string(), "only": _string(), "approved": _boolean()}, ["archive", "output_dir", "approved"])},
+    "forge_bsa_pack": {"description": "Create a Skyrim BSA natively from a Forge workspace directory and reopen it to verify.", "inputSchema": _schema({"source_dir": _string(), "output": _string(), "compress": _boolean(), "version": _integer(), "approved": _boolean()}, ["source_dir", "output", "approved"])},
+    "forge_pex_info": {"description": "Parse a PEX header, string table, debug and object tables. Bytecode is not disassembled.", "inputSchema": _schema({"path": _string()}, ["path"])},
+    "forge_papyrus_check": {"description": "Statically check Papyrus scripts against configured flags/imports without compiling.", "inputSchema": _schema({"scripts": _array(), "imports": _array(), "flags_file": _string(), "compiler": _string()}, ["scripts"])},
+    "forge_nif_info": {"description": "Read NIF header/block inventory natively.", "inputSchema": _schema({"path": _string()}, ["path"])},
+    "forge_nif_refs": {"description": "Resolve a NIF's texture/mesh references against data roots and archives.", "inputSchema": _schema({"path": _string(), "data_roots": _array(), "archives": _array()}, ["path"])},
+    "forge_nif_blender": {"description": "Run the pinned PyNifly/Blender bridge for one NIF conversion mode into workspace staging.", "inputSchema": _schema({"mode": _string(), "source": _string(), "output": _string(), "approved": _boolean()}, ["mode", "source", "output", "approved"])},
+    "forge_data_validate": {"description": "Validate loose data files (DDS, NIF, WAV/FUZ, PEX headers) by content kind.", "inputSchema": _schema({"paths": _array()}, ["paths"])},
+    "forge_audio_encode": {"description": "Encode a WAV to XWM through the pinned tools into workspace staging.", "inputSchema": _schema({"wav": _string(), "output": _string(), "bitrate": _integer(), "approved": _boolean()}, ["wav", "output", "approved"])},
+    "forge_audio_lip": {"description": "Generate a LIP file for a WAV from text through the pinned tools.", "inputSchema": _schema({"wav": _string(), "text": _string(), "output": _string(), "language": _string(), "approved": _boolean()}, ["wav", "text", "output", "approved"])},
+    "forge_voice_generate": {"description": "Generate voice WAV + LIP from text through the pinned tools into workspace staging.", "inputSchema": _schema({"wav": _string(), "text": _string(), "output": _string(), "language": _string(), "bitrate": _integer(), "approved": _boolean()}, ["wav", "text", "output", "approved"])},
+    "forge_check": {"description": "Evidence bundle for a mod folder: static, compiled, packaged checks; runtime always NOT RUN.", "inputSchema": _schema({"root": _string(), "package": _string()}, ["root"])},
+    "forge_facts": {"description": "Answer a Skyrim domain fact from the sourced facts registry; act only on installed/primary evidence.", "inputSchema": _schema({"query": _string()})},
+    "forge_plan": {"description": "Route a plain-English goal to typed Forge commands (22 goal shapes).", "inputSchema": _schema({"goal": _string()}, ["goal"])},
+    "forge_guide": {"description": "Agent quickstart text; topics workflow, mcp, errors, release.", "inputSchema": _schema({"topic": _string()})},
+    "forge_verify": {"description": "One fast health verdict: self-test fixtures, plus doctor unless quick.", "inputSchema": _schema({"quick": _boolean()})},
+    "forge_nexus_find": {"description": "Search Nexus Mods for a mod by name (read-only web lookup).", "inputSchema": _schema({"name": _string(), "game": _string(), "limit": _integer()}, ["name"])},
+    "forge_nexus_mod": {"description": "Read one Nexus mod page summary (read-only web lookup).", "inputSchema": _schema({"mod_id": _integer(), "game": _string(), "description": _boolean()}, ["mod_id"])},
+    "forge_nexus_changelog": {"description": "Render the plain-text Nexus/Vortex changelog box entry for a version; optionally write it inside the workspace.", "inputSchema": _schema({"changelog": _string(), "version": _string(), "output": _string(), "approved": _boolean()}, ["changelog"])},
+    "forge_tools_lock_status": {"description": "Report pinned tool lock state against the catalog.", "inputSchema": _schema()},
+    "forge_tools_sync": {"description": "Install/sync the pinned Spriggit, Caprica, Champollion and PyNifly tools (keeps self-configured ones).", "inputSchema": _schema({"only": _array(), "approved": _boolean()}, ["approved"])},
+    "forge_sdk_status": {"description": "Report SDK install state for the pinned CommonLibSSE-NG line.", "inputSchema": _schema()},
+    "forge_sdk_install": {"description": "Install selected SDK ids (or everything/bootstrap) with approval.", "inputSchema": _schema({"ids": _array(), "everything": _boolean(), "bootstrap": _boolean(), "approved": _boolean()}, ["approved"])},
+    "forge_ck_info": {"description": "Report Creation Kit discovery/configuration without launching it.", "inputSchema": _schema()},
+    "forge_worker_status": {"description": "Report records-worker build/pin state.", "inputSchema": _schema()},
+    "forge_worker_build": {"description": "Build the records worker once into the private tool vault (pinned).", "inputSchema": _schema({"approved": _boolean()}, ["approved"])},
+    "forge_records_find": {"description": "Find records by EditorID or name across the load order via the records worker (needs worker-build once).", "inputSchema": _schema({"mo2_instance": _string(), "plugins_file": _string(), "roots": _array(), "editor_id": _string(), "name": _string(), "signature": _string(), "exact": _boolean(), "plugin": _string(), "limit": _integer()})},
+    "forge_records_show": {"description": "Show one record by form key (origin:FormID) across the load order.", "inputSchema": _schema({"form_key": _string(), "mo2_instance": _string(), "plugins_file": _string(), "roots": _array()}, ["form_key"])},
+    "forge_records_conflicts": {"description": "Show every version of one plugin's overriding records via the worker.", "inputSchema": _schema({"plugin": _string(), "mo2_instance": _string(), "plugins_file": _string(), "roots": _array(), "limit": _integer()}, ["plugin"])},
+    "forge_records_index": {"description": "Build the records index (records.jsonl) for fast find-by-text.", "inputSchema": _schema({"mo2_instance": _string(), "plugins_file": _string(), "roots": _array()})},
+    "forge_records_index_find": {"description": "Search the built records index by free text.", "inputSchema": _schema({"text": _string(), "limit": _integer()}, ["text"])},
+    "forge_records_override": {"description": "Write one record override into a workspace target plugin via the worker.", "inputSchema": _schema({"form_key": _string(), "target": _string(), "mo2_instance": _string(), "plugins_file": _string(), "roots": _array(), "approved": _boolean()}, ["form_key", "target", "approved"])},
+    "forge_records_new": {"description": "Create a new record (e.g. QUST with --script/--start-enabled smoke mod) in a workspace target plugin.", "inputSchema": _schema({"target": _string(), "signature": _string(), "editor_id": _string(), "script": _string(), "start_enabled": _boolean(), "light": _boolean(), "mo2_instance": _string(), "plugins_file": _string(), "roots": _array(), "approved": _boolean()}, ["target", "signature", "editor_id", "approved"])},
+    "forge_records_overlap": {"description": "Report records a target plugin shares with the load order.", "inputSchema": _schema({"target": _string(), "mo2_instance": _string(), "plugins_file": _string(), "roots": _array(), "limit": _integer()}, ["target"])},
+    "forge_records_validate": {"description": "Validate a worker-built plugin against the load order.", "inputSchema": _schema({"target": _string(), "mo2_instance": _string(), "plugins_file": _string(), "roots": _array()}, ["target"])},
+    "forge_spriggit_export": {"description": "Export a plugin to diffable YAML via pinned Spriggit into workspace staging.", "inputSchema": _schema({"plugin": _string(), "output": _string(), "approved": _boolean()}, ["plugin", "output", "approved"])},
+    "forge_spriggit_build": {"description": "Build a plugin from a Spriggit YAML tree into workspace staging.", "inputSchema": _schema({"yaml_dir": _string(), "output": _string(), "approved": _boolean()}, ["yaml_dir", "output", "approved"])},
+    "forge_spriggit_roundtrip": {"description": "Export then rebuild a plugin in a workspace workdir and diff the roundtrip.", "inputSchema": _schema({"plugin": _string(), "work": _string(), "approved": _boolean()}, ["plugin", "work", "approved"])},
 }
 
 
@@ -151,6 +190,11 @@ READ_ONLY_TOOLS = {
     "forge_native_plan_validate", "forge_native_audit", "forge_native_binary_audit", "forge_plugin_plan_validate",
     "forge_automation_validate", "forge_architect_recommend", "forge_knowledge_status",
     "forge_knowledge_lookup", "forge_quality_plan", "forge_quality_audit", "forge_performance_compare",
+    "forge_bsa_info", "forge_pex_info", "forge_papyrus_check", "forge_nif_info", "forge_nif_refs",
+    "forge_data_validate", "forge_check", "forge_facts", "forge_plan", "forge_guide", "forge_verify",
+    "forge_nexus_find", "forge_nexus_mod", "forge_tools_lock_status", "forge_sdk_status", "forge_ck_info",
+    "forge_worker_status", "forge_records_find", "forge_records_show", "forge_records_conflicts",
+    "forge_records_index", "forge_records_index_find", "forge_records_overlap", "forge_records_validate",
 }
 DESTRUCTIVE_TOOLS = {
     "forge_config_set", "forge_tool_import", "forge_tool_import_all", "forge_tool_configure",
@@ -165,13 +209,18 @@ COMPACT_GROUPS: dict[str, set[str]] = {
         "forge_audio_inspect", "forge_voice_path_validate", "forge_texture_inspect", "forge_skse_inspect_pe", "forge_skse_audit_imports",
         "forge_skse_verify_reproducible", "forge_framework_correlate_logs", "forge_fomod_simulate",
         "forge_nexus_policy_status", "forge_knowledge_status", "forge_knowledge_lookup",
-        "forge_performance_compare",
+        "forge_performance_compare", "forge_bsa_info", "forge_pex_info", "forge_nif_info", "forge_nif_refs",
+        "forge_facts", "forge_plan", "forge_guide", "forge_verify", "forge_nexus_find", "forge_nexus_mod",
+        "forge_tools_lock_status", "forge_sdk_status", "forge_ck_info", "forge_worker_status",
+        "forge_records_find", "forge_records_show", "forge_records_conflicts", "forge_records_index",
+        "forge_records_index_find", "forge_records_overlap",
     },
     "validate": {
         "forge_lint_frameworks", "forge_framework_plan_validate", "forge_fomod_validate", "forge_fomod_plan_validate",
         "forge_release_validate", "forge_nexus_plan_validate", "forge_nexus_audit", "forge_native_plan_validate",
         "forge_native_audit", "forge_native_binary_audit", "forge_plugin_plan_validate", "forge_automation_validate",
         "forge_architect_recommend", "forge_quality_plan", "forge_quality_audit",
+        "forge_papyrus_check", "forge_data_validate", "forge_check", "forge_records_validate",
     },
     "execute": {
         "forge_config_set", "forge_tool_import", "forge_tool_import_all", "forge_tool_configure",
@@ -180,9 +229,12 @@ COMPACT_GROUPS: dict[str, set[str]] = {
         "forge_framework_build", "forge_papyrus_compile", "forge_native_scaffold", "forge_native_build",
         "forge_fomod_scaffold", "forge_fomod_build", "forge_fomod_test_install", "forge_plugin_build",
         "forge_automation_run", "forge_audio_extract_fuz", "forge_audio_create_fuz", "forge_texture_generate", "forge_maintain",
-        "forge_performance_ingest",
+        "forge_performance_ingest", "forge_bsa_extract", "forge_bsa_pack", "forge_audio_encode", "forge_audio_lip",
+        "forge_voice_generate", "forge_nif_blender", "forge_records_override", "forge_records_new",
+        "forge_spriggit_export", "forge_spriggit_build", "forge_spriggit_roundtrip", "forge_sdk_install",
+        "forge_tools_sync", "forge_worker_build",
     },
-    "release": {"forge_release_build", "forge_nexus_scaffold", "forge_nexus_build", "forge_nexus_page_render"},
+    "release": {"forge_release_build", "forge_nexus_scaffold", "forge_nexus_build", "forge_nexus_page_render", "forge_nexus_changelog"},
 }
 
 
@@ -332,6 +384,45 @@ def _call(service: ForgeService, name: str, args: dict[str, Any]) -> Any:
         case "forge_skse_verify_reproducible": return service.skse_verify_reproducible(args["built"], args["reference"])
         case "forge_framework_correlate_logs": return service.framework_correlate_logs(args["mod_root"], args["log_dir"])
         case "forge_fomod_test_install": return service.fomod_test_install(args["plan"], args["source_root"], approved, args.get("selections") or None, args.get("state") or None, bool(args.get("all_branches", False)))
+        case "forge_bsa_info": return service.bsa_info(args["archive"])
+        case "forge_bsa_extract": return service.bsa_extract(args["archive"], args["output_dir"], approved, args.get("only", ""))
+        case "forge_bsa_pack": return service.bsa_pack(args["source_dir"], args["output"], approved, bool(args.get("compress", True)), int(args.get("version", 105)))
+        case "forge_pex_info": return service.pex_info(args["path"])
+        case "forge_papyrus_check": return service.papyrus_check(args["scripts"], args.get("imports") or None, args.get("flags_file") or None, args.get("compiler", "official"))
+        case "forge_nif_info": return service.nif_info(args["path"])
+        case "forge_nif_refs": return service.nif_refs(args["path"], args.get("data_roots") or None, args.get("archives") or None)
+        case "forge_nif_blender": return service.nif_blender(args["mode"], args["source"], args["output"], approved)
+        case "forge_data_validate": return service.data_validate(args["paths"])
+        case "forge_audio_encode": return service.audio_encode(args["wav"], args["output"], approved, (int(args["bitrate"]) if args.get("bitrate") is not None else None))
+        case "forge_audio_lip": return service.audio_lip(args["wav"], args["text"], args["output"], approved, args.get("language", "USEnglish"))
+        case "forge_voice_generate": return service.voice_generate(args["wav"], args["text"], args["output"], approved, args.get("language", "USEnglish"), (int(args["bitrate"]) if args.get("bitrate") is not None else None))
+        case "forge_check": return service.check(args["root"], args.get("package") or None)
+        case "forge_facts": return service.facts(args.get("query") or None)
+        case "forge_plan": return service.plan(args["goal"])
+        case "forge_guide": return service.guide(args.get("topic") or None)
+        case "forge_verify": return service.verify(bool(args.get("quick", False)))
+        case "forge_nexus_find": return service.nexus_find(args["name"], args.get("game", "skyrimspecialedition"), int(args.get("limit", 10)))
+        case "forge_nexus_mod": return service.nexus_mod(int(args["mod_id"]), args.get("game", "skyrimspecialedition"), bool(args.get("description", False)))
+        case "forge_nexus_changelog": return service.nexus_changelog(args["changelog"], args.get("version") or None, args.get("output") or None, approved)
+        case "forge_tools_lock_status": return service.tools_lock_status()
+        case "forge_tools_sync": return service.tools_sync(args.get("only") or None, approved)
+        case "forge_sdk_status": return service.sdk_status()
+        case "forge_sdk_install": return service.sdk_install(list(args.get("ids") or []), approved, bool(args.get("everything", False)), bool(args.get("bootstrap", False)))
+        case "forge_ck_info": return service.ck_info()
+        case "forge_worker_status": return service.worker_status()
+        case "forge_worker_build": return service.worker_build(approved)
+        case "forge_records_find": return service.records_find(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args.get("editor_id", ""), args.get("name", ""), args.get("signature", ""), bool(args.get("exact", False)), args.get("plugin", ""), int(args.get("limit", 50)))
+        case "forge_records_show": return service.records_show(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args["form_key"])
+        case "forge_records_conflicts": return service.records_conflicts(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args["plugin"], int(args.get("limit", 200)))
+        case "forge_records_index": return service.records_index(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None)
+        case "forge_records_index_find": return service.records_index_find(args["text"], int(args.get("limit", 50)))
+        case "forge_records_override": return service.records_override(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args["form_key"], args["target"], approved)
+        case "forge_records_new": return service.records_new(args["target"], args["signature"], args["editor_id"], approved, args.get("script", ""), bool(args.get("start_enabled", False)), bool(args.get("light", False)), args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None)
+        case "forge_records_overlap": return service.records_overlap(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args["target"], int(args.get("limit", 200)))
+        case "forge_records_validate": return service.records_validate(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args["target"])
+        case "forge_spriggit_export": return service.spriggit_export(args["plugin"], args["output"], approved)
+        case "forge_spriggit_build": return service.spriggit_build(args["yaml_dir"], args["output"], approved)
+        case "forge_spriggit_roundtrip": return service.spriggit_roundtrip(args["plugin"], args["work"], approved)
         case _: raise KeyError(name)
 
 

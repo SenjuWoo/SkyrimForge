@@ -26,6 +26,8 @@ Reference: the finished forges' 2026-12-11 commits (`--json` everywhere, capabil
 | R5 | 6.16.4 gate (race now local), publish, live update, evidence commit | complete | A11 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `8f832d7` tag v6.16.4; validator exit 0 incl. race locally; assets verified; live install on 6.16.4 |
 | A12 | 6.16.5: master skyrim-forge skill teaches the 6.16 agent surface (operator-caught skip) | complete | R5 | `cmd:forge guide --json` | guide topics verified live (`workflow/mcp/errors/release`); installed skill copies hash-identical |
 | R6 | 6.16.5 gate, publish, live update, skill-sync check, evidence commit | complete | A12 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `d4f4a83` tag v6.16.5; assets verified; live install on 6.16.5; 43 skills identical in every home (Kimi via -ReplaceEdited) |
+| A13 | 6.17.0: 39 typed MCP tools (75→114) + full PEX parser/writer string-sort reproducibility | complete | R6 | `cmd:python -m unittest tests.test_pex_header tests.test_mcp tests.test_mcp_surface` | corpus 12,203/12,219 parse-full, 331 semantic-equal+idempotent; permuted fixtures converge |
+| R7 | 6.17.0 gate, publish, live update, evidence commit; close last lesson-inbox item | complete | A13 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | see STATE release log |
 
 Decisions: `--json` means compact (agents pass it to every forge; humans keep pretty). The 75-tool server stays; the bridge is additive and its `run` covers the CLI-only commands without schema growth. Version bump is a minor (new commands), no pin moves.
 

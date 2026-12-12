@@ -19,17 +19,17 @@
       "builds": {
         "linux": {
           "buildvcs": false,
-          "bundled": "960831d9a838ca2dc3d4e37d89d130250729fb69a6169aec33dc157e4164d83d",
-          "first": "960831d9a838ca2dc3d4e37d89d130250729fb69a6169aec33dc157e4164d83d",
+          "bundled": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8",
+          "first": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8",
           "result": "PASS",
-          "second": "960831d9a838ca2dc3d4e37d89d130250729fb69a6169aec33dc157e4164d83d"
+          "second": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8"
         },
         "windows": {
           "buildvcs": false,
-          "bundled": "496ff6290cd85fdb9cc759962b4a99665c46062937420e7eba21a16d9cdf5857",
-          "first": "496ff6290cd85fdb9cc759962b4a99665c46062937420e7eba21a16d9cdf5857",
+          "bundled": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7",
+          "first": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7",
           "result": "PASS",
-          "second": "496ff6290cd85fdb9cc759962b4a99665c46062937420e7eba21a16d9cdf5857"
+          "second": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7"
         }
       },
       "format": {
@@ -86,19 +86,19 @@
         "forge://schemas/nexus-publication-plan"
       ],
       "result": "PASS",
-      "tools": 75
+      "tools": 114
     },
     "native": {
       "executed_platform": "windows",
       "hashes": {
-        "linux": "960831d9a838ca2dc3d4e37d89d130250729fb69a6169aec33dc157e4164d83d",
-        "windows": "496ff6290cd85fdb9cc759962b4a99665c46062937420e7eba21a16d9cdf5857"
+        "linux": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8",
+        "windows": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7"
       },
       "linux_elf": true,
       "package_copies_match": true,
       "package_copy_hashes": {
-        "linux": "960831d9a838ca2dc3d4e37d89d130250729fb69a6169aec33dc157e4164d83d",
-        "windows": "496ff6290cd85fdb9cc759962b4a99665c46062937420e7eba21a16d9cdf5857"
+        "linux": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8",
+        "windows": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7"
       },
       "result": "PASS",
       "self_test": {
@@ -117,7 +117,7 @@
         ],
         "returncode": 0,
         "stderr": "",
-        "stdout": "SkyrimForge.Native 6.16.5 go\n"
+        "stdout": "SkyrimForge.Native 6.17.0 go\n"
       },
       "windows_pe": true
     },
@@ -125,13 +125,13 @@
       "result": "PASS",
       "sdist": {
         "result": "PASS",
-        "sha256": "65a7885bf490d335d747c799182f5cfc64af0cb61a095069096b22678e484e60",
-        "size": 6882156
+        "sha256": "6d32a17fe2a68be4960a95bbe5a59389055be4f5b297639b6f8222dc1364abfc",
+        "size": 6891076
       },
       "wheel": {
         "result": "PASS",
-        "sha256": "b6d2492ab1caa35081f6bd1780fc37173fa223e45454db5b0cf28ba78d3a6488",
-        "size": 2929180
+        "sha256": "131fa42566f5faa94656777c7c6fc64fc791cda6a830414e26c3590822ab4a79",
+        "size": 2935945
       }
     },
     "powershell": {
@@ -172,13 +172,13 @@
       "self_test": {
         "returncode": 0
       },
-      "test_count": 592,
+      "test_count": 595,
       "tests": {
         "errors": 0,
         "failures": 0,
         "returncode": 0,
         "skipped": 8,
-        "tests": 592
+        "tests": 595
       }
     },
     "sbom": {
@@ -192,26 +192,25 @@
       "hardcoded_in_ci": [],
       "result": "PASS",
       "sources": {
-        "CURRENT.txt": "6.16.5",
-        "README.md": "6.16.5",
-        "START-HERE.bat": "6.16.5",
-        "VERSION.txt": "6.16.5",
-        "integrations/skyrim-pack/skills/skyrim-forge/SKILL.md (series)": "6.16",
-        "pyproject.toml": "6.16.5",
-        "server.json": "6.16.5",
-        "skyrim_forge/version.py": "6.16.5",
-        "writer/native-go/main.go": "6.16.5"
+        "CURRENT.txt": "6.17.0",
+        "README.md": "6.17.0",
+        "START-HERE.bat": "6.17.0",
+        "VERSION.txt": "6.17.0",
+        "integrations/skyrim-pack/skills/skyrim-forge/SKILL.md (series)": "6.17",
+        "pyproject.toml": "6.17.0",
+        "server.json": "6.17.0",
+        "skyrim_forge/version.py": "6.17.0",
+        "writer/native-go/main.go": "6.17.0"
       },
-      "version": "6.16.5"
+      "version": "6.17.0"
     }
   },
   "errors": [],
   "product": "Skyrim Forge",
   "result": "PASS",
   "scope": "full",
-  "version": "6.16.5",
+  "version": "6.17.0",
   "warnings": [
-    "PowerShell syntax is statically screened here; Windows CI executes the shipped parser gate, the exact START-HERE batch startup path, and every skill-provider installation",
-    "PyYAML unavailable; workflow YAML syntax parsing skipped"
+    "PowerShell syntax is statically screened here; Windows CI executes the shipped parser gate, the exact START-HERE batch startup path, and every skill-provider installation"
   ]
 }

@@ -50,7 +50,7 @@ failure prints JSON on stderr with `message`, `usage`, `example`, and for a refu
 - `--json` anywhere in the line (`forge doctor --json`, `forge --json doctor`) selects the compact
   one-line form on stdout and stderr. Agents should always pass it; the pretty multi-line form
   remains the human default. `--json` after the command is accepted (it is stripped, not an error).
-- MCP, two doors: the typed opt-in server (`forge mcp`, 75 tools, `--surface compact` for loaded
+- MCP, two doors: the typed opt-in server (`forge mcp`, 114 tools, `--surface compact` for loaded
   clients) and the lean stdio bridge `forge_mcp.py` beside the CLI — 4 tools (`skyrimforge_plan`,
   `skyrimforge_capabilities`, `skyrimforge_doctor`, `skyrimforge_run`); `run` reaches every
   CLI-only command. Handshake without a client: `python forge_mcp.py --check`.

@@ -9,7 +9,7 @@ from typing import Any
 
 from .config import ForgeConfig
 from .errors import ToolError, ValidationError, not_found
-from .pex import normalize_header
+from .pex import normalize_pex
 from .safety import require_approval, require_within
 from .tools import resolve_tool, run_process
 from .util import json_dump, sha256_file
@@ -232,15 +232,18 @@ def compile_scripts(config: ForgeConfig, scripts: list[Path], output_dir: Path, 
             if process["returncode"] != 0 or not target.is_file() or target.stat().st_size == 0:
                 raise ToolError(f"Papyrus compilation failed or produced no PEX for {source.name}")
             # Reproducible, identity-free output: zero the compile/debug timestamps and blank the
-            # compiler user/machine header strings (source reduced to its file name). Bytes the
-            # Forge PEX reader cannot parse are left exactly as the compiler wrote them.
+            # compiler user/machine header strings (source reduced to its file name), then sort
+            # the string table with every index remapped and sort order-free member lists, so
+            # permuted compiler output converges byte-for-byte. Anything that does not parse
+            # completely falls back to header-only normalization (or the raw bytes).
             try:
-                normalized_bytes, normalized_fields = normalize_header(target.read_bytes())
+                normalized_bytes, normalization = normalize_pex(target.read_bytes())
+                normalized_fields = normalization["header"]
             except ValidationError:
-                normalized_bytes, normalized_fields = target.read_bytes(), []
+                normalized_bytes, normalized_fields, normalization = target.read_bytes(), [], {"string_table_sorted": False, "fallback": "header unreadable"}
             if normalized_bytes != target.read_bytes():
                 target.write_bytes(normalized_bytes)
-            results.append({"source":str(source),"source_sha256":sha256_file(source),"process":process,"staged_output":str(target),"sha256":sha256_file(target),"size":target.stat().st_size,"normalized":normalized_fields})
+            results.append({"source":str(source),"source_sha256":sha256_file(source),"process":process,"staged_output":str(target),"sha256":sha256_file(target),"size":target.stat().st_size,"normalized":normalized_fields,"pex_normalization":normalization})
         backups=transaction/"backups"; backups.mkdir(); output_dir.mkdir(parents=True,exist_ok=True); installed=[]
         try:
             for item in results:
