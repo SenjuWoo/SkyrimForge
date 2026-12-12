@@ -1,13 +1,13 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-12-12T05:27:37Z",
+    "created": "2026-12-12T05:53:00Z",
     "creators": [
       "Tool: Skyrim Forge validator 6.16.4"
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.16.4/aec521378790",
+  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.16.4/8f832d7bfc0c",
   "files": [
     {
       "SPDXID": "SPDXRef-File-.editorconfig",
@@ -3299,7 +3299,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "68399c8791904510747b97735813a499b9c063e5da8868f43c6fc78c43a45812"
+          "checksumValue": "a77a1ff3ae67c4e75e2daf2473b55fe5486da5a5928af8131004b1da5f78d0a6"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3344,7 +3344,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "381564d536a2f300d792a2647e463cc708516469d06ce92990f7a6400f8467ff"
+          "checksumValue": "c723e25ca6ef15f122b0d3788bd81ac3ca0d0de4461f2adda5c555b3ac2b1464"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5729,7 +5729,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "50a03112dc9af5d977621d8e6cc74010154ecc89d44f995324856c5a0991168a"
+          "checksumValue": "b4296be4546d4cbd99c1959d8c6bdc8f7410de80df73831798db72c7bea3998d"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7089,7 +7089,7 @@
       ],
       "name": "Skyrim Forge",
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "fcb1ff2deef90aa2bb9090228226620d9469f3c6"
+        "packageVerificationCodeValue": "b49aae34a143ffb068949bc7eacb9c1eb21ed9ba"
       },
       "versionInfo": "6.16.4"
     },
