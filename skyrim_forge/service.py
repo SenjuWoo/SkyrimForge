@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .config import ForgeConfig, configure_value, load_config, save_config
-from .errors import ApprovalError, ValidationError
+from .errors import ApprovalError, SafetyError, ValidationError
 from .strictjson import dumps, load
 from .version import VERSION
 from .safety import require_approval, require_read, require_within
@@ -395,7 +395,9 @@ class ForgeService:
         require_approval(approved, "Nexus mod-page BBCode write")
         target = require_within(Path(output), self.config.workspace_root)
         if target.exists():
-            raise FileExistsError(target)
+            raise SafetyError(f"Refusing to overwrite existing file: {target}",
+                              accepted_roots=[str(self.config.workspace_root)],
+                              fix="choose a different output path; Forge never overwrites existing files")
         atomic_write_text(target, text)
         return {"result": "PASS", "output": str(target)}
 
@@ -406,7 +408,9 @@ class ForgeService:
         require_approval(approved, "Nexus changelog entry write")
         target = require_within(Path(output), self.config.workspace_root)
         if target.exists():
-            raise FileExistsError(target)
+            raise SafetyError(f"Refusing to overwrite existing file: {target}",
+                              accepted_roots=[str(self.config.workspace_root)],
+                              fix="choose a different output path; Forge never overwrites existing files")
         atomic_write_text(target, value["entry"] + "\n")
         return value | {"output": str(target)}
 

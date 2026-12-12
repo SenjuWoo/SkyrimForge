@@ -36,6 +36,24 @@ class RuntimePayloadTests(unittest.TestCase):
             build_release(self.root,output,self.workspace,approved=True)
         self.assertFalse(output.exists())
         self.assertFalse(list(self.root.glob('*.tmp')))
+    def test_pex_header_identity_fails_release_validation_until_scrubbed(self):
+        import struct
+        def wstr(text):
+            raw = text.encode("cp1252")
+            return struct.pack(">H", len(raw)) + raw
+        scripts = self.root / "Scripts"; scripts.mkdir()
+        pex = scripts / "Mod.pex"
+        pex.write_bytes(struct.pack(">I", 0xFA57C0DE) + bytes([3, 0]) + struct.pack(">H", 1)
+                        + struct.pack(">Q", 99) + wstr("C:\\build\\Mod.psc") + wstr("alice") + wstr("PC-1")
+                        + struct.pack(">H", 0) + bytes([0]) + struct.pack(">H", 0) + struct.pack(">H", 0))
+        report = validate_release_tree(self.root)
+        self.assertEqual(report["result"], "FAIL")
+        self.assertTrue(any("PEX header carries compiler identity" in item for item in report["errors"]), report["errors"])
+        from skyrim_forge.pex import normalize_header
+        normalized, _ = normalize_header(pex.read_bytes())
+        pex.write_bytes(normalized)
+        self.assertEqual(validate_release_tree(self.root)["result"], "PASS")
+
     def test_changed_validated_input_never_becomes_a_release_or_leaves_temp(self):
         original=validate_release_tree
         def change(root):

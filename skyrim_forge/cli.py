@@ -62,6 +62,8 @@ def parser() -> argparse.ArgumentParser:
                "forge <command> --help shows that command's arguments and a working example.",
         formatter_class=_help_formatter)
     root.add_argument("--config", help="Alternate config.toml")
+    root.add_argument("--read-root", action="append", default=[], metavar="DIR",
+                      help="also allow reading files under DIR for this invocation only (repeatable; writes still require the workspace)")
     root.add_argument("--version", action="version", version=f"Skyrim Forge {VERSION}")
     sub = root.add_subparsers(dest="command", required=True, parser_class=JsonArgumentParser, metavar="<command>", title="commands")
 
@@ -341,7 +343,10 @@ def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None, 
     from .config import load_config
     from .service import ForgeService
     try:
-        service = ForgeService(load_config(args.config))
+        config = load_config(args.config)
+        for read_root in args.read_root or []:
+            config.extra_read_roots.append(Path(read_root).expanduser().resolve())
+        service = ForgeService(config)
         match args.command:
             case "doctor": value = service.doctor()
             case "config-show": value = service.config_show()

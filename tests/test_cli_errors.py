@@ -37,6 +37,20 @@ class CliErrorTests(unittest.TestCase):
             self.assertEqual(payload["exit"], code)
         return code, out.getvalue(), payload
 
+    def test_read_root_grants_one_invocation_read_access_only(self):
+        import zipfile
+        outside = self.base / "elsewhere"; outside.mkdir()
+        archive = outside / "pack.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("meshes/x.nif", b"nif")
+        code, _, payload = self.run_cli("archive-info", str(archive))
+        self.assertEqual(code, 2, payload)
+        self.assertTrue(payload.get("accepted_roots"), payload)
+        self.assertIn("--read-root", payload.get("fix", ""), payload)
+        code, out, payload = self.run_cli("--read-root", str(outside), "archive-info", str(archive))
+        self.assertEqual(code, 0, payload)
+        self.assertIn("pack.zip", out)
+
     def assert_parses(self, example: str) -> None:
         import re
         tokens = [quoted or bare for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', example)]

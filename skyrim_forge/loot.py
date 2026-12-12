@@ -62,7 +62,12 @@ def _authorized_target(config: ForgeConfig, target: Path) -> Path:
     if not allowed and config.mo2_profiles_root:
         allowed = is_within(candidate, [config.mo2_profiles_root])
     if not allowed:
-        raise SafetyError("LOOT plan target is not the configured profile or an MO2 profile path")
+        accepted = [str(path) for path in (config.plugins_file, config.loadorder_file) if path]
+        if config.mo2_profiles_root:
+            accepted.append(str(config.mo2_profiles_root))
+        raise SafetyError("LOOT plan target is not the configured profile or an MO2 profile path",
+                          accepted_roots=accepted,
+                          fix="set tools.mo2_profiles_root or target the configured plugins.txt/loadorder.txt")
     if not candidate.parent.is_dir():
         raise ValidationError(f"LOOT target parent does not exist: {candidate.parent}")
     reject_symlink_chain(candidate)

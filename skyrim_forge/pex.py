@@ -104,6 +104,86 @@ def info(path: Path) -> dict[str, Any]:
             "evidence": "Header, string table, debug and object tables parsed; bytecode is not disassembled."}
 
 
+def _walk_header(data: bytes) -> dict[str, Any]:
+    """Locate the header fields a reproducible build rewrites: compile time, the three header
+    strings (source/user/machine) and the debug modification time after the string table."""
+    if len(data) < 16:
+        raise ValidationError("not a PEX file (too short)")
+    if struct.unpack_from(">I", data)[0] == MAGIC:
+        endian = ">"
+    elif struct.unpack_from("<I", data)[0] == MAGIC:
+        endian = "<"
+    else:
+        raise ValidationError("not a PEX file (bad magic)")
+
+    def take(fmt: str, at: int) -> tuple[int, int]:
+        return struct.unpack_from(endian + fmt, data, at)[0], at + struct.calcsize(fmt)
+
+    major, minor, game = data[4], data[5], struct.unpack_from(endian + "H", data, 6)[0]
+    compile_time = struct.unpack_from(endian + "Q", data, 8)[0]
+    index = 16
+    fields: dict[str, Any] = {"endian": endian, "version": f"{major}.{minor}", "game_id": game,
+                              "compile_time": compile_time, "compile_span": (8, 16)}
+    for label in ("source", "user", "machine"):
+        length, index = take("H", index)
+        fields[label] = data[index:index + length].decode("cp1252", "replace")
+        fields[label + "_span"] = (index - 2, index + length)
+        index += length
+    fields["after_header"] = index
+    count, index = take("H", index)
+    for _ in range(count):
+        length, index = take("H", index)
+        index += length
+    if index >= len(data):
+        raise ValidationError("PEX header unreadable: truncated at the debug section")
+    fields["debug_time"] = None
+    fields["debug_span"] = None
+    if data[index]:
+        fields["debug_time"] = struct.unpack_from(endian + "Q", data, index + 1)[0]
+        fields["debug_span"] = (index + 1, index + 9)
+    return fields
+
+
+def header(data: bytes) -> dict[str, Any]:
+    """The identity a compiled PEX carries about its builder: compile time, source path, user and
+    machine names, and the debug timestamp. Stops before the string table is interpreted."""
+    fields = _walk_header(data)
+    return {key: fields[key] for key in ("endian", "version", "game_id", "compile_time", "source", "user", "machine", "debug_time")}
+
+
+def normalize_header(data: bytes) -> tuple[bytes, list[str]]:
+    """Make a compiled PEX byte-reproducible and identity-free: zero the compile and debug
+    timestamps, reduce the source string to its file name, and blank the compiler user/machine
+    strings. The three header strings are length-prefixed and precede the string table, and no
+    structure stores absolute offsets into them, so rewriting them cannot disturb the bytecode
+    (the mutated file must still parse). Returns (bytes, fields changed)."""
+    info = _walk_header(data)
+    endian = info["endian"]
+    changed: list[str] = []
+    if info["compile_time"]:
+        changed.append("compile_time")
+    replacements = {"source": Path(info["source"].replace("\\", "/")).name, "user": "", "machine": ""}
+    for label, value in replacements.items():
+        if info[label] != value:
+            changed.append(label)
+    # Rebuild the variable-length middle explicitly: prefix through compile time, the three
+    # rewritten strings, then the untouched remainder with its debug timestamp zeroed.
+    rebuilt = bytearray(data[:16])
+    struct.pack_into(endian + "Q", rebuilt, 8, 0)
+    for label in ("source", "user", "machine"):
+        encoded = replacements[label].encode("cp1252", "replace")
+        rebuilt += struct.pack(endian + "H", len(encoded)) + encoded
+    rest = bytearray(data[info["after_header"]:])
+    if info["debug_span"] is not None:
+        at = info["debug_span"][0] - info["after_header"]
+        if info["debug_time"]:
+            changed.append("debug_time")
+        struct.pack_into(endian + "Q", rest, at, 0)
+    result = bytes(rebuilt + rest)
+    parse(result)  # never hand back bytes Forge itself cannot read back
+    return result, changed
+
+
 def parse_diagnostics(text: str, compiler: str) -> list[dict[str, Any]]:
     rule = DIAG_OFFICIAL if compiler == "official" else DIAG_CAPRICA
     found = []

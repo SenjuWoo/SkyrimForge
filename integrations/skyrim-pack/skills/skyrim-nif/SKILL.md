@@ -35,6 +35,7 @@ Use `housecarl_nif_set` for texture-slot paths, header strings and names (or a t
 - **Shader flag fixes**:
   - **Eye ghosting bug** in FaceGen NIFs (`Meshes\actors\character\FaceGenData\FaceGeom\<Plugin>\<FormID>.nif`): Clear `Eye_Environment_Mapping` (SF1 bit 17) on non-eye blocks or fix `Environment_Mapping` (SF1 bit 7) + `Eye_Environment_Mapping` pairing on eye meshes.
   - **FaceTint / Skin Tint**: Ensure `FaceGen_RGB_Tint` (SF1 bit 29) and `Soft_Lighting` (SF2 bit 24) match the `BSLightingShaderProperty` shader type (`Face_Tint` = 6 vs `Skin_Tint` = 5).
+  - **NiflySharp shader edits**: `GetShader()` returns the untyped `NiShader` base, so type tests against `BSLightingShaderProperty` never match and the edit silently no-ops. Fetch the block through `shape.ShaderPropertyRef()` and `GetHeader().GetBlockById(...)` to get the derived shader type before reading or writing shader flags.
 
 ---
 

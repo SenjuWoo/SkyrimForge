@@ -48,6 +48,8 @@ python -m unittest discover -s tests -q   # SBOM schema test needs: pip install 
 python scripts/validate_repository.py --scope full --write-reports
 .\forge architect-recommend request.json   # route before writing
 .\forge quality-plan --types papyrus,native  # relevant checks only
+.\forge verify --quick --json         # self-test verdict in seconds, compact
+python forge_mcp.py --check           # lean MCP bridge handshake (4 tools, 118 commands)
 python scripts/measure_startup.py        # cold-start and doctor timings, JSON
 ```
 

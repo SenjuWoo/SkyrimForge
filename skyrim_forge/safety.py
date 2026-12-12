@@ -119,7 +119,7 @@ def require_read(path: Path, roots: Iterable[Path]) -> Path:
             f"Read denied outside configured roots: {path} is not under any folder Forge may read",
             accepted_roots=accepted,
             fix="Use a file under one of: " + "; ".join(accepted)
-                + ". Or add its folder to extra_read_roots under [paths] in config.toml (forge config-show prints the config path).",
+                + ". Or grant this one invocation read access with --read-root DIR before the command, or add its folder to extra_read_roots under [paths] in config.toml (forge config-show prints the config path).",
         )
     return path.resolve(strict=True)
 
