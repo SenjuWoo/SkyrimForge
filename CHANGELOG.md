@@ -1,3 +1,7 @@
+## 6.16.5 (2026-12-12)
+
+- Agent update: the master `skyrim-forge` skill now teaches the 6.16 agent surface it previously never mentioned — `--json` anywhere (compact form), `guide` topics and `verify [--quick]`, the two MCP doors (75-tool typed server and the 4-tool `forge_mcp.py` bridge with its `--check` handshake), `--read-root` for mirrored projects, and plan routing. Claims verified against the live CLI (guide topics are `workflow`/`mcp`/`errors`/`release`). No behaviour changes.
+
 ## 6.16.4 (2026-12-12)
 
 - `forge --read-root DIR` (repeatable, before the command): grants read access under DIR for that one invocation only, for projects mirrored outside Forge's configured roots. Writes still require the workspace, nothing is persisted, and read refusals now teach the flag. Folded from the lesson inbox.
