@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Version: 6.17.0 (local candidate; 6.16.5 `d4f4a83` shipped and was live-installed, then superseded by this cycle). 6.16.0–6.16.5 were likewise published and superseded the same day (see log). Last good release before the 6.16 line: 6.15.1, kept as the installer's backup.
+- Version: 6.17.0 (shipped `5c16661`, tag v6.17.0; live install updated to 6.17.0 and verified, agent skill homes synced). 6.16.0–6.16.5 were likewise published and superseded the same day (see log). Last good release before the 6.16 line: 6.15.1, kept as the installer's backup.
 - Goal of 6.16.0: the AI-first contract the finished forges shipped on 2026-12-11 (GPU-Forge 0.2.2, Minecraft-Forge 1.15.2, Risk-Of-Rain-2-Forge 1.17.2 and siblings): `--json` accepted everywhere with a compact form, generated capabilities/plan routing, a lean opt-in MCP bridge, and a shared agent-contract test — adapted to Forge's 118-command surface without breaking the pretty default or the 75-tool server.
 - Interface: one CLI (`forge`, 118 commands, JSON on stdout, error JSON on stderr, exit 0 ok / 1 findings / 2 named failure / 3 bug; `--json` anywhere gives the compact one-line form; `--read-root DIR` grants one-invocation read access outside configured roots, writes still workspace-only), an opt-in MCP server (114 tools since 6.17.0; `gui`, `mcp`, `deploy`, `undeploy`, `ck-run` stay CLI-only by safety design), and the lean stdio bridge `forge_mcp.py` (4 tools: plan, capabilities, doctor, run; run reaches the CLI-only commands). New: `guide [topic]`, `verify [--quick]`. Cold start: `doctor`, `capabilities`, `plan`, `guide`, `facts`, `architect-recommend`, `quality-plan`; see `AGENTS.md`.
 - Pack: 43 Forge skills in `integrations/skyrim-pack/skills`. houseCARL's seven skills are installed from the installed houseCARL release by `Install-Skyrim-Pack.ps1`; `housecarl-tools.json` is the tool surface Forge's skills are tested against.
@@ -25,7 +25,7 @@
 
 ## Next
 
-NEXT ACTION: finish the 6.17.0 release (RELEASING.md steps 4-7), then the evidence commit; confirm live install + agent skill sync. Standing: runtime proof is operator-run only (user waived in-game for this cycle); ecosystem INFO (upstream reverse-this 1.26.3 vs local kit 1.26.1) belongs to that forge's cycle.
+NEXT ACTION: none open for the 6.17 line beyond the standing items below (runtime proof is operator-run; ecosystem INFO belongs to reverse-this's cycle). If a future release starts, resume at the first missing step of `RELEASING.md`; the 6.17.0 log entry says "Shipped" and "Live install".
 
 Open items, in order of value:
 
@@ -40,10 +40,11 @@ Build/run: `forge.cmd self-test`; quick gate `python scripts/preflight.py`; rele
 
 Newest first. Each entry records what was verified for that release at the time.
 
-### Forge 6.17.0: typed MCP for the CLI-only commands + fully reproducible PEX (2026-12-12, local candidate)
+### Forge 6.17.0: typed MCP for the CLI-only commands + fully reproducible PEX (2026-12-12)
 - Operator directive: do everything doable, no in-game. (a) 39 new typed MCP tools (75 → 114): BSA native (info/extract/pack), PEX info, papyrus-check, NIF info/refs/blender, data-validate, check, facts, plan, guide, verify, nexus find/mod/changelog, tools-lock-status/sync, sdk status/install, ck-info, worker status/build, records find/show/conflicts/index/index-find/overlap/validate/override/new, Spriggit export/build/roundtrip, audio encode/lip, voice-generate. Annotations + compact groups updated; `gui`/`mcp`/`deploy`/`undeploy`/`ck-run` stay CLI-only by safety design. (b) Papyrus reproducibility completed: full Skyrim PEX parser/writer (Caprica/UESP layout: object user-flags u32 + auto-state, typed values, decoded instructions incl. variadic calls) — `normalize_pex` sorts the string table remapping every index (incl. inside instructions and variable defaults) and sorts order-free member lists; anything not parsing completely (non-Skyrim game, unknown opcode, truncated) falls back to header-only. Validated on the 12,219-file game corpus: 12,203 parse completely (16 truncated mod files fall back), 331-file sweep semantic-equal + idempotent; synthetic permuted inputs converge byte-for-byte. `papyrus-compile` records `pex_normalization` per script. Last lesson-inbox item closed into this release.
 - Ecosystem check PASS (8 PASS, 1 INFO: upstream reverse-this 1.26.3 vs local kit 1.26.1 — that forge's cycle).
 - Native helpers rebuilt for 6.17.0 (Go 1.27.4, twice byte-identical: win `848514a2...`, linux `b5549714...`).
+- Shipped: commit `5c16661`, tag v6.17.0; validator exit 0 locally (595 tests incl. race); CI on that SHA all checks success including Publish release; alerts 0/0/0; all 7 assets downloaded and `sha256sum -c` clean; extracted ZIP verified (version 6.17.0, doctor PASS, 114 typed tools, PEX normalize smoke semantic-equal). Live install: `Update-Forge.ps1 -ReleaseVersion 6.17.0` installed and verified. Agent sync: all 43 pack skills hash-identical across repo, live install and the agents/Claude/Kimi/Grok/Hermes homes (Codex shares `~/.agents/skills` per its managed ledger). Ecosystem check PASS after release.
 
 ### Forge 6.16.5: teach agents the 6.16 surface in the master skill (2026-12-12)
 - Operator caught the skip: the shipped `skills/skyrim-forge/SKILL.md` agents read first mentioned none of `--json`, `guide`, `verify`, the bridge, or `--read-root`. New "Agent surface (6.16+)" section plus cold-start rows; every claim checked against the live CLI (`guide` topics are `workflow`/`mcp`/`errors`/`release`, plan routes 22 goals, bridge `--check` ok). Installed copies were already in sync after each live update (hash-compared repo/live/`~/.agents`), so the gap was content, not sync.
