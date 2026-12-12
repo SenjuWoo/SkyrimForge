@@ -1,3 +1,7 @@
+## 6.16.1 (2026-12-12)
+
+- Fixed: the 6.16.0 archives omitted `forge_mcp.py`. The bridge was tracked and hashed in the manifest but missing from `PRODUCT_FILES` in `skyrim_forge/delivery.py`, so the release ZIP, wheel and sdist shipped without it while the repository tests stayed green (they exercise the working tree, not the shipped file set). It is now a product file and `test_cli_shim` pins that. Update installs straight to 6.16.1; no other 6.16.0 behaviour changed.
+
 ## 6.16.0 (2026-12-12)
 
 - AI-first contract, the same shape the other finished forges shipped on 2026-12-11. Every command accepts `--json` anywhere in the line (`forge doctor --json`, `forge --json doctor`): output was always JSON, and `--json` now asks for the compact one-line form instead of rejecting the flag as an unknown argument (exit 2). The pretty form stays the default, so existing callers see no change.

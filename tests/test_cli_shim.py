@@ -19,6 +19,7 @@ class CliShimTests(unittest.TestCase):
         path = ROOT / "forge.cmd"
         self.assertTrue(path.is_file(), "forge.cmd must exist beside START-HERE.bat")
         self.assertIn("forge.cmd", PRODUCT_FILES)
+        self.assertIn("forge_mcp.py", PRODUCT_FILES)  # the MCP bridge ships in every archive; 6.16.0 omitted it
         self.assertTrue(is_product_file("forge.cmd"))
         data = path.read_bytes()
         self.assertIn(b"\r\n", data)

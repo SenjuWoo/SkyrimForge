@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Version: 6.16.0 (local candidate, not yet pushed or tagged; start `1b397c2`, 6.15.1 plus the post-release CLibDT commit). Last good release: 6.15.1, kept by the installer as its backup.
+- Version: 6.16.1 (local candidate; 6.16.0 `00841fe` was tagged and published, then superseded the same day because its archives omitted `forge_mcp.py` — see the 6.16.1 log entry). Last good release before the 6.16 line: 6.15.1, kept by the installer as its backup.
 - Goal of 6.16.0: the AI-first contract the finished forges shipped on 2026-12-11 (GPU-Forge 0.2.2, Minecraft-Forge 1.15.2, Risk-Of-Rain-2-Forge 1.17.2 and siblings): `--json` accepted everywhere with a compact form, generated capabilities/plan routing, a lean opt-in MCP bridge, and a shared agent-contract test — adapted to Forge's 118-command surface without breaking the pretty default or the 75-tool server.
 - Interface: one CLI (`forge`, 118 commands, JSON on stdout, error JSON on stderr, exit 0 ok / 1 findings / 2 named failure / 3 bug; `--json` anywhere gives the compact one-line form), an opt-in MCP server (75 tools), and the lean stdio bridge `forge_mcp.py` (4 tools: plan, capabilities, doctor, run; run reaches the CLI-only commands). New: `guide [topic]`, `verify [--quick]`. Cold start: `doctor`, `capabilities`, `plan`, `guide`, `facts`, `architect-recommend`, `quality-plan`; see `AGENTS.md`.
 - Pack: 43 Forge skills in `integrations/skyrim-pack/skills`. houseCARL's seven skills are installed from the installed houseCARL release by `Install-Skyrim-Pack.ps1`; `housecarl-tools.json` is the tool surface Forge's skills are tested against.
@@ -25,7 +25,7 @@
 
 ## Next
 
-NEXT ACTION: operator call on the 6.16.0 local candidate — push, exact-SHA CI, tag v6.16.0, verify assets, `Update-Forge.ps1` (RELEASING.md steps 4-7). The `go test -race` category is the one local gap (no C compiler on this machine; CI's ubuntu gate runs it), so the first pushed SHA is its proof.
+NEXT ACTION: finish the 6.16.1 release (RELEASING.md steps 4-7): push, exact-SHA CI + alerts, workflow tag/publish, download-and-extract verification (bridge present this time), `Update-Forge.ps1 -ReleaseVersion 6.16.1`, then the evidence commit. The `go test -race` category is the one local gap (no C compiler on this machine; CI's ubuntu gate runs it).
 
 Open items, in order of value:
 
@@ -39,6 +39,11 @@ Build/run: `forge.cmd self-test`; quick gate `python scripts/preflight.py`; rele
 ## Release log
 
 Newest first. Each entry records what was verified for that release at the time.
+
+### Forge 6.16.1: ship the MCP bridge in the archives (2026-12-12, local candidate)
+- 6.16.0 (`00841fe`) CI and the release workflow were green and v6.16.0 published with all assets hash-verified, but extracting the ZIP at the live-install step showed no `forge_mcp.py`: `delivery.PRODUCT_FILES` never listed it, so ZIP/wheel/sdist dropped it while MANIFEST (all tracked files) included it and the tree-based tests passed. Tag v6.16.0 is left published and superseded by this patch (the release workflow never rebuilds a tag); no live install took 6.16.0.
+- Fix: `forge_mcp.py` added to `PRODUCT_FILES`; `test_cli_shim` pins it. Native helpers rebuilt for 6.16.1 (Go 1.27.4, twice byte-identical).
+- Verified by execution: focused shim/contract tests, full suite and validator inside the gate; published assets downloaded, `sha256sum -c` clean, extracted ZIP run from outside (version, doctor, bridge `--check`, full MCP handshake). `go test -race` again NOT RUN locally (no C compiler); CI's ubuntu gate owns it.
 
 ### Forge 6.16.0: AI-first contract (2026-12-12, local candidate)
 - Start: `1b397c2` (6.15.1 + CLibDT in-tree commit). Reference: the finished forges' 2026-12-11 AI-first commits (same `--json` strip, `forge_mcp.py` bridge template, agent-contract test shape).
