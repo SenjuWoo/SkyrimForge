@@ -2,17 +2,17 @@
 
 ## Current state
 
-- Version: 6.17.0 (shipped `5c16661`, tag v6.17.0; live install updated to 6.17.0 and verified, agent skill homes synced). 6.16.0–6.16.5 were likewise published and superseded the same day (see log). Last good release before the 6.16 line: 6.15.1, kept as the installer's backup.
+- Version: 6.18.0 (shipped `33a289f`, tag v6.18.0; live install updated to 6.18.0 and verified, agent skill homes synced incl. houseCARL's new `texture-reference`). 6.17.0 and earlier were likewise published and superseded (see log). Last good release before 6.18.0: 6.17.0, kept as the installer's backup.
 - Goal of 6.16.0: the AI-first contract the finished forges shipped on 2026-12-11 (GPU-Forge 0.2.2, Minecraft-Forge 1.15.2, Risk-Of-Rain-2-Forge 1.17.2 and siblings): `--json` accepted everywhere with a compact form, generated capabilities/plan routing, a lean opt-in MCP bridge, and a shared agent-contract test — adapted to Forge's 118-command surface without breaking the pretty default or the 75-tool server.
 - Interface: one CLI (`forge`, 118 commands, JSON on stdout, error JSON on stderr, exit 0 ok / 1 findings / 2 named failure / 3 bug; `--json` anywhere gives the compact one-line form; `--read-root DIR` grants one-invocation read access outside configured roots, writes still workspace-only), an opt-in MCP server (114 tools since 6.17.0; `gui`, `mcp`, `deploy`, `undeploy`, `ck-run` stay CLI-only by safety design), and the lean stdio bridge `forge_mcp.py` (4 tools: plan, capabilities, doctor, run; run reaches the CLI-only commands). New: `guide [topic]`, `verify [--quick]`. Cold start: `doctor`, `capabilities`, `plan`, `guide`, `facts`, `architect-recommend`, `quality-plan`; see `AGENTS.md`.
-- Pack: 43 Forge skills in `integrations/skyrim-pack/skills`. houseCARL's seven skills are installed from the installed houseCARL release by `Install-Skyrim-Pack.ps1`; `housecarl-tools.json` is the tool surface Forge's skills are tested against.
-- Pins: houseCARL 2.2.1, CommonLibSSE-NG v17.0.0, Go 1.27.4.
+- Pack: 43 Forge skills in `integrations/skyrim-pack/skills`. houseCARL's eight skills are installed from the installed houseCARL release by `Install-Skyrim-Pack.ps1`; `housecarl-tools.json` is the tool surface Forge's skills are tested against.
+- Pins: houseCARL 2.2.3, CommonLibSSE-NG v20.1.0, Go 1.27.5.
 
 ## Verified by execution
 
 - Unit suite, repository validator (`--scope full`) and exact-commit CI for every release in the log.
 - 6.15.0: startup and doctor timings by `scripts/measure_startup.py`; error JSON, per-command help and examples by `tests/test_cli_errors.py` and `tests/test_cli_examples.py`; install, update, uninstall and the AppData guard on real temp trees; houseCARL 2.2.1 through its gate (asset hash, install, `-CheckOnly`, MCP handshake with 30 tools); skill sourcing, retirement and preservation on temp provider folders.
-- Native path: a scaffolded SKSE plugin built by `forge native-build` against CommonLibSSE-NG v17.0.0 (6.14.0).
+- Native path: a scaffolded SKSE plugin built by `forge native-build` against CommonLibSSE-NG v20.1.0 (6.18.0; v17.0.0 in 6.14.0).
 - Launchers from a folder named with `!`, a space, parentheses and a non-ASCII letter (6.12.4).
 
 ## Not verified
@@ -25,12 +25,12 @@
 
 ## Next
 
-NEXT ACTION: none open for the 6.17 line beyond the standing items below (runtime proof is operator-run; ecosystem INFO belongs to reverse-this's cycle). If a future release starts, resume at the first missing step of `RELEASING.md`; the 6.17.0 log entry says "Shipped" and "Live install".
+NEXT ACTION: none open for the 6.18 line beyond the standing items below (runtime proof is operator-run; ecosystem checks belong to each forge's cycle). If a future release starts, resume at the first missing step of `RELEASING.md`; the 6.18.0 log entry says "Shipped" and "Live install".
 
 Open items, in order of value:
 
 1. Typed MCP exposure for the CLI-only commands — DONE in 6.17.0 (39 new typed tools, 75 → 114; records worker, BSA, PEX, NIF, Spriggit, voice, SDK, worker, nexus find/mod/changelog, plan/guide/verify/facts/check all typed). `gui`, `mcp`, `deploy`, `undeploy`, `ck-run` remain CLI-only by safety design (skill hard rule + bridge `run` reaches them).
-2. Runtime proof: load a v17 DLL and a generated plugin in game.
+2. Runtime proof: load a v20.1.0-scaffolded DLL and a generated plugin in game.
 3. Papyrus reproducibility remainder — DONE in 6.17.0 (full PEX parser/writer, string-table sort + member sort; last lesson-inbox file closed). Runtime proof (item 2) is the only remaining gap and is operator-run.
 4. After each bundle update, run `python scripts/check_ecosystem.py` and `forge doctor` against the installed copy.
 
@@ -39,6 +39,12 @@ Build/run: `forge.cmd self-test`; quick gate `python scripts/preflight.py`; rele
 ## Release log
 
 Newest first. Each entry records what was verified for that release at the time.
+
+### Forge 6.18.0: lesson folds (stale houseCARL copies named, bundle route pinned) + pin moves (2026-12-14)
+- Operator directive: check new lessons, test/validate them, implement, audit for more, install locally, push/CI/release, tone down public wording. (a) 2026-12-07 lesson reproduced exactly (1.9.0 copy, 45 tools, beside the pinned server while `-CheckOnly` passed): `Install-HouseCarl.ps1` now enumerates every discoverable copy with its version, `-CheckOnly` fails naming older duplicates, a normal install warns and deletes nothing, and `doctor` gains a `housecarl` toolchain check (WARN naming path+version, never FAIL). Locally the stale folder was retired (moved aside, settings preserved), houseCARL 2.2.3 installed, `-CheckOnly` clean, doctor `housecarl` PASS. (b) 2026-12-14 lesson: the bundle's `mod-skyrim` recipe routes Skyrim work by the `skyrim-forge` CLI/skill names (verified live and on bundle main): the companion-manifest test pins `capabilities.cli`, and `check_ecosystem.py` gains `bundle.route`. Both lesson-inbox files closed into `33a289f`.
+- Pins through their gates: houseCARL 2.2.1 → 2.2.3 (asset SHA-256 equals the GitHub digest, handshake: same 30 tools, `asset_status` gains `project`; new upstream `texture-reference` skill joins the pack installs — eight houseCARL skills; surface regenerated by the test's own `--regenerate`); CommonLibSSE-NG v17.0.0 → v20.1.0 (`ea5d53a`; scaffold built end to end 546/546 steps, PE audit PASS, `COMMONLIB_PREBUILT OFF`, template unchanged; upstream `vcpkg.json` differs from v17 only in `version-semver`, so deps/baseline/commonlib-shared `def5f6c` did not move; `previous_pin` is now the v17 route); Go 1.27.4 → 1.27.5 (both workflows; helpers rebuilt twice byte-identical: win `3113fed8...`, linux `02f7bf0a...`). `check_freshness --online` afterwards: every pin CURRENT.
+- Audit extras: logs reviewed (recent exit-2 invocations are installer probes; `skill-install.log` quiet since the Nov rework; owner-update PASS through 6.17.0); local xmake pin refreshed after independent SHA-256 check (doctor `tool:xmake` FAIL → PASS); `maintain` dry-run lists 8 small kept skill backups (left in place). Presentation: README MCP count corrected 75 → 114; `CODE_OF_CONDUCT.md` scope section reworded in neutral terms (hard lines unchanged in substance).
+- Shipped: commit `33a289f`, tag v6.18.0; validator exit 0 locally (599 tests incl. race, 8 skipped); CI on that SHA all checks success including Publish release; alerts 0/0/0 after the push; all 8 assets downloaded and `sha256sum -c` clean; extracted ZIP verified (version 6.18.0, bridge `--check` ok with 118 commands, MCP handshake 114 tools, PACK houseCARL 2.2.3 + texture-reference). Live install: `Update-Forge.ps1 -ReleaseVersion 6.18.0` installed and verified (doctor PASS, failures [], `verify --quick` PASS, pack check 43 Forge + 8 houseCARL skills updated=0, `texture-reference` present in the agent homes; edited `spid-authoring` copies preserved by design). Ecosystem check PASS (10) after release.
 
 ### Forge 6.17.0: typed MCP for the CLI-only commands + fully reproducible PEX (2026-12-12)
 - Operator directive: do everything doable, no in-game. (a) 39 new typed MCP tools (75 → 114): BSA native (info/extract/pack), PEX info, papyrus-check, NIF info/refs/blender, data-validate, check, facts, plan, guide, verify, nexus find/mod/changelog, tools-lock-status/sync, sdk status/install, ck-info, worker status/build, records find/show/conflicts/index/index-find/overlap/validate/override/new, Spriggit export/build/roundtrip, audio encode/lip, voice-generate. Annotations + compact groups updated; `gui`/`mcp`/`deploy`/`undeploy`/`ck-run` stay CLI-only by safety design. (b) Papyrus reproducibility completed: full Skyrim PEX parser/writer (Caprica/UESP layout: object user-flags u32 + auto-state, typed values, decoded instructions incl. variadic calls) — `normalize_pex` sorts the string table remapping every index (incl. inside instructions and variable defaults) and sorts order-free member lists; anything not parsing completely (non-Skyrim game, unknown opcode, truncated) falls back to header-only. Validated on the 12,219-file game corpus: 12,203 parse completely (16 truncated mod files fall back), 331-file sweep semantic-equal + idempotent; synthetic permuted inputs converge byte-for-byte. `papyrus-compile` records `pex_normalization` per script. Last lesson-inbox item closed into this release.

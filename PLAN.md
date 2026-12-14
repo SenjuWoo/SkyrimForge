@@ -1,4 +1,4 @@
-# Current plan (2026-12-12)
+# Current plan (2026-12-14)
 
 Target: 6.16.0, the AI-first contract (start `1b397c2`, 6.15.1). Earlier per-release plans are in Git history; `STATE.md` holds the verified outcome of each release.
 
@@ -28,8 +28,12 @@ Reference: the finished forges' 2026-12-11 commits (`--json` everywhere, capabil
 | R6 | 6.16.5 gate, publish, live update, skill-sync check, evidence commit | complete | A12 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `d4f4a83` tag v6.16.5; assets verified; live install on 6.16.5; 43 skills identical in every home (Kimi via -ReplaceEdited) |
 | A13 | 6.17.0: 39 typed MCP tools (75→114) + full PEX parser/writer string-sort reproducibility | complete | R6 | `cmd:python -m unittest tests.test_pex_header tests.test_mcp tests.test_mcp_surface` | corpus 12,203/12,219 parse-full, 331 semantic-equal+idempotent; permuted fixtures converge |
 | R7 | 6.17.0 gate, publish, live update, evidence commit; close last lesson-inbox item | complete | A13 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `5c16661` tag v6.17.0; assets verified; live install on 6.17.0; lesson-inbox empty |
+| A14 | 6.18.0 lesson fold: stale houseCARL copies named (installer `-CheckOnly` gate + doctor WARN) | complete | R7 | `cmd:powershell -File Install-HouseCarl.ps1 -CheckOnly` | reproduced pre-fix (silent PASS beside 1.9.0); post-fix fails naming the copy, clean after local retirement + 2.2.3 install |
+| A15 | 6.18.0 lesson fold: `skyrim-forge` CLI name pinned (companion test + ecosystem `bundle.route`) | complete | R7 | `cmd:python scripts/check_ecosystem.py` | route verified live and on bundle main; ecosystem PASS (10) |
+| A16 | 6.18.0 pin moves through gates: houseCARL 2.2.3, CommonLibSSE-NG v20.1.0, Go 1.27.5 | complete | A14-A15 | `cmd:python scripts/check_freshness.py --online` | houseCARL digest+handshake PASS; scaffold gate 546/546 PE PASS; helpers twice byte-identical (win `3113fed8...`); all pins CURRENT |
+| R8 | 6.18.0 gate, publish, live update, evidence commit; close both lesson-inbox files | complete | A16 | `cmd:python scripts/validate_repository.py --scope full --write-reports` | shipped `33a289f` tag v6.18.0; 599 tests; assets verified; live install on 6.18.0; ecosystem PASS (10) |
 
-Decisions: `--json` means compact (agents pass it to every forge; humans keep pretty). The 75-tool server stays; the bridge is additive and its `run` covers the CLI-only commands without schema growth. Version bump is a minor (new commands), no pin moves.
+Decisions: `--json` means compact (agents pass it to every forge; humans keep pretty). The 75-tool server stays; the bridge is additive and its `run` covers the CLI-only commands without schema growth. Version bump is a minor (new commands), no pin moves. 6.18.0 (2026-12-14): stale houseCARL copies are named by installer and doctor but never deleted by Forge; the `skyrim-forge` CLI name is a pinned public contract with the bundle router; houseCARL 2.2.3, CommonLibSSE-NG v20.1.0 and Go 1.27.5 adopted only through their named gates (see DECISIONS.md).
 
 ## Baseline at `cc37864`
 
