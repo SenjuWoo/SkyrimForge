@@ -1,6 +1,6 @@
 # houseCARL parity and fallback
 
-houseCARL (Avick3110, GPL-3.0-only, C#/.NET 10 + Mutagen, 30 `housecarl_*` MCP tools in 2.2.1) is the primary builder for
+houseCARL (Avick3110, GPL-3.0-only, C#/.NET 10 + Mutagen, 30 `housecarl_*` MCP tools in 2.2.3) is the primary builder for
 load-order work. Forge must keep working if it breaks, is removed, or its host integration is stale. This page is the
 honest map of what Forge can do on its own today, how to run each job without houseCARL, and what is still missing.
 Forge's implementations are independent: written from the public plugin format and from observing plugin bytes, with

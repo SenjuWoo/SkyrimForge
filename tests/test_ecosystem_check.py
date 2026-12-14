@@ -14,15 +14,21 @@ spec.loader.exec_module(module)
 
 class EcosystemCheckTests(unittest.TestCase):
     def _fetchers(self, min_version: str = "6.0.0", asset: str = "Skyrim-Forge-{version}.zip",
-                  tag: str | None = None, assets: list[str] | None = None):
+                  tag: str | None = None, assets: list[str] | None = None,
+                  route_cli: list[str] | None = None, route_skills: list[str] | None = None):
         version = module.VERSION
         tag = tag or f"v{version}"
         names = assets if assets is not None else [f"Skyrim-Forge-{version}.zip", "SHA256SUMS.txt"]
         catalog = {"catalog_version": "9.9.9", "components": [{
             "id": "skyrim-forge", "github": {"owner": "SenjuWoo", "repo": "SkyrimForge"},
             "install": "latest-release", "min_version": min_version, "asset_template": asset}]}
+        recipes = {"tasks": [{"id": "mod-skyrim",
+                              "cli": ["universal-modder", "skyrim-forge"] if route_cli is None else route_cli,
+                              "skills": ["skyrim-forge"] if route_skills is None else route_skills}]}
 
         def fetch_json(url: str):
+            if "task-recipes" in url:
+                return recipes
             if "CATALOG" in url:
                 return catalog
             if "SkyrimForge" in url:
@@ -39,6 +45,7 @@ class EcosystemCheckTests(unittest.TestCase):
         report = module.run(ROOT, fetch_json=fetch_json, fetch_text=fetch_text)
         self.assertEqual(report["result"], "PASS", report["checks"])
         self.assertTrue(any(row["check"] == "bundle.catalog" for row in report["checks"]))
+        self.assertTrue(any(row["check"] == "bundle.route" for row in report["checks"]))
         self.assertTrue(any(row["check"] == "forge.release" for row in report["checks"]))
 
     def test_floor_above_this_release_is_drift(self):
@@ -46,6 +53,15 @@ class EcosystemCheckTests(unittest.TestCase):
         report = module.run(ROOT, fetch_json=fetch_json, fetch_text=fetch_text)
         self.assertEqual(report["result"], "DRIFT")
         self.assertTrue(any("min_version 99.0.0" in row["detail"] for row in report["checks"]))
+
+    def test_route_without_this_cli_is_drift(self):
+        # The 2026-12-14 lesson: the bundle routes Skyrim work by the skyrim-forge name, so a
+        # recipe edit that drops it must read as drift here, not as a silent dead route.
+        fetch_json, fetch_text = self._fetchers(route_cli=["universal-modder"])
+        report = module.run(ROOT, fetch_json=fetch_json, fetch_text=fetch_text)
+        self.assertEqual(report["result"], "DRIFT")
+        self.assertTrue(any(row["check"] == "bundle.route" and "without skyrim-forge" in row["detail"]
+                            for row in report["checks"]))
 
     def test_missing_release_asset_is_drift(self):
         fetch_json, fetch_text = self._fetchers(assets=["SHA256SUMS.txt"])

@@ -6,8 +6,8 @@ $ErrorActionPreference='Stop'
 $ForgeAppDataHelper=Join-Path $PSScriptRoot 'scripts\Forge-AppData.ps1'
 if (-not (Test-Path -LiteralPath $ForgeAppDataHelper -PathType Leaf)) { throw "Forge helper missing: $ForgeAppDataHelper. Re-extract the complete Forge release." }
 . $ForgeAppDataHelper
-$version=[version]'2.2.1'
-$digest='9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f'
+$version=[version]'2.2.3'
+$digest='9ccf4c68843c0c025ff930911247438ea849eef5e33e34bda9dc2b7f2c0ad9a6'
 function Get-HouseCarlCandidates([string[]]$McpPaths,[string[]]$Roots) {
     $all=@($McpPaths)
     foreach ($hint in $Roots) {
@@ -20,6 +20,27 @@ function Get-HouseCarlLocation([string]$Executable) {
     $directory=Split-Path -Parent $Executable
     $owner=if ((Split-Path -Leaf $directory) -ieq 'server') { Split-Path -Parent $directory } else { $directory }
     return [pscustomobject]@{root=$owner;server=$directory;mcp=$Executable}
+}
+function Get-HouseCarlCandidateVersions([string[]]$Paths) {
+    # Every discoverable copy with its file version, de-duplicated by full path. The newest copy
+    # is the one installed into, but a session can resolve any copy first, so all of them matter.
+    $seen=@{}; $result=@()
+    foreach ($path in $Paths) {
+        if (-not $path) { continue }
+        $full=[IO.Path]::GetFullPath($path); $key=$full.ToLowerInvariant()
+        if ($seen.ContainsKey($key)) { continue }
+        $seen[$key]=$true
+        $text=[Diagnostics.FileVersionInfo]::GetVersionInfo($full).FileVersion
+        if ($text -notmatch '(\d+\.\d+\.\d+)') { throw "Cannot determine houseCARL version; preserve and inspect: $full" }
+        $result += [pscustomobject]@{path=$full;version=[version]$Matches[1]}
+    }
+    return $result
+}
+function Get-StaleHouseCarlCopies($Candidates, $Chosen) {
+    # Copies older than the chosen server, by path identity (the chosen copy itself is never stale).
+    # A stale copy is not harmless: the 1.9.0 install advertises 45 tools the 2.2.x server renamed
+    # or removed, so a session resolving it first calls tools the pinned skills cannot use.
+    return @($Candidates | Where-Object { $_.path -ne $Chosen.path -and $_.version -lt $Chosen.version })
 }
 function Get-HouseCarlPluginVersion([string]$Root) {
     $manifest=Join-Path $Root '.claude-plugin\plugin.json'
@@ -55,12 +76,12 @@ function Update-HouseCarlPluginPayload([string]$PayloadRoot,[string]$Root,[strin
         throw
     }
 }
-$candidates=Get-HouseCarlCandidates -McpPaths @($env:HOUSECARL_MCP,[Environment]::GetEnvironmentVariable('HOUSECARL_MCP','User')) -Roots @($env:HOUSECARL_ROOT,[Environment]::GetEnvironmentVariable('HOUSECARL_ROOT','User'),(Join-Path $env:LOCALAPPDATA 'houseCARL'))
-$existing=@($candidates | ForEach-Object {
-    $text=[Diagnostics.FileVersionInfo]::GetVersionInfo($_).FileVersion
-    if ($text -notmatch '(\d+\.\d+\.\d+)') { throw "Cannot determine houseCARL version; preserve and inspect: $_" }
-    [pscustomobject]@{path=$_;version=[version]$Matches[1]}
-} | Sort-Object version -Descending) | Select-Object -First 1
+$candidatePaths=Get-HouseCarlCandidates -McpPaths @($env:HOUSECARL_MCP,[Environment]::GetEnvironmentVariable('HOUSECARL_MCP','User')) -Roots @($env:HOUSECARL_ROOT,[Environment]::GetEnvironmentVariable('HOUSECARL_ROOT','User'),(Join-Path $env:LOCALAPPDATA 'houseCARL'))
+$found=@(Get-HouseCarlCandidateVersions $candidatePaths)
+$existing=@($found | Sort-Object version -Descending) | Select-Object -First 1
+# Older copies beside the chosen server are named, never silently ignored: -CheckOnly fails on
+# them below, and a normal install warns, because provider registrations can resolve either first.
+$stale=@(if($existing){ Get-StaleHouseCarlCopies $found $existing })
 $location=if($existing) { Get-HouseCarlLocation $existing.path } else { Get-HouseCarlLocation (Join-Path $env:LOCALAPPDATA 'houseCARL\server\housecarl-mcp.exe') }
 $root=$location.root; $server=$location.server; $mcp=$location.mcp
 # A flat layout (exe directly in the root) has no plugin files to manage.
@@ -72,10 +93,15 @@ $stalePlugin=[bool]($layered -and $pluginVersion -and ($pluginVersion -lt $versi
 $needPlugin=($layered -and -not $existing) -or $stalePlugin
 if ($CheckOnly) {
     if ($needServer) { throw 'houseCARL install/update required.' }
+    if ($stale.Count) {
+        $names=($stale | ForEach-Object { "$($_.path) ($($_.version))" }) -join '; '
+        throw "Stale houseCARL copies beside the verified $($existing.version) server: $names. A session resolving one of those first calls tools this server does not expose. Remove or upgrade each stale copy, then rerun."
+    }
     if ($stalePlugin) { throw "houseCARL plugin files $pluginVersion are older than server $($existing.version); their skills can name tools the server refuses. Rerun Install-HouseCarl.ps1." }
     $pluginNote=if ($pluginVersion) { "; plugin $pluginVersion" } else { '' }
     Write-Host "houseCARL $($existing.version) verified: $mcp$pluginNote"; return
 }
+foreach ($copy in $stale) { Write-Warning "Stale houseCARL copy $($copy.path) ($($copy.version)) beside chosen $($existing.version) at $mcp. Sessions resolving the stale copy first will call tools the chosen server renamed or removed; remove or upgrade it." }
 $work=Join-Path $env:LOCALAPPDATA ('Skyrim-Forge\housecarl-work\'+[guid]::NewGuid().ToString('N'))
 try {
     if ($needServer -or $needPlugin) {
@@ -84,8 +110,8 @@ try {
 
         $null=Initialize-ForgeRealAppDataDir -Path $work
         if (-not $SourceZip) {
-            $SourceZip=Join-Path $work 'houseCARL-2.2.1.zip'
-            Invoke-WebRequest 'https://github.com/Avick3110/houseCARL/releases/download/v2.2.1/houseCARL-2.2.1.zip' -OutFile $SourceZip -UseBasicParsing
+            $SourceZip=Join-Path $work 'houseCARL-2.2.3.zip'
+            Invoke-WebRequest 'https://github.com/Avick3110/houseCARL/releases/download/v2.2.3/houseCARL-2.2.3.zip' -OutFile $SourceZip -UseBasicParsing
         }
         if ((Get-FileHash -LiteralPath $SourceZip -Algorithm SHA256).Hash -ine $digest) { throw 'houseCARL archive checksum mismatch.' }
         $extract=Join-Path $work 'extract'

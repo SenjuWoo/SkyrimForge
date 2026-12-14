@@ -120,6 +120,41 @@ def _payload_checks(config: ForgeConfig, core: list[dict[str, Any]], virtualenv:
     return checks
 
 
+def _housecarl_copies() -> list[tuple[Path, str]]:
+    """Every discoverable houseCARL server executable with the version its plugin manifest claims.
+
+    Discovery mirrors the installer: the HOUSECARL_MCP / HOUSECARL_ROOT hints, then the default
+    %LOCALAPPDATA%\\houseCARL folder. The file version is a PE resource Python cannot read with the
+    standard library, so the layered layout's plugin.json version stands in for it; a flat copy
+    reports "unknown". De-duplicated by resolved path.
+    """
+    hints: list[Path] = []
+    if os.environ.get("HOUSECARL_MCP"):
+        hints.append(Path(os.environ["HOUSECARL_MCP"]))
+    if os.environ.get("HOUSECARL_ROOT"):
+        root = Path(os.environ["HOUSECARL_ROOT"])
+        hints += [root / "server" / "housecarl-mcp.exe", root / "housecarl-mcp.exe",
+                  root / "housecarl" / "server" / "housecarl-mcp.exe"]
+    if os.environ.get("LOCALAPPDATA"):
+        hints.append(Path(os.environ["LOCALAPPDATA"]) / "houseCARL" / "server" / "housecarl-mcp.exe")
+    found: dict[Path, str] = {}
+    for hint in hints:
+        try:
+            exe = hint.resolve()
+        except OSError:
+            continue
+        if not exe.is_file() or exe in found:
+            continue
+        owner = exe.parent.parent if exe.parent.name.lower() == "server" else exe.parent
+        version = "unknown"
+        try:
+            version = str(json.loads((owner / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8-sig")).get("version") or "unknown")
+        except (OSError, ValueError):
+            pass
+        found[exe] = version
+    return sorted(found.items())
+
+
 def _toolchain_checks(config: ForgeConfig, tools: dict[str, dict[str, Any]], toolchain: dict[str, Any]) -> list[dict[str, str]]:
     """Configured external tools and their hash pins, plus the SDK vault. Built from rows doctor
     already computed: nothing is hashed or asked of git a second time."""
@@ -187,6 +222,30 @@ def _toolchain_checks(config: ForgeConfig, tools: dict[str, dict[str, Any]], too
         else:
             checks.append(_check(name, "WARN", f"{path} is {state}; sdk-install will not overwrite it",
                                  f"Move {path} aside (it may hold your edits), then: forge sdk-install {ident} --approve"))
+    # houseCARL is optional and Forge-managed by its installer, but two discoverable copies are an
+    # ambiguity a session can resolve wrongly: the older server exposes tools the pinned skills
+    # never call and lacks ones they do. WARN (never FAIL) so an absent houseCARL stays fine.
+    copies = _housecarl_copies()
+    if not copies:
+        checks.append(_check("housecarl", "PASS", "not installed (optional)"))
+    else:
+        def _version_key(value: str) -> tuple[int, ...]:
+            try:
+                return tuple(int(part) for part in value.split("."))
+            except ValueError:
+                return ()
+
+        newest = max(_version_key(version) for _, version in copies)
+        stale = [(path, version) for path, version in copies if _version_key(version) and _version_key(version) < newest]
+        fix = "Remove or upgrade each stale copy, then run Install-HouseCarl.ps1 -CheckOnly (it fails while a stale copy remains)"
+        if stale:
+            detail = "stale copies beside the newest server: " + "; ".join(f"{path} ({version})" for path, version in stale)
+            checks.append(_check("housecarl", "WARN", detail, fix))
+        elif len(copies) > 1:
+            detail = "multiple copies discoverable: " + "; ".join(f"{path} ({version})" for path, version in copies)
+            checks.append(_check("housecarl", "WARN", detail, fix))
+        else:
+            checks.append(_check("housecarl", "PASS", f"{copies[0][0]} ({copies[0][1]})"))
     return checks
 
 

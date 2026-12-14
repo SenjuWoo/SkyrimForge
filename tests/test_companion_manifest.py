@@ -45,6 +45,11 @@ class CompanionManifestTests(unittest.TestCase):
         register = (ROOT / "Register-MCP.ps1").read_text(encoding="utf-8-sig")
         self.assertIn("mcp add skyrim-forge -- $Python -m skyrim_forge mcp", register)
         self.assertEqual(caps["mcp"], "skyrim-forge")
+        # The bundle's mod-skyrim task recipe routes Skyrim work by this CLI name (2026-12-14
+        # lesson). Renaming it here without updating the bundle recipe (and COMPANIONS) together
+        # silently breaks that route; scripts/check_ecosystem.py checks the bundle half.
+        self.assertEqual(caps["cli"], "skyrim-forge")
+        self.assertEqual(self.entry["launch"][0]["name"], caps["cli"])
         # A tkinter GUI ships (forge gui, Skyrim Forge GUI.bat).
         self.assertEqual(caps["gui"], (ROOT / "skyrim_forge" / "gui.py").is_file() and (ROOT / "Skyrim Forge GUI.bat").is_file())
         skills = ROOT / "integrations" / "skyrim-pack" / "skills"

@@ -2,6 +2,7 @@
 `result` exactly as lenient as before the groups existed."""
 from __future__ import annotations
 
+import json
 import re
 import tempfile
 import unittest
@@ -70,6 +71,53 @@ class DoctorGroupTests(unittest.TestCase):
         self.assert_shape(report)
         self.assertEqual(report["result"], "FAIL")  # unchanged rule: a missing config.toml fails core
         self.assertIn("config", {row["check"] for row in report["failures"]})
+
+    def _housecarl_copy(self, root: Path, version: str) -> Path:
+        exe = root / "server" / "housecarl-mcp.exe"
+        exe.parent.mkdir(parents=True, exist_ok=True)
+        exe.write_bytes(b"fixture, never executed")
+        manifest = root / ".claude-plugin" / "plugin.json"
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(json.dumps({"version": version}), encoding="utf-8")
+        return exe
+
+    def test_stale_housecarl_copy_beside_the_newest_is_a_toolchain_warning(self) -> None:
+        # The 2026-12-07 lesson: 1.9.0 in the default folder beside the pinned 2.2.1 server.
+        # Doctor hid it (no houseCARL check at all); it must now name the stale copy as a WARN.
+        import os
+        from unittest import mock
+
+        newest = self.base / "newest"
+        self._housecarl_copy(newest, "2.2.3")
+        local = self.base / "localappdata"
+        stale_exe = self._housecarl_copy(local / "houseCARL", "1.9.0")
+        env = {"HOUSECARL_ROOT": str(newest), "LOCALAPPDATA": str(local)}
+        with mock.patch.dict(os.environ, env):
+            os.environ.pop("HOUSECARL_MCP", None)
+            report = doctor(load_config(self.base / "config.toml"))
+        self.assert_shape(report)
+        self.assert_fix_commands_parse(report)
+        checks = {c["check"]: c for c in report["groups"]["toolchain"]["checks"]}
+        self.assertEqual(checks["housecarl"]["status"], "WARN")
+        self.assertIn(str(stale_exe.resolve()), checks["housecarl"]["detail"])
+        self.assertIn("1.9.0", checks["housecarl"]["detail"])
+        self.assertNotIn("housecarl", {row["check"] for row in report["failures"]})  # WARN, never a failure
+
+    def test_single_housecarl_copy_passes_and_absent_is_optional(self) -> None:
+        import os
+        from unittest import mock
+
+        newest = self.base / "newest"
+        exe = self._housecarl_copy(newest, "2.2.3")
+        empty_local = self.base / "localappdata"
+        empty_local.mkdir()
+        env = {"HOUSECARL_ROOT": str(newest), "LOCALAPPDATA": str(empty_local)}
+        with mock.patch.dict(os.environ, env):
+            os.environ.pop("HOUSECARL_MCP", None)
+            report = doctor(load_config(self.base / "config.toml"))
+        checks = {c["check"]: c for c in report["groups"]["toolchain"]["checks"]}
+        self.assertEqual(checks["housecarl"]["status"], "PASS")
+        self.assertIn(str(exe.resolve()), checks["housecarl"]["detail"])
 
 
 if __name__ == "__main__":

@@ -28,16 +28,21 @@ class LockAgreementTests(unittest.TestCase):
             scaffold(plan, work / "project", work, approved=True)
             manifest = json.loads((work / "project" / "vcpkg.json").read_text())
             self.assertEqual(manifest["dependencies"], COMMONLIB["vcpkg_dependencies"])
-            # v17: commonlib-shared is an overlay port fetched by the source build, never a registry dependency.
+            # commonlib-shared is an overlay port fetched by the source build, never a registry dependency.
             self.assertNotIn("commonlib-shared", [entry["name"] for entry in manifest["dependencies"]])
             cmake = (work / "project" / "CMakeLists.txt").read_text()
             self.assertIn('set(COMMONLIB_PREBUILT OFF CACHE BOOL', cmake)
             self.assertLess(cmake.index("COMMONLIB_PREBUILT OFF"), cmake.index("add_subdirectory("))
 
     def test_previous_pin_route_stays_documented(self):
+        # previous_pin is the v17.0.0 route since the v20.1.0 move (6.18.0): sdk-install keeps a
+        # clean v17 checkout as commonlibsse_ng.pin-0048f7342416 beside the v20 checkout, and its
+        # dependency list is the same five entries v20 kept (no fmt, unlike the v14.1.0 route).
         previous = COMMONLIB["previous_pin"]
-        self.assertEqual(previous["commit"], "896f6d02e465576b6d044b36fd441835aa9c8bf6")
-        self.assertIn("fmt", [entry["name"] for entry in previous["vcpkg_dependencies"]])
+        self.assertEqual(previous["tag"], "v17.0.0")
+        self.assertEqual(previous["commit"], "0048f7342416deabaa547771aa743948f993ec9a")
+        self.assertEqual(previous["vcpkg_dependencies"], COMMONLIB["vcpkg_dependencies"])
+        self.assertNotIn("fmt", [entry["name"] for entry in previous["vcpkg_dependencies"]])
         self.assertIn(f"commonlibsse_ng.pin-{previous['commit'][:12]}", previous["route"])
 
     def test_audit_warns_but_does_not_fail_a_legacy_colorglass_project(self):

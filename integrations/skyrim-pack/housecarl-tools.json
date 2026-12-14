@@ -25,6 +25,7 @@
       "max_chars",
       "offset",
       "paths",
+      "project",
       "provider",
       "records",
       "source_provider",
@@ -279,5 +280,5 @@
       "source"
     ]
   },
-  "version": "2.2.1"
+  "version": "2.2.3"
 }

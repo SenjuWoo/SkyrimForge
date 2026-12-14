@@ -3,17 +3,17 @@
     "builds": {
       "linux": {
         "buildvcs": false,
-        "bundled": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8",
-        "first": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8",
+        "bundled": "02f7bf0aff58b3e50735d45eb50af331899606bea9f052baa710f6667ab275c5",
+        "first": "02f7bf0aff58b3e50735d45eb50af331899606bea9f052baa710f6667ab275c5",
         "result": "PASS",
-        "second": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8"
+        "second": "02f7bf0aff58b3e50735d45eb50af331899606bea9f052baa710f6667ab275c5"
       },
       "windows": {
         "buildvcs": false,
-        "bundled": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7",
-        "first": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7",
+        "bundled": "3113fed837638760176b03037f35b5551c8b1e6714f22ddf4bea519d1b26d758",
+        "first": "3113fed837638760176b03037f35b5551c8b1e6714f22ddf4bea519d1b26d758",
         "result": "PASS",
-        "second": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7"
+        "second": "3113fed837638760176b03037f35b5551c8b1e6714f22ddf4bea519d1b26d758"
       }
     },
     "format": {
@@ -81,14 +81,14 @@
   "native": {
     "executed_platform": "windows",
     "hashes": {
-      "linux": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8",
-      "windows": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7"
+      "linux": "02f7bf0aff58b3e50735d45eb50af331899606bea9f052baa710f6667ab275c5",
+      "windows": "3113fed837638760176b03037f35b5551c8b1e6714f22ddf4bea519d1b26d758"
     },
     "linux_elf": true,
     "package_copies_match": true,
     "package_copy_hashes": {
-      "linux": "b5549714227057f3f05c776f311e3bef7c99148e2e5ffeb54edabdfa06deafb8",
-      "windows": "848514a2dd400fa756640380bf11e39b8274b33a87052ce88bf6cd4004f6a9b7"
+      "linux": "02f7bf0aff58b3e50735d45eb50af331899606bea9f052baa710f6667ab275c5",
+      "windows": "3113fed837638760176b03037f35b5551c8b1e6714f22ddf4bea519d1b26d758"
     },
     "result": "PASS",
     "self_test": {
@@ -107,11 +107,11 @@
       ],
       "returncode": 0,
       "stderr": "",
-      "stdout": "SkyrimForge.Native 6.17.0 go\n"
+      "stdout": "SkyrimForge.Native 6.18.0 go\n"
     },
     "windows_pe": true
   },
   "product": "Skyrim Forge",
   "result": "PASS",
-  "version": "6.17.0"
+  "version": "6.18.0"
 }

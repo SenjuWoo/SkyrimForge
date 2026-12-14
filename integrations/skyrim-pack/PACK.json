@@ -76,9 +76,9 @@
   "owner_repo": "SenjuWoo/SkyrimForge",
   "housecarl": {
     "repo": "Avick3110/houseCARL",
-    "version": "2.2.1",
-    "asset": "houseCARL-2.2.1.zip",
-    "sha256": "9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f",
+    "version": "2.2.3",
+    "asset": "houseCARL-2.2.3.zip",
+    "sha256": "9ccf4c68843c0c025ff930911247438ea849eef5e33e34bda9dc2b7f2c0ad9a6",
     "skills": {
       "source": "skills/ in the installed houseCARL release",
       "installer": "Install-Skyrim-Pack.ps1",
@@ -89,7 +89,8 @@
         "papyrus-reference",
         "skse-plugin-authoring",
         "skypatcher-authoring",
-        "spid-authoring"
+        "spid-authoring",
+        "texture-reference"
       ],
       "retired": [
         "oar-authoring"

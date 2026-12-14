@@ -52,7 +52,7 @@ function Get-ForgeSkillDigest([string]$Path) {
 # Skills houseCARL ships itself. Forge carried copies of them until 6.15.0; they now come from the
 # installed houseCARL release, so they always match the server that answers the tool calls.
 $ForgeHouseCarlSkillNames = @('kid-authoring','mutagen-reference','open-animation-replacer','papyrus-reference',
-    'skse-plugin-authoring','skypatcher-authoring','spid-authoring')
+    'skse-plugin-authoring','skypatcher-authoring','spid-authoring','texture-reference')
 # Former pack names with no successor of the same name (oar-authoring is houseCARL's open-animation-replacer).
 $ForgeRetiredSkillNames = @('oar-authoring')
 # The pack's own skills: a houseCARL folder of the same name never replaces one of these.

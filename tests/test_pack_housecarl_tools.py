@@ -43,6 +43,7 @@ SKIPPED = {TOOLS_FILE}
 UPSTREAM_SKILLS = {
     "kid-authoring", "mutagen-reference", "oar-authoring", "open-animation-replacer",
     "papyrus-reference", "skse-plugin-authoring", "skypatcher-authoring", "spid-authoring",
+    "texture-reference",
 }
 TOKEN = re.compile(r"(?<![A-Za-z0-9_])housecarl_[a-z0-9_]+")
 # Identifiers written with the housecarl_ prefix that are not MCP tools.
