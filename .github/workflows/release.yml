@@ -46,7 +46,7 @@ jobs:
           python-version: "3.13"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache: false
 
       - name: Decide whether this SHA is a release
@@ -57,7 +57,7 @@ jobs:
           set -euo pipefail
           if [ "$CI_GREEN" != "true" ]; then echo "CI on $SHA did not pass on a push: nothing to publish"; echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           test "$(git rev-parse HEAD)" = "$SHA"
-          test "$(go env GOVERSION)" = "go1.27.4"
+          test "$(go env GOVERSION)" = "go1.27.5"
           version=$(python -c "from skyrim_forge.version import VERSION; print(VERSION)")
           tag="v$version"
           # A failed lookup must abort, not read as "no tag": command substitution

@@ -1,12 +1,12 @@
 {
   "schema_version": "1.1.0",
-  "reviewed": "2026-12-01",
+  "reviewed": "2026-12-14",
   "policy": "Pinned upstream sources define generated native project contracts. The CommonLibSSE-NG commit here must equal the commonlibsse_ng pin in SDK-LOCK.json. Update only after source review and a real build of a scaffolded plugin.",
   "commonlibsse_ng": {
     "repository": "alandtse/CommonLibSSE-NG",
     "branch": "ng",
-    "tag": "v17.0.0",
-    "commit": "0048f7342416deabaa547771aa743948f993ec9a",
+    "tag": "v20.1.0",
+    "commit": "ea5d53a6422ac604d8dbfaf245c09775ea8a9445",
     "sdk_id": "commonlibsse_ng",
     "consumption": "add_subdirectory of the pinned SDK vault checkout via COMMONLIBSSE_NG_ROOT, always built from source (COMMONLIB_PREBUILT OFF); the add_commonlibsse_plugin helper is included explicitly when the source build has not defined it",
     "cmake_options": {
@@ -43,7 +43,7 @@
       }
     ],
     "locked_claims": [
-      "add_commonlibsse_plugin creates the shared library and injects SKSE plugin declarations; cmake/CommonLibSSE.cmake is byte-identical between v14.1.0 and v17.0.0.",
+      "add_commonlibsse_plugin creates the shared library and injects SKSE plugin declarations; cmake/CommonLibSSE.cmake is byte-identical between v14.1.0, v17.0.0 and v20.1.0.",
       "Address Library/signature scanning cannot be combined with explicit compatible runtimes.",
       "Explicit runtime lists support at most 16 versions.",
       "STRUCT_DEPENDENT changes the plugin declaration and must be opted into only when evidence requires it.",
@@ -51,9 +51,10 @@
       "Data-dependent registration is delayed until kDataLoaded.",
       "Upstream builds every dependency with the x64-windows-static-md triplet (static libraries, dynamic CRT) for both host and target; the default x64-windows triplet would make a plugin depend on loose DLLs.",
       "Source builds need spdlog, rapidcsv and directxtk from vcpkg, fetch commonlib-shared (REX) by SHA512 when no installed package provides it, and fetch MinHook v1.3.4 (hde64) at configure time while SKSE_SUPPORT_PATCH_SAFETY is on.",
-      "On a clean release tag in CI, or with COMMONLIB_PREBUILT set, v17 links a downloaded prebuilt CommonLibSSE.lib instead of compiling it; scaffolds set COMMONLIB_PREBUILT OFF so every build is compiled by the local pinned MSVC/vcpkg.",
+      "On a clean release tag in CI, or with COMMONLIB_PREBUILT set, upstream links a downloaded prebuilt bundle (CommonLibSSE.lib plus commonlib-shared.lib and OpenVR) instead of compiling it; scaffolds set COMMONLIB_PREBUILT OFF so every build is compiled by the local pinned MSVC/vcpkg.",
       "fmt, nlohmann-json, simpleini and toml11 are no longer dependencies; spdlog formats with std::format. REX::INI, REX::JSON (glaze), REX::TOML and REX::TRandom are opt-in through COMMONLIB_INI/JSON/TOML/RANDOM and their vcpkg packages (simpleini, glaze, toml11, xoshiro-cpp).",
-      "The dependency list above equals the upstream vcpkg.json at the pinned commit, minus the host-only vcpkg-cmake-config, the Catch2 test feature and the overlay-only commonlib-shared."
+      "The dependency list above equals the upstream vcpkg.json at the pinned commit, minus the host-only vcpkg-cmake-config, the Catch2 test feature and the overlay-only commonlib-shared.",
+      "v18-v20 breaking changes plugin code can meet: UnlinkedTypes::Function::isPropertyFunction is now functionType (IFunction::FunctionType) and UnlinkedTypes::Function cannot be copied (v18); in flatrim and all-runtime builds ExtraDataList, TESObjectREFR, TESObjectCELL and subclasses are larger (v19); ADDON_DATA::Flag::kAlwaysLoaded is now 1 << 1 with kMasterParticleSystem added as 1 << 0, and three renamed manager members change type and name (v20). The Forge scaffold template uses none of these APIs. vcpkg.json differs from v17.0.0 only in version-semver: same baseline (00c5775) and dependency list; commonlib-shared stays def5f6c fetched by SHA512."
     ],
     "superseded_lineage": {
       "repository": "CharmedBaryon/CommonLibSSE-NG",
@@ -68,8 +69,8 @@
       "consumption": "Not listed in the scaffold's vcpkg.json: it is an overlay port in upstream cmake/ports, not a registry port. With no installed commonlib-shared package, cmake/CommonLibShared.cmake fetches this ref by URL and SHA512 at configure time and builds REX as a static library."
     },
     "previous_pin": {
-      "tag": "v14.1.0",
-      "commit": "896f6d02e465576b6d044b36fd441835aa9c8bf6",
+      "tag": "v17.0.0",
+      "commit": "0048f7342416deabaa547771aa743948f993ec9a",
       "vcpkg_dependencies": [
         {
           "name": "directxmath",
@@ -80,35 +81,23 @@
           "version>=": "2025-10-27"
         },
         {
-          "name": "fmt",
-          "version>=": "12.1.0"
-        },
-        {
-          "name": "nlohmann-json",
-          "version>=": "3.12.0"
-        },
-        {
           "name": "rapidcsv",
           "version>=": "8.90"
         },
         {
-          "name": "simpleini",
-          "version>=": "4.25"
-        },
-        {
           "name": "spdlog",
-          "version>=": "1.16.0"
-        },
-        {
-          "name": "toml11",
-          "version>=": "4.4.0"
+          "version>=": "1.16.0",
+          "default-features": false,
+          "features": [
+            "wchar"
+          ]
         },
         {
           "name": "xbyak",
           "version>=": "7.28"
         }
       ],
-      "route": "Projects scaffolded by Forge 6.13.x and earlier pin v14.1.0. sdk-install keeps that clean checkout as <sdk-vault>/commonlibsse_ng.pin-896f6d02e465 when it fetches v17.0.0; configure such a project with -DCOMMONLIBSSE_NG_ROOT pointing at it and keep its own vcpkg.json (it lists fmt, nlohmann-json, simpleini and toml11). Moving it to v17 means re-scaffolding or applying the v17 dependency list and the v15-v17 breaking changes in docs/NATIVE-SOURCE-LOCK.md."
+      "route": "Projects scaffolded by Forge 6.14.0-6.17.x pin v17.0.0. sdk-install keeps that clean checkout as <sdk-vault>/commonlibsse_ng.pin-0048f7342416 when it fetches v20.1.0; configure such a project with -DCOMMONLIBSSE_NG_ROOT pointing at it and keep its own vcpkg.json (the dependency list is unchanged from v17). Moving it to v20 means applying the v18-v20 breaking changes in docs/NATIVE-SOURCE-LOCK.md. The older v14.1.0 route (commit 896f6d02e465, adds fmt, nlohmann-json, simpleini and toml11) stays documented there as history."
     }
   },
   "evidence_limits": [

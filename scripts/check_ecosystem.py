@@ -6,7 +6,10 @@ Two contracts are load-bearing and can be checked from the outside:
 1. The Ultimate AI Starter Bundle's ``BUNDLED-TOOLS/CATALOG.json`` entry
    ``skyrim-forge`` names this repository, the release asset template and a
    ``min_version`` floor, and its installer verifies ``SHA256SUMS``.
-2. Reverse THIS!'s ``kit.json`` / ``installed.json`` receipts supply the
+2. The bundle's ``mod-skyrim`` task recipe routes Skyrim work to Forge by the
+   ``skyrim-forge`` CLI and skill names; renaming either here breaks that route
+   until the recipe is updated with it (the 2026-12-14 lesson-inbox record).
+3. Reverse THIS!'s ``kit.json`` / ``installed.json`` receipts supply the
    texconv and 7-Zip paths and hashes Forge binds without copying.
 
 Everything is read-only. Exit 0 = no drift, 2 = drift, 3 = could not verify.
@@ -142,6 +145,25 @@ def bundle_checks(fetch_json: Callable[[str], Any], fetch_text: Callable[[str], 
             rows.append(_row("bundle.catalog", "PASS" if not problems else "DRIFT", detail if not problems else "; ".join(problems)))
     except (urllib.error.URLError, OSError, ValueError, KeyError) as exc:
         rows.append(_row("bundle.catalog", "UNKNOWN", f"could not read {catalog_url}: {type(exc).__name__}"))
+    # The task router resolves the mod-skyrim recipe first and shows the specialist skill, so the
+    # forge name is easy to lose in a bundle edit. The recipe must keep naming this CLI and skill;
+    # uabs-companion.json (capabilities.cli) is the matching name Forge controls.
+    route_url = RAW.format(repo=BUNDLE_REPO, path="_CANONICAL-SKILLS/capability-profiles/references/task-recipes.json")
+    try:
+        recipes = fetch_json(route_url)
+        recipe = next((item for item in recipes.get("tasks", []) if item.get("id") == "mod-skyrim"), None)
+        if recipe is None:
+            problems = ["the bundle task recipes have no mod-skyrim recipe"]
+        else:
+            problems = []
+            if "skyrim-forge" not in (recipe.get("cli") or []):
+                problems.append(f"mod-skyrim cli is {recipe.get('cli')!r}, without skyrim-forge")
+            if "skyrim-forge" not in (recipe.get("skills") or []):
+                problems.append("mod-skyrim skills do not name the skyrim-forge skill")
+        detail = ("mod-skyrim routes to skyrim-forge by name" if not problems else "; ".join(problems))
+        rows.append(_row("bundle.route", "PASS" if not problems else "DRIFT", detail))
+    except (urllib.error.URLError, OSError, ValueError, KeyError, AttributeError) as exc:
+        rows.append(_row("bundle.route", "UNKNOWN", f"could not read {route_url}: {type(exc).__name__}"))
     try:
         installer = fetch_text(RAW.format(repo=BUNDLE_REPO, path="TOOLS/Install-SkyrimForge.ps1"))
         missing = [token for token in ("SkyrimForge", "min_version", "SHA256SUMS") if token not in installer]

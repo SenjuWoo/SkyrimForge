@@ -112,7 +112,7 @@ layer knows every FormLink on every type. One graph level = two batched calls:
    enough for the paths you need, `"resolve_names": true` so every link is labeled inline.
 
 Worked example — the crafting graph for one weapon (vanilla data; the result was verified live on the
-pre-2.0 read tools, the calls are the 2.2.1 spelling):
+pre-2.0 read tools, the calls are the current spelling):
 
 ```
 housecarl_records(types=["COBJ"], references=["012EB7:Skyrim.esm"])
@@ -184,7 +184,7 @@ the diff and copy primitives read on-disk plugins that aren't in the load order.
    element refuses the whole call with per-element reasons.
 5. **Verify before enabling**: `housecarl_check plugins=["<new patch>.esp"]` sweeps the
    not-yet-enabled patch off-order; a `delta` read with the new patch as a pole confirms the deltas
-   landed. houseCARL 2.2.1 has no compact tool: `housecarl_esl_flag` flags the finished patch light
+   landed. houseCARL 2.2.3 has no compact tool: `housecarl_esl_flag` flags the finished patch light
    without moving a FormID, and renumbering stays with xEdit.
 
 ## Recipe: the fan-out

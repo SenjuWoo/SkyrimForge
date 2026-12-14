@@ -81,6 +81,32 @@ if((Get-HouseCarlPluginVersion $root) -ne [version]'2.2.0'){throw 'plugin files 
             self.assertEqual((base / 'backup/skills/skypatcher-authoring/SKILL.md').read_text(encoding='utf-8'),
                              'housecarl_skypatcher_layer')
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows path fixture')
+    def test_housecarl_stale_copies_are_named_not_hidden(self):
+        # The 2026-12-07 lesson: a 1.9.0 copy in %LOCALAPPDATA%\houseCARL sat beside the pinned
+        # 2.2.1 server while -CheckOnly passed. Get-StaleHouseCarlCopies must name exactly the
+        # copies older than the chosen one (same-version duplicates and the chosen copy are not stale).
+        with tempfile.TemporaryDirectory() as td:
+            script = Path(td) / 'test.ps1'
+            script.write_text(r"""$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile($env:HC_SOURCE,[ref]$tokens,[ref]$errors)
+if($errors.Count){throw ($errors|Out-String)}
+foreach($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$false)){Invoke-Expression $fn.Extent.Text}
+$chosen=[pscustomobject]@{path='C:\hc\new\server\housecarl-mcp.exe';version=[version]'2.2.3'}
+$candidates=@(
+  [pscustomobject]@{path='C:\hc\new\server\housecarl-mcp.exe';version=[version]'2.2.3'},
+  [pscustomobject]@{path='C:\hc\old\server\housecarl-mcp.exe';version=[version]'1.9.0'},
+  [pscustomobject]@{path='C:\hc\twin\server\housecarl-mcp.exe';version=[version]'2.2.3'},
+  [pscustomobject]@{path='C:\hc\newer\server\housecarl-mcp.exe';version=[version]'2.3.0'})
+$stale=@(Get-StaleHouseCarlCopies $candidates $chosen)
+if($stale.Count -ne 1 -or $stale[0].path -ne 'C:\hc\old\server\housecarl-mcp.exe'){throw ('stale selection wrong: '+($stale|ForEach-Object{$_.path}|Out-String))}
+""", encoding='utf-8')
+            env = dict(os.environ, HC_SOURCE=str(ROOT / 'Install-HouseCarl.ps1'))
+            result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)],
+                                    env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     @unittest.skipUnless(os.name == 'nt', 'Windows file locking fixture')
     def test_housecarl_plugin_rollback_removes_added_items_and_bad_manifest_is_stale(self):
         with tempfile.TemporaryDirectory() as td:

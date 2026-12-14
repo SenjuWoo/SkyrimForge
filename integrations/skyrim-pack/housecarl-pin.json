@@ -1,6 +1,6 @@
 {
-  "version": "2.2.1",
-  "url": "https://github.com/Avick3110/houseCARL/releases/download/v2.2.1/houseCARL-2.2.1.zip",
-  "sha256": "9f5cb81a9dd79ef7a61b64a98d583e61e586f0b0cabfeb6ea7302c114937b07f",
-  "note": "Installer and MCP pin is 2.2.1. The pack's own skills name only tools in housecarl-tools.json, the 2.2.1 tools/list (tests/test_pack_housecarl_tools.py enforces it); the skills houseCARL itself ships come from this release. 2.2.0 renamed skypatcher_layer to housecarl_layer and pex=/asset_paths=/mesh_paths=/npc= to paths=/formids=; 2.2.1 removed compact_plugin and merge_plugins and added housecarl_esl_flag."
+  "version": "2.2.3",
+  "url": "https://github.com/Avick3110/houseCARL/releases/download/v2.2.3/houseCARL-2.2.3.zip",
+  "sha256": "9ccf4c68843c0c025ff930911247438ea849eef5e33e34bda9dc2b7f2c0ad9a6",
+  "note": "Installer and MCP pin is 2.2.3. The pack's own skills name only tools in housecarl-tools.json, the 2.2.3 tools/list (tests/test_pack_housecarl_tools.py enforces it); the skills houseCARL itself ships come from this release. 2.2.0 renamed skypatcher_layer to housecarl_layer and pex=/asset_paths=/mesh_paths=/npc= to paths=/formids=; 2.2.1 removed compact_plugin and merge_plugins and added housecarl_esl_flag; 2.2.2 added asset_status project form:texture and the texture-reference skill; 2.2.3 is face-tool wording fixes with no surface change."
 }

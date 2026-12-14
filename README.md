@@ -2,7 +2,7 @@
 
 ![Skyrim Forge: the ice-blue Forge mark beside the tagline 'Typed, safety-first Skyrim SE/AE mod engineering for AI agents. Offline, free, MCP-ready.' and the note that game Data, saves and mod-manager staging stay read-only](docs/presentation/hero.png)
 
-# Skyrim Forge 6.17.0
+# Skyrim Forge 6.18.0
 
 [![CI](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/SkyrimForge?label=release&color=8EC8E8&labelColor=0d1117)](https://github.com/SenjuWoo/SkyrimForge/releases/latest)
@@ -22,10 +22,10 @@ It runs **outside** the game and never installs into `Data`. Live game files, sa
 
 - **Answers read from your own install.** Plugin headers, records, FormIDs, load order and conflicts come from Forge's own parser; compiled scripts, BSA archives and NIF meshes are read natively with the standard library. Nothing is guessed from a wiki.
 - **One command line, JSON out.** 118 CLI commands, each printing one JSON object with stable exit codes (0 ok, 1 findings, 2 a named failure, 3 a bug); `--json` anywhere asks for the compact one-line form. `capabilities` lists them all from the parser, `forge --help` gives each one a line, and `forge <command> --help` ends with a working example. A failure prints JSON on stderr that says what was wrong, shows the usage and an example, lists the accepted folders for a refused path and suggests the nearest command for a typo. `doctor` reports Forge's own files, the toolchain and game discovery separately, each problem with its fix. `forge guide [topic]` answers cold-start, MCP, errors and release questions; `forge verify [--quick]` ends with a flat failures list.
-- **An MCP server for any AI client.** 75 annotated tools on MCP `2026-07-28` plus the older `initialize` handshake, a four-tool compact surface for hosts with a server-slot or token ceiling, and a four-tool stdio bridge (`forge_mcp.py`: plan, capabilities, doctor, run) that reaches every CLI command, including the CLI-only ones.
+- **An MCP server for any AI client.** 114 annotated tools on MCP `2026-07-28` plus the older `initialize` handshake, a four-tool compact surface for hosts with a server-slot or token ceiling, and a four-tool stdio bridge (`forge_mcp.py`: plan, capabilities, doctor, run) that reaches every CLI command, including the CLI-only ones.
 - **Writes you can undo.** Plugins, FOMODs, releases and test deploys go to a workspace or behind `--approve`, with receipts that list every file and its SHA-256.
 - **Evidence tiers that never lie.** Static, compiled and packaged results are labelled separately; runtime is reported as not run, because nothing here starts Skyrim.
-- **A 43-skill Skyrim SE/AE pack** for Claude, Codex, Grok, Kimi, Hermes and Antigravity, shipped inside this repository, plus houseCARL's own seven skills installed from its pinned release.
+- **A 43-skill Skyrim SE/AE pack** for Claude, Codex, Grok, Kimi, Hermes and Antigravity, shipped inside this repository, plus houseCARL's own eight skills installed from its pinned release.
 
 ![Terminal: skyrim-forge doctor reports result PASS with read_only_ready, plugin_write_ready and skyrim_data_ready true, a 45-entry tool catalog, twelve configured hash-pinned tools from bsarch and papyrus_compiler to spriggit and pynifly, external processes and UI automation off, and no warnings](docs/presentation/screenshot-doctor.png)
 
@@ -130,7 +130,7 @@ Forge owns the **43-skill Skyrim SE/AE pack** (`integrations/skyrim-pack/`): rou
 .\Install-Skyrim-Pack.ps1 -Provider All -WithHouseCarl
 ```
 
-The pack's `skyrim-tooling-stack` decides between Forge, houseCARL and external tools. `houseCARL 2.2.1` setup and the Vortex load-order shim live at `integrations/skyrim-pack/skills/housecarl/scripts/Setup-HouseCarl.ps1`. houseCARL's own skills (KID, SPID, SkyPatcher and OAR authoring, the Papyrus and Mutagen references, SKSE plugin authoring) are installed from that pinned release into every selected provider, so they always match the server.
+The pack's `skyrim-tooling-stack` decides between Forge, houseCARL and external tools. `houseCARL 2.2.3` setup and the Vortex load-order shim live at `integrations/skyrim-pack/skills/housecarl/scripts/Setup-HouseCarl.ps1`. houseCARL's own skills (KID, SPID, SkyPatcher and OAR authoring, the Papyrus and Mutagen references, SKSE plugin authoring) are installed from that pinned release into every selected provider, so they always match the server.
 
 ## How it works
 
