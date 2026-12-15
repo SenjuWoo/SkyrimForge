@@ -169,3 +169,12 @@ Local filenames and documentation do not establish current upstream provenance o
 - houseCARL 2.2.3 adopted through its gate (asset SHA-256 `9ccf4c68...` equals the GitHub digest, install, `-CheckOnly`, MCP handshake: 30 tools, one added parameter, one new upstream skill). `housecarl-tools.json` regenerated; the suite fails until it is.
 - CommonLibSSE-NG v20.1.0 (`ea5d53a`) adopted through its gate: a scaffolded plugin rebuilt end to end (546/546 steps, PE audit PASS, `COMMONLIB_PREBUILT OFF`, template unchanged). Upstream `vcpkg.json` moved only in `version-semver` between v17.0.0 and v20.1.0, so the dependency list, the `00c5775` baseline and commonlib-shared `def5f6c` did not move; `previous_pin` is now the v17.0.0 route and the v18–v20 breaking changes are listed in `docs/NATIVE-SOURCE-LOCK.md`.
 - Go 1.27.5 replaces 1.27.4 in both workflows; helpers rebuilt twice byte-identical with the exact pinned toolchain.
+
+## 2026-12-15: bounded listings, usage envelope, native version, launch isolation (6.19.0)
+
+- `doctor`, `capabilities` and an unfiltered `facts` answer bounded by default and print everything with `--full`. The doctor summary keeps every key a caller gates on (`result`, `read_only_ready`, `failures`, group status); the bundle and CI read only those. The typed MCP tools keep their full answers because the server already spills large results.
+- A usage error under `--json` goes to stdout as one envelope with `next` and leaves stderr empty (fleet contract). This narrows the 6.15.0 rule above: every other failure, and a usage error without `--json`, stays JSON on stderr.
+- Every launch the installer controls passes `-P`: a `skyrim_forge` folder in the caller's working directory must never shadow the install. Registrations written without it are still recognised (uninstall) and are rewritten by the next install.
+- The native helper carries its own `NATIVE_VERSION`, bumped only with a rebuild. Tying it to the product version forced a Go rebuild and a binary commit on releases that never touched the helper.
+- Installed-skill drift is judged by content hash against this Forge's pack, for the folders the installer's ledgers record. It is a warning: edited copies are kept on purpose.
+- The skill installer keeps one backup per skill after a committed sync; maintenance reads its provider homes from the same env overrides plus the installer's ledgers instead of a separate hard-coded list.
