@@ -1,13 +1,13 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-12-15T20:21:50Z",
+    "created": "2026-12-15T20:47:25Z",
     "creators": [
       "Tool: Skyrim Forge validator 6.19.0"
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.19.0/7d32e8e0c00b",
+  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.19.0/f7bfd4ae6432",
   "files": [
     {
       "SPDXID": "SPDXRef-File-.editorconfig",
@@ -3299,7 +3299,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "2c8aae0e508b6a87763ab72ed4256c30a77cd6b9b556bff5728d2b697d82ba31"
+          "checksumValue": "03f1ba10750c465300e6af8e8a8873100ce2851d15b04102f538168f55f77f7c"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3344,7 +3344,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "204742eb224c5144ca4a35914af167cbc423057bbd8a694f9da2f656bafe7da1"
+          "checksumValue": "c8cd2cb75d657bc9a67270dbc101529da2989fc033574d8174d5252cbb6af777"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3614,7 +3614,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "b368fbdba3e0b30397fed9c3e5bdc37dbb686e222f539db62d9642e034bb0d0c"
+          "checksumValue": "58dd0eaedf64a88c864b4b47c57da7a6ba833f1898743e046db42003322abfe1"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5759,7 +5759,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "30707f2a2b6ac9da21769df654e445c7c48dd9559452b467d143a51bb87e9732"
+          "checksumValue": "692447e1a10a1750ff5a27162f7dc75f2a7574381a8874610a3e25e4863f93da"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7134,7 +7134,7 @@
       ],
       "name": "Skyrim Forge",
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "6233fa65a55f76928672dad37777345be2c9f8d4"
+        "packageVerificationCodeValue": "c3667f345b40908bd28e4f3e95a49b7bb4a66f95"
       },
       "versionInfo": "6.19.0"
     },

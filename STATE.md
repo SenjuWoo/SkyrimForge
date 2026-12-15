@@ -4,8 +4,8 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Current state
 
-- Version: 6.19.0, committed locally, not yet published. Published and installed: 6.18.0 (`33a289f`, tag v6.18.0; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, see RELEASE-LOG.md).
-- Last known good: 6.18.0, shipped through the full chain (CI and release on the exact SHA, assets hash-verified, extracted ZIP run from outside, live install updated, doctor PASS).
+- Version: 6.19.0, published and installed (`f7bfd4a`, tag v6.19.0; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
+- Last known good: 6.19.0, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
 - Pins: houseCARL 2.2.3, CommonLibSSE-NG v20.1.0, Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0 (the helper binaries did not change in 6.19.0).
@@ -13,22 +13,23 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 ## Verified by execution
 
 - Full local gate on the 6.19.0 tree: `python scripts/validate_repository.py --scope full --write-reports` (see its summary output and `VALIDATION.json`); `python scripts/preflight.py`.
-- Same-version update no-op against the live 6.18.0 install: 3.5 s under Windows PowerShell 5.1, install proven against its own manifest, no download.
+- 6.19.0 release chain and live install (RELEASE-LOG.md): CI and CodeQL green on `f7bfd4a`, assets hash- and attestation-verified, `Update-Forge.ps1` under Windows PowerShell 5.1, every product file hash-equal, `skyrim-forge doctor` PASS.
+- Same-version update no-op against the live install: 3.5 s under Windows PowerShell 5.1, install proven against its own manifest, no download.
 - Native path: a scaffolded SKSE plugin built by `forge native-build` against CommonLibSSE-NG v20.1.0 (6.18.0).
 - Launchers from a folder named with `!`, a space, parentheses and a non-ASCII letter (`tests/test_cli_shim.py`).
 
 ## Not verified
 
 - No in-game proof: SKSE load and save, FOMOD installs through a real MO2 or Vortex, dialogue audio in game.
-- 6.19.0 is not pushed, tagged, published or installed; the live install is still 6.18.0.
 - Python 3.11 runs only in CI.
+- Live skill drift left by design: two edited Hermes `profiles/skyrim` copies (kept without `-ReplaceEdited`) and the Claude `housecarl` folder holding houseCARL's own server copy (doctor names both as warnings).
 - houseCARL's own installer (`houseCARL-Setup.exe`) is not run by Forge.
 - Performance evidence is frame-time arithmetic on external captures; there is no automatic profiler.
 - FOMOD `SelectAny`, `SelectAtLeastOne` and `SelectAll` receipts are partial by design.
 
 ## Next
 
-NEXT ACTION: publish 6.19.0 by `RELEASING.md` (push, exact-SHA CI and CodeQL, alerts, workflow tag and assets, asset check, then `Update-Forge.ps1` on the live install and `skyrim-forge doctor`). Open rows: `PLAN.md`.
+NEXT ACTION: the open rows in `PLAN.md` (L1 houseCARL setup-state write, M1 stale-ledger cleanup in `maintain`; P7 waits on the bundle session; G1 is operator-run).
 
 ## Dead ends
 
