@@ -4,7 +4,7 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Current state
 
-- Version: 6.19.0, published and installed (`f7bfd4a`, tag v6.19.0; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
+- Version: 6.19.1 in the tree (houseCARL setup-state written only when it changed); release pending. Published and installed: 6.19.0 (`f7bfd4a`, tag v6.19.0; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
 - Last known good: 6.19.0, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
@@ -29,7 +29,7 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Next
 
-NEXT ACTION: the open rows in `PLAN.md` (L1 houseCARL setup-state write, M1 stale-ledger cleanup in `maintain`; P7 waits on the bundle session; G1 is operator-run).
+NEXT ACTION: the open rows in `PLAN.md` (M1 stale-ledger cleanup in `maintain`; P7 waits on the bundle session; G1 is operator-run).
 
 ## Dead ends
 

@@ -1,3 +1,7 @@
+## 6.19.1 (2026-12-15)
+
+- Fixed: `Setup-HouseCarl.ps1` (houseCARL skill) rewrote `uabs-setup-state.json` on every run because each run stamps a fresh `generated_utc`, so a caller comparing file hashes could never see the step as idempotent. It now builds the state in memory and writes only when a field other than `generated_utc` differs from the file (which then keeps its old stamp). A changed state is written in the encoding (BOM or not) and line endings the file already uses. Covered by `tests/test_windows_provider_bridge.py` (`test_housecarl_setup_state_is_written_only_when_it_changes`).
+
 ## 6.19.0 (2026-12-15)
 
 - Changed (CLI contract): `doctor`, `capabilities` and an unfiltered `facts` answer bounded by default (about 4-6 KB instead of 29, 48 and 10 KB). `doctor` keeps `result`, `read_only_ready`, `failures` and per-group status and lists each warning with its fix; `capabilities` lists command names and capability levels; `--full` on each prints everything as before. The `forge_mcp.py` bridge passes `full` through. The typed MCP tools are unchanged.
