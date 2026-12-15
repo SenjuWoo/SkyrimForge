@@ -109,6 +109,21 @@ class SkillOwnershipTests(unittest.TestCase):
         self.assertTrue(backups, 'last-known-good payload was discarded')
         self.assertTrue(all(self.claude / 'skills' not in p.parents for p in backups))
 
+    def test_repeated_upgrades_keep_one_backup_per_skill(self):
+        # Lesson 2026-12-15: every successful sync left one more backup-<skill>-<guid> behind
+        # (44 in one Hermes profile). A committed sync now keeps only the newest per skill.
+        self.good(self.run_install())
+        work = self.claude / '.skyrim-forge-skill-work'
+        foreign = work / 'backup-notes'  # not an installer-written name: never touched
+        foreign.mkdir(parents=True)
+        for round_ in range(3):
+            (self.source / 'SKILL.md').write_text(f'---\nname: skyrim-forge\ndescription: fixture\n---\nversion {round_ + 2}\n', encoding='utf-8')
+            self.good(self.run_install())
+        backups = sorted(p.name for p in work.iterdir() if p.name.startswith('backup-skyrim-forge-'))
+        self.assertEqual(len(backups), 1, backups)
+        self.assertEqual((work / backups[0] / 'SKILL.md').read_text(encoding='utf-8'), '---\nname: skyrim-forge\ndescription: fixture\n---\nversion 3\n')
+        self.assertTrue(foreign.is_dir())
+
     def test_active_hermes_profile_resolves_real_home(self):
         home = self.base / 'hermes'
         profile = home / 'profiles/code'

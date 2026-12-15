@@ -104,6 +104,30 @@ function Sync-ForgeHouseCarlSkills {
     return $source
 }
 
+# After a committed sync, keep only the newest backup-<skill>-<32 hex> per skill in this provider's
+# skill-work folder: one rollback copy each, instead of one more per install forever. Only names this
+# installer writes are touched, links are left alone, and a failed delete is a warning, never a
+# failed install.
+function Remove-ForgeOldSkillBackups {
+    param([string]$Work)
+    if (-not $Work -or -not (Test-Path -LiteralPath $Work -PathType Container)) { return }
+    if ((Get-Item -LiteralPath $Work -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
+    $groups = @{}
+    foreach ($dir in @(Get-ChildItem -LiteralPath $Work -Directory -Force -ErrorAction SilentlyContinue)) {
+        if ($dir.Name -cnotmatch '^backup-([a-z0-9][a-z0-9-]*)-[0-9a-f]{32}$') { continue }
+        if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        $name = $Matches[1]
+        if (-not $groups.ContainsKey($name)) { $groups[$name] = New-Object 'System.Collections.Generic.List[object]' }
+        $groups[$name].Add($dir)
+    }
+    foreach ($name in $groups.Keys) {
+        foreach ($old in @($groups[$name] | Sort-Object LastWriteTimeUtc -Descending | Select-Object -Skip 1)) {
+            try { Remove-Item -LiteralPath $old.FullName -Recurse -Force -ErrorAction Stop }
+            catch { Write-Warning "Old skill backup left in place: $($old.FullName): $($_.Exception.Message)" }
+        }
+    }
+}
+
 function Sync-ForgeProviderSkills {
     param([string]$Provider, [string]$Source, [string]$Descriptor, [string[]]$Skills, [switch]$Check, [string]$SkillsRoot,
         [string[]]$Retire, [string]$Label='Skyrim', [switch]$ReplaceEdited)
@@ -226,6 +250,7 @@ function Sync-ForgeProviderSkills {
             } else { [IO.File]::Move($tempLedger, $ledgerPath) }
         }
         $committed = $true
+        if (-not $Check) { Remove-ForgeOldSkillBackups -Work $work }
         if ($env:SKYRIM_FORGE_DEBUG -eq '1') { Add-Content -LiteralPath (Join-Path $logDir 'skill-install.log') -Value ("$(Get-Date -Format o) provider=$Provider root=$skillsRoot check=$Check updated=$updated preserved=$kept") }
         Write-Host ("${Provider}: $Label skills checked={0} updated={1} personal-preserved={2}; ledger={3}" -f $dirs.Count,$updated,$kept,$ledgerPath)
     } catch {
