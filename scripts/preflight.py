@@ -23,7 +23,7 @@ CRITICAL = ("tests.test_text_hygiene", "tests.test_vfs_sandbox", "tests.test_nat
             "tests.test_freshness", "tests.test_publish_release")
 # QUALITY.md is evidence too: it is reassessed in the post-release evidence commit, so counting it
 # as a product file after the tag made that commit STALE_VERSION (6.16.2 evidence commit, CI preflight).
-EVIDENCE = {"README.md", "AGENTS.md", "CHANGELOG.md", "CHANGELOG.txt", "STATE.md", "PLAN.md", "QUALITY.md",
+EVIDENCE = {"README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "STATE.md", "RELEASE-LOG.md", "PLAN.md", "QUALITY.md",
             "DECISIONS.md", "MANIFEST.json", "VALIDATION.json", "BUILD-RECEIPT.json",
             "SBOM.spdx.json", "CHECKSUMS-SHA256.txt"}
 REPORTS = {"VALIDATION.json", "BUILD-RECEIPT.json", "MANIFEST.json", "SBOM.spdx.json", "CHECKSUMS-SHA256.txt"}
@@ -34,17 +34,12 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
 
 
-def version_sources(root: Path = ROOT) -> dict[str, str]:
-    def read(name: str) -> str:
-        return (root / name).read_text(encoding="utf-8")
-
-    return {
-        "version.py": re.search(r'VERSION = "([\d.]+)"', read("skyrim_forge/version.py")).group(1),
-        "VERSION.txt": read("VERSION.txt").split()[-1],
-        "CURRENT.txt": read("CURRENT.txt").strip(),
-        "server.json": json.loads(read("server.json"))["version"],
-        "START-HERE.bat": re.search(r"title Skyrim Forge ([\d.]+)", read("START-HERE.bat")).group(1),
-    }
+def version_sources(root: Path = ROOT) -> dict[str, str | None]:
+    """Every product version mirror (scripts/bump_version.py owns the list), keyed like before."""
+    from scripts.bump_version import read_mirrors
+    values = read_mirrors(root)
+    values["version.py"] = values.pop("skyrim_forge/version.py")
+    return values
 
 
 def control_offenders(root: Path = ROOT) -> list[str]:
@@ -113,6 +108,19 @@ def release_state(version: str, root: Path = ROOT) -> tuple[str, str]:
     return "POST_RELEASE", f"{len(changed)} documentation/evidence file(s) after {tag}"
 
 
+# STATE.md is loaded by every new session; past this size it is carrying history that belongs in
+# RELEASE-LOG.md. A warning, not a failure: the release gate must not hinge on prose length.
+STATE_CEILING = 12 * 1024
+
+
+def state_size_warnings(root: Path = ROOT) -> list[str]:
+    state = root / "STATE.md"
+    size = state.stat().st_size if state.is_file() else 0
+    if size > STATE_CEILING:
+        return [f"STATE.md is {size} bytes (over {STATE_CEILING}): move finished release records to RELEASE-LOG.md"]
+    return []
+
+
 def run(root: Path = ROOT, release: bool = False) -> dict:
     versions = version_sources(root)
     state, detail = release_state(versions["version.py"], root)
@@ -131,6 +139,7 @@ def run(root: Path = ROOT, release: bool = False) -> dict:
         "critical_tests": "PASS" if tests.returncode == 0 else "FAIL",
         "critical_tests_tail": (tests.stderr or tests.stdout).strip().splitlines()[-1:] or [],
         "dirty_files": len(dirty),
+        "warnings": state_size_warnings(root),
     }
     clean_manifest = not manifest.get("error") and not any(
         manifest.get(key) for key in ("missing", "unexpected", "mismatch"))

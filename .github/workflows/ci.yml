@@ -201,7 +201,7 @@ jobs:
         run: |
           $version = (& ./writer/published/win-x64/SkyrimForge.Native.exe version | Out-String).Trim()
           # Derived, never hardcoded: a literal here shipped 4.2.4 while still demanding 4.2.3.
-          $expected = 'SkyrimForge.Native {0} go' -f (./.venv/Scripts/python.exe -c 'from skyrim_forge.version import VERSION; print(VERSION)').Trim()
+          $expected = 'SkyrimForge.Native {0} go' -f (./.venv/Scripts/python.exe -c 'from skyrim_forge.native_helper import NATIVE_VERSION; print(NATIVE_VERSION)').Trim()
           if ($version -ne $expected) { throw "Unexpected native version: $version (expected $expected)" }
           ./writer/published/win-x64/SkyrimForge.Native.exe self-test
           $doctor = ./.venv/Scripts/python.exe -m skyrim_forge doctor | ConvertFrom-Json

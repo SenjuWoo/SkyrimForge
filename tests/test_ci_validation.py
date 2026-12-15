@@ -34,6 +34,41 @@ class CIValidationScopeTests(unittest.TestCase):
         self.assertFalse([e for e in clean if 'skyrim-forge/SKILL.md' in e], 'a version-free skill must pass')
         self.assertFalse((self.module.ROOT/'integrations/skyrim-forge/SKILL.md').exists(),'Unused duplicate skill must not return')
 
+    def test_bump_script_writes_exactly_the_mirrors_the_validator_checks(self):
+        import shutil
+        import tempfile
+        from scripts import bump_version
+        report = self.module.validate_version_sources([])
+        # The validator adds one non-mirror row: the pack skill must stay version-free.
+        self.assertEqual(set(report["sources"]) - set(bump_version.read_mirrors()),
+                         {"integrations/skyrim-pack/skills/skyrim-forge/SKILL.md (series)"})
+        self.assertLessEqual(set(bump_version.read_mirrors()), set(report["sources"]))
+        self.assertEqual(report["result"], "PASS", report)
+        self.assertNotIn("writer/native-go/main.go", report["sources"], "the helper has its own NATIVE_VERSION")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for rel, _pattern in bump_version.MIRRORS:
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(self.module.ROOT / rel, root / rel)
+            before = {rel: (root / rel).read_bytes() for rel, _ in bump_version.MIRRORS}
+            changed = bump_version.write_version("99.98.97", root)
+            self.assertEqual(set(changed), {rel for rel, _ in bump_version.MIRRORS})
+            self.assertEqual(set(bump_version.read_mirrors(root).values()), {"99.98.97"})
+            for rel, data in before.items():
+                after = (root / rel).read_bytes()
+                self.assertEqual(after.count(b"\r\n"), data.count(b"\r\n"), f"{rel} line endings changed")
+                self.assertEqual(after.startswith(b"\xef\xbb\xbf"), data.startswith(b"\xef\xbb\xbf"), rel)
+
+    def test_native_helper_version_is_pinned_apart_from_the_product(self):
+        import re
+        from skyrim_forge.native_helper import NATIVE_VERSION
+        main_go = (self.module.ROOT / "writer/native-go/main.go").read_text(encoding="utf-8")
+        self.assertEqual(re.search(r'^const version = "([^"]+)"', main_go, re.M).group(1), NATIVE_VERSION)
+        errors = []
+        with patch("skyrim_forge.native_helper.NATIVE_VERSION", "0.0.1"):
+            self.module.validate_version_sources(errors)
+        self.assertTrue(any("NATIVE_VERSION 0.0.1" in error for error in errors), errors)
+
     def test_python_scope_never_rebuilds_native_binaries(self):
         checks = self.module.validation_checks("python")
         self.assertIn("python", checks)
