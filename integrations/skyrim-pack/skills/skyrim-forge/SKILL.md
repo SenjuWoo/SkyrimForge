@@ -21,46 +21,28 @@ plugins here.
    `Documents\SkyrimForge` or a version-stamped folder as the live product: the live install is
    the versionless `Skyrim-Forge` folder, upgraded in place.
 
-Run `forge doctor` before major work and require `result: PASS` and `read_only_ready: true`.
-`groups` splits the report into `payload` (Forge's own files), `toolchain` (external tools, hash
-pins, SDK vault) and `game` (Skyrim Data, load order); `failures` lists each problem with its `fix`.
-Doctor needs no MCP server. After a bundle-managed install, an unhealthy Forge is a failed
-installation, not an optional skip.
+Run `forge doctor --json` before major work and require `result: PASS` and `read_only_ready: true`.
+The default answer is a bounded summary: `groups` (`payload`, `toolchain`, `game`, `skills`) and
+each warning with its `fix`; `--full` adds every check. Doctor needs no MCP server. After a
+bundle-managed install, an unhealthy Forge is a failed installation, not an optional skip.
 
 ## Cold start
 
 | Need | Command |
 |---|---|
 | Which command for this goal | `forge plan "<goal>"` |
-| What exists in this version | `forge capabilities` (`commands`, `command_help`), `forge --help` |
+| What exists in this version | `forge capabilities` (names and levels; `--full` adds `command_help`) |
 | One command's arguments and a working call | `forge <command> --help` |
 | A domain fact with its source | `forge facts <topic>` (act only on `installed` or `primary`) |
 | Architecture before writing | `forge architect-recommend request.json` (`NEEDS_INPUT` when the brief is vague) |
 | Which checks apply | `forge quality-plan --types <types>`, then `forge quality-audit report.json` |
 | Evidence for a mod folder | `forge check <mod folder>`: `static`, `compiled`, `packaged`, `runtime` |
-| Quick orientation | `forge guide` (topics: `workflow`, `mcp`, `errors`, `release`) |
+| Output, exit codes, error JSON, `--read-root` | `forge guide errors`; the contract is `AGENTS.md` in the Forge root |
+| MCP (typed server or the lean `forge_mcp.py` bridge) | `forge guide mcp` (live tool count and the CLI-only list) |
 | Fast health verdict | `forge verify --quick` (self-test only) or `forge verify` (self-test + doctor) |
 
-Every command prints JSON on stdout. Exit 0 ok, 1 findings, 2 named failure, 3 Forge bug. A
-failure prints JSON on stderr with `message`, `usage`, `example`, and for a refused path
-`accepted_roots`; an unknown command adds `did_you_mean`. Read it instead of guessing a retry.
-
-## Agent surface (6.16+)
-
-- `--json` anywhere in the line (`forge doctor --json`, `forge --json doctor`) selects the compact
-  one-line form on stdout and stderr. Agents should always pass it; the pretty multi-line form
-  remains the human default. `--json` after the command is accepted (it is stripped, not an error).
-- MCP, two doors: the typed opt-in server (`forge mcp`, 114 tools, `--surface compact` for loaded
-  clients) and the lean stdio bridge `forge_mcp.py` beside the CLI — 4 tools (`skyrimforge_plan`,
-  `skyrimforge_capabilities`, `skyrimforge_doctor`, `skyrimforge_run`); `run` reaches every
-  CLI-only command. Handshake without a client: `python forge_mcp.py --check`.
-- `forge --read-root DIR` (repeatable, before the command) grants read access under DIR for that
-  one invocation — for projects mirrored outside Forge's configured roots. Writes still require
-  the workspace; nothing is persisted. A read refusal names `accepted_roots` and teaches the flag.
-- `forge guide [topic]` prints the short agent quickstart; `forge verify [--quick]` is the
-  self-test verdict in seconds (add doctor without `--quick`).
-- `forge plan "<goal>"` routes 22 goal shapes (follower mod, plugin inspect, FOMOD, SKSE, fps,
-  crash log, dialogue, ...) to typed commands; `forge capabilities` is the generated catalog.
+Pass `--json` on every call. On a failure, read `fix`, `usage`, `example` (and `next` on a usage
+error) instead of guessing a retry.
 
 ## Hard rules
 
