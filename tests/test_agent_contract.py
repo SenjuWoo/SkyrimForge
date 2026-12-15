@@ -74,6 +74,52 @@ class AgentContract(unittest.TestCase):
         r = cli("no-such-command-xyz")
         self.assertNotEqual(r.returncode, 0)
 
+    def test_usage_error_under_json_is_one_stdout_envelope(self):
+        # Fleet contract: exit 2, stderr empty, one JSON object on stdout naming error, fix and the
+        # exact next command (the subcommand's own help, not the whole listing).
+        for args, expected_next in ((("no-such-command-xyz", "--json"), "forge capabilities --json"),
+                                    (("plan", "--json"), "forge plan --help"),
+                                    (("doctor", "--no-such-flag", "--json"), "forge doctor --help")):
+            r = cli(*args)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertEqual(r.stderr, "", args)
+            self.assertEqual(r.stdout.count("\n"), 1, args)
+            envelope = json.loads(r.stdout)
+            self.assertEqual(envelope["error"], "UsageError")
+            self.assertTrue(envelope.get("fix"), envelope)
+            self.assertEqual(envelope["next"], expected_next)
+
+    def test_default_listings_stay_under_the_byte_ceiling(self):
+        # doctor, capabilities, facts and guide answer bounded by default; --full prints everything.
+        ceiling = 8 * 1024
+        for args in (("doctor",), ("capabilities",), ("facts",), ("guide",), ("guide", "mcp")):
+            r = cli(*args, "--json")
+            self.assertIn(r.returncode, (0, 1), f"{args}\n{r.stderr}")
+            self.assertLess(len(r.stdout.encode("utf-8")), ceiling, f"{args}: {len(r.stdout)} bytes")
+            loads(r.stdout)
+        full = cli("capabilities", "--full", "--json")
+        self.assertEqual(full.returncode, 0, full.stderr)
+        self.assertIn("command_help", loads(full.stdout))
+        full = cli("doctor", "--full", "--json")
+        for key in ("tools", "toolchain", "core", "virtualenv"):
+            self.assertIn(key, loads(full.stdout))
+
+    def test_guide_mcp_matches_the_live_tool_table(self):
+        r = cli("guide", "mcp", "--json")
+        text = loads(r.stdout)["guide"]
+        msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                 "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}},
+                {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}]
+        env = dict(os.environ, PYTHONIOENCODING="utf-8",
+                   PYTHONPATH=os.pathsep.join([str(ROOT / p) for p in PYTHONPATH] + [os.environ.get("PYTHONPATH", "")]))
+        server = subprocess.run([sys.executable, *BASE, "mcp"], input="".join(json.dumps(m) + "\n" for m in msgs),
+                                capture_output=True, text=True, encoding="utf-8", timeout=180, cwd=ROOT, env=env)
+        replies = {m["id"]: m for m in map(json.loads, server.stdout.splitlines()) if "id" in m}
+        tools = replies[2]["result"]["tools"]
+        self.assertIn(f"`forge mcp` ({len(tools)} typed tools", text)
+        self.assertIn("CLI-only on the typed server, by safety design: ck-run, deploy, gui, mcp, undeploy;", text)
+
     @unittest.skipUnless(BRIDGE.is_file(), "this forge ships its own MCP server")
     def test_mcp_bridge_stdio_handshake(self):
         msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize",

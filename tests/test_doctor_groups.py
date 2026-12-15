@@ -1,5 +1,5 @@
-"""doctor groups its checks by cause (payload, toolchain, game), gives every problem a fix, and keeps
-`result` exactly as lenient as before the groups existed."""
+"""doctor groups its checks by cause (payload, toolchain, game, skills), gives every problem a fix, and
+keeps `result` exactly as lenient as before the groups existed."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from skyrim_forge import cli
 from skyrim_forge.config import load_config
-from skyrim_forge.environment import doctor
+from skyrim_forge.environment import _skill_checks, doctor, skill_digest, summarize_doctor
 
 COMMAND = re.compile(r'forge [a-z][a-z0-9-]*(?: (?:"[^"]*"|[^\s,;()"]+))*')
 
@@ -21,7 +21,7 @@ class DoctorGroupTests(unittest.TestCase):
         self.base = Path(self.temp.name)
 
     def assert_shape(self, report: dict) -> None:
-        self.assertEqual(set(report["groups"]), {"payload", "toolchain", "game"})
+        self.assertEqual(set(report["groups"]), {"payload", "toolchain", "game", "skills"})
         for name, group in report["groups"].items():
             self.assertIn(group["status"], {"PASS", "WARN", "FAIL"})
             for check in group["checks"]:
@@ -118,6 +118,60 @@ class DoctorGroupTests(unittest.TestCase):
         checks = {c["check"]: c for c in report["groups"]["toolchain"]["checks"]}
         self.assertEqual(checks["housecarl"]["status"], "PASS")
         self.assertIn(str(exe.resolve()), checks["housecarl"]["detail"])
+
+    def _skill(self, root: Path, name: str, body: str) -> Path:
+        folder = root / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        return folder
+
+    def test_installed_skill_drift_is_judged_by_content_hash(self) -> None:
+        pack = self.base / "pack"
+        for name in ("alpha", "beta", "gamma"):
+            self._skill(pack, name, f"---\nname: {name}\n---\nsource\n")
+        home = self.base / "claude" / "skills"
+        same = self._skill(home, "alpha", "---\nname: alpha\n---\nsource\n")
+        (same / "INSTALLATION.json").write_text("{}", encoding="utf-8")  # installer-added: not drift
+        self._skill(home, "beta", "---\nname: beta\n---\nedited by hand\n")
+        gone = self.base / "deleted-home" / "skills"
+        ledgers = [{"schema": 1, "provider": "Claude", "skills_dir": str(home), "ledger": "a.json"},
+                   {"schema": 1, "provider": "Kimi", "skills_dir": str(gone), "ledger": "b.json"}]
+        rows = {row["check"] + "|" + row["detail"][:20]: row for row in _skill_checks(pack, ledgers)}
+        claude = next(row for row in rows.values() if row["check"] == "skills:claude")
+        self.assertEqual(claude["status"], "WARN")
+        self.assertIn("1 differ: beta", claude["detail"])
+        self.assertIn("1 missing: gamma", claude["detail"])
+        self.assertNotIn("alpha", claude["detail"])
+        self.assertIn("Install-Skyrim-Pack.ps1 -Provider Claude", claude["fix"])
+        kimi = next(row for row in rows.values() if row["check"] == "skills:kimi")
+        self.assertEqual(kimi["status"], "WARN")
+        self.assertIn("no longer exists", kimi["detail"])
+        self.assertIn("b.json", kimi["fix"])
+        # A version stamp is not content: equal bytes hash equal, one changed byte does not.
+        self.assertEqual(skill_digest(same), skill_digest(pack / "alpha"))
+        self.assertNotEqual(skill_digest(home / "beta"), skill_digest(pack / "beta"))
+
+    def test_matching_skills_pass_and_no_ledger_is_optional(self) -> None:
+        pack = self.base / "pack"
+        self._skill(pack, "alpha", "x\n")
+        home = self.base / "agents" / "skills"
+        self._skill(home, "alpha", "x\n")
+        [row] = _skill_checks(pack, [{"schema": 1, "provider": "Codex", "skills_dir": str(home)}])
+        self.assertEqual((row["check"], row["status"]), ("skills:codex", "PASS"))
+        [row] = _skill_checks(pack, [])
+        self.assertEqual((row["check"], row["status"]), ("skills", "PASS"))
+
+    def test_summary_is_bounded_and_keeps_the_gate_keys(self) -> None:
+        report = doctor(load_config(self.base / "config.toml"))
+        noisy = dict(report, groups=dict(report["groups"]))
+        noisy["groups"]["toolchain"] = {"status": "WARN", "checks": [
+            {"check": f"tool:t{i}", "status": "WARN", "detail": "x" * 2000, "fix": "y" * 2000} for i in range(300)]}
+        summary = summarize_doctor(noisy)
+        text = json.dumps(summary, separators=(",", ":"))
+        self.assertLess(len(text.encode("utf-8")), 8192)
+        for key in ("result", "read_only_ready", "failures", "groups", "version", "detail_hint", "more"):
+            self.assertIn(key, summary)
+        self.assertEqual(summary["groups"]["toolchain"]["warn"], 300)
 
 
 if __name__ == "__main__":

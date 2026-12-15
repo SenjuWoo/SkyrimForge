@@ -3,9 +3,10 @@
 
 The CLI stays the primary interface; this bridge exposes it to MCP hosts as four
 tools: plan, capabilities, doctor and run. Nothing starts it automatically.
-Skyrim Forge also ships the typed full server (`forge mcp`, 75 tools); prefer
-this bridge unless a task needs that surface, because run reaches every CLI
-command including the CLI-only ones (records worker, BSA, PEX, NIF, Spriggit).
+Skyrim Forge also ships the typed full server (`forge mcp`; `forge guide mcp`
+gives its tool count); prefer this bridge unless a task needs that surface,
+because run reaches every CLI command, including the ones the typed server
+keeps CLI-only (deploy, undeploy, ck-run, gui, mcp).
 
 Register it in an MCP host (Hermes, Claude, Codex, ...):
     command: python
@@ -25,11 +26,11 @@ import sys
 FORGE = {
     "id": "skyrimforge",
     "title": "Skyrim Forge",
-    "argv": ["-m", "skyrim_forge"],            # how to start the CLI, after the Python interpreter
+    "argv": ["-P", "-m", "skyrim_forge"],      # how to start the CLI, after the Python interpreter (-P: never the cwd copy)
     "pythonpath": ["."],    # folders (relative to this file) put on PYTHONPATH
     "plan": ["plan"],            # route a plain-language request
     "doctor": ["doctor"],        # health report as JSON
-    "capabilities": ["capabilities"],    # full command listing
+    "capabilities": ["capabilities", "--full"],    # full command listing (the default answer is bounded)
 }
 # -----------------------------------------------------------------------------
 
@@ -127,7 +128,8 @@ def tool_capabilities(a: dict) -> dict:
 
 
 def tool_doctor(a: dict) -> dict:
-    return run_cli(FORGE["doctor"], timeout=300)
+    # The default doctor answer is bounded; full=true adds every detail, tool row and the catalog.
+    return run_cli([*FORGE["doctor"], *(["--full"] if a.get("full") else [])], timeout=300)
 
 
 def tool_run(a: dict) -> dict:
@@ -154,8 +156,8 @@ TOOLS = {
         "annotations": {"readOnlyHint": True, "openWorldHint": False}}),
     "doctor": (tool_doctor, {
         "title": "Health check",
-        "description": f"Health report for {FORGE['title']}: toolchain, game/app discovery and payload, each failure with its fix.",
-        "inputSchema": {"type": "object", "properties": {}},
+        "description": f"Health report for {FORGE['title']}: toolchain, game/app discovery, payload and installed skills, each problem with its fix. full=true adds every check's detail (large).",
+        "inputSchema": {"type": "object", "properties": {"full": {"type": "boolean"}}},
         "annotations": {"readOnlyHint": True, "openWorldHint": False}}),
     "run": (tool_run, {
         "title": "Run a CLI command",
