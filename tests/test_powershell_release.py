@@ -124,7 +124,7 @@ class PowerShellReleaseTests(unittest.TestCase):
         skill_installer = (ROOT / 'Install-Forge-Skill.ps1').read_text(encoding='utf-8-sig')
         skill = (ROOT / 'integrations' / 'skyrim-pack' / 'skills' / 'skyrim-forge' / 'SKILL.md').read_text(encoding='utf-8-sig')
         self.assertIn("Join-Path $Root '.venv\\Scripts\\python.exe'", register)
-        self.assertIn('mcp add skyrim-forge -- $Python -m skyrim_forge mcp', register)
+        self.assertIn('mcp add skyrim-forge -- $Python -P -m skyrim_forge mcp', register)
         self.assertIn("'mcp', 'add', '--scope', 'user', 'skyrim-forge', '--'", register)
         self.assertIn("Start-Process -FilePath $Executable -ArgumentList $GrokArguments", register)
         self.assertIn("'.grok\\bin\\grok.exe'", register)

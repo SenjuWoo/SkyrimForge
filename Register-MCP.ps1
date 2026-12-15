@@ -12,6 +12,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $Python = Join-Path $Root '.venv\Scripts\python.exe'
+# -P keeps the caller's folder off sys.path; this root goes first (no empty entry, which would mean the working directory).
+$env:PYTHONPATH = (@($Root) + @($env:PYTHONPATH -split ';' | Where-Object { $_ })) -join ';'
 if (-not (Test-Path -LiteralPath $Python -PathType Leaf)) { throw 'Install Forge first.' }
 
 function Ask {
@@ -181,7 +183,7 @@ function Invoke-Registration {
                 $ErrorActionPreference = 'Continue'
                 & $Executable mcp remove skyrim-forge 2>&1 | Out-Null
                 $ErrorActionPreference = 'Stop'
-                & $Executable mcp add skyrim-forge -- $Python -m skyrim_forge mcp | Out-Null
+                & $Executable mcp add skyrim-forge -- $Python -P -m skyrim_forge mcp | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "Codex registration exited $LASTEXITCODE." }
                 & $Executable mcp get skyrim-forge | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "Codex verification exited $LASTEXITCODE." }
@@ -192,12 +194,12 @@ function Invoke-Registration {
                     $ErrorActionPreference = 'Continue'
                     & $Executable mcp remove skyrim-forge -s user 2>&1 | Out-Null
                     $ErrorActionPreference = 'Stop'
-                    & $Executable mcp add --transport stdio --scope user skyrim-forge -- $Python -m skyrim_forge mcp | Out-Null
+                    & $Executable mcp add --transport stdio --scope user skyrim-forge -- $Python -P -m skyrim_forge mcp | Out-Null
                     if ($LASTEXITCODE -ne 0) { throw "Claude registration exited $LASTEXITCODE." }
                 }
                 if ($DesktopCfg) {
                     # Claude Desktop app surface (claude_desktop_config.json)
-                    [void](Write-ClaudeDesktopMcp -ConfigPath $DesktopCfg -Name 'skyrim-forge' -Entry @{ command = $Python; args = @('-m', 'skyrim_forge', 'mcp') })
+                    [void](Write-ClaudeDesktopMcp -ConfigPath $DesktopCfg -Name 'skyrim-forge' -Entry @{ command = $Python; args = @('-P', '-m', 'skyrim_forge', 'mcp') })
                 }
             }
             'Grok' {
@@ -218,7 +220,7 @@ function Invoke-Registration {
                 # Grok's documented separator and Python's `-m` as server args.
                 $GrokArguments = @(
                     'mcp', 'add', '--scope', 'user', 'skyrim-forge', '--',
-                    ('"' + $Python + '"'), '-m', 'skyrim_forge', 'mcp'
+                    ('"' + $Python + '"'), '-P', '-m', 'skyrim_forge', 'mcp'
                 )
                 $GrokProcess = Start-Process -FilePath $Executable -ArgumentList $GrokArguments -NoNewWindow -Wait -PassThru
                 if ($GrokProcess.ExitCode -ne 0) { throw "Grok registration exited $($GrokProcess.ExitCode)." }
@@ -227,7 +229,7 @@ function Invoke-Registration {
                 $GrokForge = @($GrokServers | Where-Object {
                     $_.name -eq 'skyrim-forge' -and
                     $_.command -eq $Python -and
-                    (@($_.args) -join ' ') -eq '-m skyrim_forge mcp' -and
+                    (@($_.args) -join ' ') -eq '-P -m skyrim_forge mcp' -and
                     $_.enabled
                 })
                 if ($GrokForge.Count -ne 1) { throw 'Grok MCP verification did not return the exact enabled Forge command.' }
@@ -254,7 +256,7 @@ function Invoke-Registration {
                 }
                 $ForgeEntry = [pscustomobject][ordered]@{
                     command = $Python
-                    args = @('-m', 'skyrim_forge', 'mcp')
+                    args = @('-P', '-m', 'skyrim_forge', 'mcp')
                 }
                 if ($KimiConfig.mcpServers.PSObject.Properties['skyrim-forge']) {
                     $KimiConfig.mcpServers.'skyrim-forge' = $ForgeEntry
@@ -269,7 +271,7 @@ function Invoke-Registration {
                     if ($LASTEXITCODE -ne 0) { throw "Kimi doctor exited $LASTEXITCODE." }
                     $KimiVerified = [IO.File]::ReadAllText($KimiConfigPath) | ConvertFrom-Json
                     $KimiForge = $KimiVerified.mcpServers.'skyrim-forge'
-                    if ($KimiForge.command -ne $Python -or (@($KimiForge.args) -join ' ') -ne '-m skyrim_forge mcp') {
+                    if ($KimiForge.command -ne $Python -or (@($KimiForge.args) -join ' ') -ne '-P -m skyrim_forge mcp') {
                         throw 'Kimi MCP verification did not return the exact Forge command.'
                     }
                 } catch {
@@ -309,7 +311,7 @@ from hermes_cli.mcp_config import _probe_single_server
 result_path = Path(os.environ["UABS_HERMES_RESULT"])
 server = {
     "command": os.environ["UABS_FORGE_PYTHON"],
-    "args": ["-m", "skyrim_forge", "mcp"],
+    "args": ["-P", "-m", "skyrim_forge", "mcp"],
     "enabled": True,
     "connect_timeout": 30,
 }
@@ -428,13 +430,13 @@ if (-not $ReportPath) { $ReportPath = Join-Path $Root 'REPORTS\ai-integration.js
 $ReportPath = [IO.Path]::GetFullPath($ReportPath)
 $ReportDirectory = Split-Path -Parent $ReportPath
 New-Item -ItemType Directory -Force -Path $ReportDirectory | Out-Null
-$Version = (& $Python -m skyrim_forge version | ConvertFrom-Json).version
+$Version = (& $Python -P -m skyrim_forge version | ConvertFrom-Json).version
 $Report = [ordered]@{
     product = 'Skyrim Forge'
     version = $Version
     root = $Root
     python = $Python
-    mcp_command = @($Python, '-m', 'skyrim_forge', 'mcp')
+    mcp_command = @($Python, '-P', '-m', 'skyrim_forge', 'mcp')
     providers = @($Results)
 }
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)

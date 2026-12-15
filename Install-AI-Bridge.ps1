@@ -30,7 +30,9 @@ if ($Provider -ne 'Antigravity') {
 }
 
 $Python = Join-Path $Root '.venv\Scripts\python.exe'
-& $Python -m skyrim_forge doctor
+# -P keeps the caller's folder off sys.path; this root goes first (no empty entry, which would mean the working directory).
+$env:PYTHONPATH = (@($Root) + @($env:PYTHONPATH -split ';' | Where-Object { $_ })) -join ';'
+& $Python -P -m skyrim_forge doctor
 if ($LASTEXITCODE -ne 0) { throw "Final Forge doctor failed with exit code $LASTEXITCODE." }
 
 Write-Host ''

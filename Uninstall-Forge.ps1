@@ -35,7 +35,9 @@ $script:RemovedFiles = New-Object System.Collections.Generic.List[string]
 $script:Deferred = New-Object System.Collections.Generic.List[string]
 $script:Lock = $null
 $script:FailedLine = 0
-$McpArguments = '-m skyrim_forge mcp'
+$McpArguments = '-P -m skyrim_forge mcp'
+# Registrations written before 6.19.0 have no -P; they are still this install's entries.
+$McpArgumentForms = @($McpArguments, '-m skyrim_forge mcp')
 $ServerName = 'skyrim-forge'
 $TaskName = 'SkyrimForge-Maintain'
 $TaskMarker = 'Skyrim Forge check-only maintenance'
@@ -505,10 +507,11 @@ try {
             continue
         }
         if ($null -eq $found) { continue }
-        $owned = (Test-ForgeSamePath $found.Command $VenvPython) -and ((@($found.Arguments) -join ' ') -ceq $McpArguments)
+        $foundArguments = (@($found.Arguments) -join ' ')
+        $owned = (Test-ForgeSamePath $found.Command $VenvPython) -and ($McpArgumentForms -ccontains $foundArguments)
         if ($owned) {
             $script:Actions.Add([pscustomobject]@{ Type = 'provider'; Path = $config.Path; Provider = $config.Provider; Kind = $config.Kind; Original = $read.Bytes; New = (ConvertTo-ForgeBytes $found.NewText $read.Bom) })
-            Add-Removed 'mcp-entry' $config.Path ('{0}: skyrim-forge runs {1} {2}' -f $config.Provider, $VenvPython, $McpArguments)
+            Add-Removed 'mcp-entry' $config.Path ('{0}: skyrim-forge runs {1} {2}' -f $config.Provider, $VenvPython, $foundArguments)
         } else {
             Add-Kept 'mcp-entry' $config.Path ('{0}: skyrim-forge runs {1}, not this install' -f $config.Provider, $found.Command)
         }
