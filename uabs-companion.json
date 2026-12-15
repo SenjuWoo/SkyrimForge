@@ -19,7 +19,7 @@
       "apply_flag": "-Apply"
     },
     "doctor": {
-      "entrypoint": ["python", "-m", "skyrim_forge", "doctor"]
+      "entrypoint": ["python", "-P", "-m", "skyrim_forge", "doctor"]
     },
     "markers": ["forge.cmd", "INSTALLATION.json"],
     "capabilities": {

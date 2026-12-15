@@ -37,13 +37,14 @@ class CompanionManifestTests(unittest.TestCase):
                 continue
             self.assertTrue((ROOT / name).is_file(), name)
         doctor = self.entry["doctor"]["entrypoint"]
-        self.assertEqual(doctor[:2], ["python", "-m"])
-        self.assertTrue((ROOT / doctor[2] / "__main__.py").is_file())
+        # -P: the doctor must not import a skyrim_forge package from the caller's working directory.
+        self.assertEqual(doctor[:3], ["python", "-P", "-m"])
+        self.assertTrue((ROOT / doctor[3] / "__main__.py").is_file())
 
     def test_capabilities_match_what_the_installers_register(self) -> None:
         caps = self.entry["capabilities"]
         register = (ROOT / "Register-MCP.ps1").read_text(encoding="utf-8-sig")
-        self.assertIn("mcp add skyrim-forge -- $Python -m skyrim_forge mcp", register)
+        self.assertIn("mcp add skyrim-forge -- $Python -P -m skyrim_forge mcp", register)
         self.assertEqual(caps["mcp"], "skyrim-forge")
         # The bundle's mod-skyrim task recipe routes Skyrim work by this CLI name (2026-12-14
         # lesson). Renaming it here without updating the bundle recipe (and COMPANIONS) together

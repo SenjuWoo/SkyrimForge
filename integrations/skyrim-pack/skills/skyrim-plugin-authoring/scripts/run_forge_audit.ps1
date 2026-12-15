@@ -43,8 +43,10 @@ if (-not $python) {
     throw ("Skyrim Forge not found. Tried: " + ($tried -join '; ') + ". Run the bundle installer, or pass -ForgeRoot.")
 }
 if (-not (Test-Path -LiteralPath $Path)) { throw "Plugin not found: $Path" }
+# -P keeps the caller's folder off sys.path; this root goes first (no empty entry, which would mean the working directory).
+$env:PYTHONPATH = (@($ForgeRoot) + @($env:PYTHONPATH -split ';' | Where-Object { $_ })) -join ';'
 
-& $python -m skyrim_forge doctor
+& $python -P -m skyrim_forge doctor
 if ($LASTEXITCODE -ne 0) { throw "forge doctor failed: $LASTEXITCODE" }
-& $python -m skyrim_forge plugin-info $Path
+& $python -P -m skyrim_forge plugin-info $Path
 if ($LASTEXITCODE -ne 0) { throw "forge plugin-info failed: $LASTEXITCODE" }

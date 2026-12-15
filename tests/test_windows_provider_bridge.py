@@ -109,7 +109,7 @@ class WindowsProviderBridgeTests(unittest.TestCase):
             written = json.loads(config.read_text(encoding="utf-8-sig"))["mcpServers"]
             self.assertEqual(written["keep"], {"command": "keep.exe", "args": []})
             self.assertEqual(written["skyrim-forge"]["command"], str(python))
-            self.assertEqual(written["skyrim-forge"]["args"], ["-m", "skyrim_forge", "mcp"])
+            self.assertEqual(written["skyrim-forge"]["args"], ["-P", "-m", "skyrim_forge", "mcp"])
             provider = json.loads(report.read_text(encoding="utf-8-sig"))["providers"][0]
             self.assertEqual((provider["mode"], provider["status"]), ("mcp", "READY"))
 

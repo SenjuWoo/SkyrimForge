@@ -33,6 +33,49 @@ class CliShimTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(json.loads(proc.stdout)["version"], (ROOT / "VERSION.txt").read_text(encoding="utf-8").split()[-1])
 
+    @unittest.skipUnless(os.name == "nt", "cmd shims are Windows-only")
+    def test_forge_cmd_ignores_a_skyrim_forge_package_in_the_callers_directory(self) -> None:
+        # `python -m` puts the working directory first on sys.path, so an agent running the installed
+        # shim inside a source checkout silently ran the checkout. forge.cmd passes -P (6.19.0).
+        with tempfile.TemporaryDirectory() as td:
+            decoy = Path(td) / "skyrim_forge"
+            decoy.mkdir()
+            (decoy / "__init__.py").write_text("raise SystemExit('decoy skyrim_forge imported from the cwd')\n", encoding="utf-8")
+            (decoy / "__main__.py").write_text("raise SystemExit('decoy skyrim_forge imported from the cwd')\n", encoding="utf-8")
+            env = {key: value for key, value in os.environ.items() if key.upper() != "PYTHONPATH"}
+            proc = subprocess.run(["cmd.exe", "/c", str(ROOT / "forge.cmd"), "version", "--json"],
+                                  capture_output=True, text=True, cwd=td, env=env, timeout=120)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotIn("decoy", proc.stdout + proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["version"], (ROOT / "VERSION.txt").read_text(encoding="utf-8").split()[-1])
+
+    @unittest.skipUnless(os.name == "nt", "cmd shims are Windows-only")
+    def test_launchers_never_put_the_callers_directory_on_sys_path(self) -> None:
+        # "root;%PYTHONPATH%" with PYTHONPATH unset left an empty entry, which Python reads as the
+        # working directory: -P was undone and a sitecustomize.py (or json.py) there ran first.
+        launchers = ["forge.cmd"] + (["Skyrim Forge.bat"] if (ROOT / ".venv" / "Scripts" / "python.exe").is_file() else [])
+        for name in launchers:
+            for pythonpath in (None, "", str(ROOT / "no-such-dir")):
+                with self.subTest(launcher=name, pythonpath=pythonpath), tempfile.TemporaryDirectory() as td:
+                    marker = Path(td) / "cwd-imported.txt"
+                    (Path(td) / "sitecustomize.py").write_text(f"open({str(marker)!r}, 'w').close()\n", encoding="utf-8")
+                    env = {key: value for key, value in os.environ.items() if key.upper() != "PYTHONPATH"}
+                    if pythonpath is not None:
+                        env["PYTHONPATH"] = pythonpath
+                    proc = subprocess.run(["cmd.exe", "/c", str(ROOT / name), "version", "--json"],
+                                          capture_output=True, text=True, cwd=td, env=env, timeout=120)
+                    self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                    self.assertFalse(marker.exists(), "the caller's directory was on sys.path")
+
+    def test_installer_launch_arrays_pass_dash_p(self) -> None:
+        installer = (ROOT / "Install-or-Update.ps1").read_text(encoding="utf-8-sig")
+        self.assertIn("cli = @($VenvPython, '-P', '-m', 'skyrim_forge')", installer)
+        self.assertIn("mcp = @($VenvPython, '-P', '-m', 'skyrim_forge', 'mcp')", installer)
+        for name in ("forge.cmd", "Skyrim Forge.bat"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r'python(?:\.exe")?\s+-m skyrim_forge', name)
+            self.assertNotRegex(text, r'"%PY%"\s+-m skyrim_forge', name)
+
     def test_every_batch_launcher_pins_delayed_expansion_off(self) -> None:
         # Forge is installed in folders such as "!Skyrim". With delayed expansion on,
         # cmd removes the "!" from %~dp0 and the launcher looks in a folder that
