@@ -4,16 +4,17 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Current state
 
-- Version: 6.19.1 in the tree (houseCARL setup-state written only when it changed); release pending. Published and installed: 6.19.0 (`f7bfd4a`, tag v6.19.0; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
-- Last known good: 6.19.0, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
+- Version: 6.19.1, published and installed (`1925dd2`, tag v6.19.1; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
+- Last known good: 6.19.1, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
 - Pins: houseCARL 2.2.3, CommonLibSSE-NG v20.1.0, Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0 (the helper binaries did not change in 6.19.0).
 
 ## Verified by execution
 
-- Full local gate on the 6.19.0 tree: `python scripts/validate_repository.py --scope full --write-reports` (see its summary output and `VALIDATION.json`); `python scripts/preflight.py`.
-- 6.19.0 release chain and live install (RELEASE-LOG.md): CI and CodeQL green on `f7bfd4a`, assets hash- and attestation-verified, `Update-Forge.ps1` under Windows PowerShell 5.1, every product file hash-equal, `skyrim-forge doctor` PASS.
+- Full local gate on the 6.19.1 tree: `python scripts/validate_repository.py --scope full --write-reports` (see its summary output and `VALIDATION.json`); `python scripts/preflight.py`.
+- 6.19.1 release chain and live install (RELEASE-LOG.md): CI and CodeQL green on `1925dd2`, assets hash- and attestation-verified, `Update-Forge.ps1` under Windows PowerShell 5.1, `skyrim-forge doctor` PASS.
+- `Setup-HouseCarl.ps1` leaves `uabs-setup-state.json` byte-identical on an unchanged rerun (`tests/test_windows_provider_bridge.py` under Windows PowerShell 5.1; a 5.1-written file re-run under PowerShell 7 was checked by hand in 6.19.1).
 - Same-version update no-op against the live install: 3.5 s under Windows PowerShell 5.1, install proven against its own manifest, no download.
 - Native path: a scaffolded SKSE plugin built by `forge native-build` against CommonLibSSE-NG v20.1.0 (6.18.0).
 - Launchers from a folder named with `!`, a space, parentheses and a non-ASCII letter (`tests/test_cli_shim.py`).
