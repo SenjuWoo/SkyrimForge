@@ -198,7 +198,10 @@ try {
 $env:SKYRIM_FORGE_ROOT = $Root
 $Native = Join-Path $Root 'writer\published\win-x64\SkyrimForge.Native.exe'
 if (-not (Test-Path -LiteralPath $Native -PathType Leaf)) { throw "Bundled native helper is missing: $Native" }
-$ExpectedNative = "SkyrimForge.Native $ExpectedVersion go"
+# The helper has its own version, bumped only when it is rebuilt (skyrim_forge/native_helper.py).
+$ExpectedNativeVersion = (& $Python.Exe @($Python.Args) -c "import os,sys; sys.path.insert(0, os.environ['SKYRIM_FORGE_BOOTSTRAP_ROOT']); from skyrim_forge.native_helper import NATIVE_VERSION; print(NATIVE_VERSION)").Trim()
+if (-not $ExpectedNativeVersion) { throw 'Could not read the bundled native helper version.' }
+$ExpectedNative = "SkyrimForge.Native $ExpectedNativeVersion go"
 $ActualNative = (& $Native version | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $ActualNative -cne $ExpectedNative) { throw "Native helper version check failed. Expected '$ExpectedNative'; got '$ActualNative'." }
 Invoke-Checked 'Native helper self-test' $Native @('self-test')
@@ -254,33 +257,34 @@ try {
     Remove-Item -LiteralPath $Temp -Force -ErrorAction SilentlyContinue
 }
 
-Invoke-Checked 'Forge version check' $VenvPython @('-m','skyrim_forge','version')
-Invoke-Checked 'Forge regression self-test' $VenvPython @('-m','skyrim_forge','self-test')
-Invoke-Checked 'Forge configuration migration' $VenvPython @('-m','skyrim_forge','config-show')
+Invoke-Checked 'Forge version check' $VenvPython @('-P','-m','skyrim_forge','version')
+Invoke-Checked 'Forge regression self-test' $VenvPython @('-P','-m','skyrim_forge','self-test')
+Invoke-Checked 'Forge configuration migration' $VenvPython @('-P','-m','skyrim_forge','config-show')
 $ReversePointer=Join-Path $env:LOCALAPPDATA 'ReverseThis\kit.json'
 if (Test-Path -LiteralPath $ReversePointer -PathType Leaf) {
-    Invoke-Checked 'Reuse owner-managed Reverse THIS! tools' $VenvPython @('-m','skyrim_forge','tool-reuse-reverse','--approve')
+    Invoke-Checked 'Reuse owner-managed Reverse THIS! tools' $VenvPython @('-P','-m','skyrim_forge','tool-reuse-reverse','--approve')
 }
 $UiWorker = Join-Path $Root 'workers\SkyrimForge.UIWorker.ps1'
 $PowerShellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 if (Test-Path -LiteralPath $UiWorker -PathType Leaf) {
     $UiWorkerHash = (Get-FileHash -LiteralPath $UiWorker -Algorithm SHA256).Hash
     if (Test-Path -LiteralPath $PowerShellExe -PathType Leaf) {
-        Invoke-Checked 'Forge UI worker executable update' $VenvPython @('-m','skyrim_forge','config-set','tools.ui_worker.executable',$PowerShellExe)
+        Invoke-Checked 'Forge UI worker executable update' $VenvPython @('-P','-m','skyrim_forge','config-set','tools.ui_worker.executable',$PowerShellExe)
     }
-    Invoke-Checked 'Forge UI worker path update' $VenvPython @('-m','skyrim_forge','config-set','tools.ui_worker.worker',$UiWorker)
-    Invoke-Checked 'Forge UI worker hash update' $VenvPython @('-m','skyrim_forge','config-set','tools.ui_worker.worker_sha256',$UiWorkerHash)
-    Invoke-Checked 'Forge UI worker version update' $VenvPython @('-m','skyrim_forge','config-set','tools.ui_worker.version',$ExpectedVersion)
+    Invoke-Checked 'Forge UI worker path update' $VenvPython @('-P','-m','skyrim_forge','config-set','tools.ui_worker.worker',$UiWorker)
+    Invoke-Checked 'Forge UI worker hash update' $VenvPython @('-P','-m','skyrim_forge','config-set','tools.ui_worker.worker_sha256',$UiWorkerHash)
+    Invoke-Checked 'Forge UI worker version update' $VenvPython @('-P','-m','skyrim_forge','config-set','tools.ui_worker.version',$ExpectedVersion)
 }
-Invoke-Checked 'Forge doctor' $VenvPython @('-m','skyrim_forge','doctor')
+Invoke-Checked 'Forge doctor' $VenvPython @('-P','-m','skyrim_forge','doctor')
 
 $Descriptor = [ordered]@{
     product = 'Skyrim Forge'
     version = $ExpectedVersion
     root = $Root
     python = $VenvPython
-    cli = @($VenvPython, '-m', 'skyrim_forge')
-    mcp = @($VenvPython, '-m', 'skyrim_forge', 'mcp')
+    # -P keeps a skyrim_forge folder in the caller's working directory from shadowing this install.
+    cli = @($VenvPython, '-P', '-m', 'skyrim_forge')
+    mcp = @($VenvPython, '-P', '-m', 'skyrim_forge', 'mcp')
     environment_registered = $EnvironmentRegistered
 }
 [IO.File]::WriteAllText(

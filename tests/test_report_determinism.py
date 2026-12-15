@@ -65,6 +65,30 @@ class ReleaseEvidenceTests(unittest.TestCase):
         self.assertTrue(any("sbom" in item for item in validator.required_failures("full", checks)))
         self.assertEqual(validator.required_failures("python", checks), [])
 
+    def test_concurrent_checks_keep_their_own_errors_and_timings_stay_out_of_evidence(self) -> None:
+        def ok(*_args):
+            return {"result": "PASS"}
+
+        def go_fails(errors, warnings):
+            errors.append("go vet failed")
+            return {"format": {}, "vet": {"returncode": 1}, "tests": {}, "race": {}, "builds": {}}
+
+        patches = {f"validate_{name}": ok for name in ("files", "powershell", "native", "packaging", "sbom", "mcp")}
+        patches["validate_version_sources"] = ok
+        patches["validate_python"] = lambda errors: {"compile": {}, "tests": {"stdout": "", "stderr": "Ran 3 tests"}, "self_test": {}, "result": "PASS"}
+        patches["validate_go"] = go_fails
+        with mock.patch.multiple(validator, **patches):
+            report = validator.validate("full")
+        self.assertEqual(report["result"], "FAIL")
+        self.assertEqual(report["checks"]["python"]["result"], "PASS")
+        self.assertEqual(report["checks"]["go"]["result"], "FAIL")
+        self.assertEqual([row["check"] for row in report["failures"] if row["cause"] == "go vet failed"], ["go"])
+        self.assertEqual(list(report["checks"]), list(validator.VALIDATION_SCOPES["full"]))
+        self.assertEqual(set(report["timings"]), set(validator.VALIDATION_SCOPES["full"]))
+        self.assertNotIn("timings", validator.release_evidence(raw_report()))
+        brief = validator.summary(report)
+        self.assertEqual(brief["checks"]["go"], {"result": "FAIL", "seconds": report["timings"]["go"]})
+
     def test_missing_schema_validator_blocks_full_validation(self) -> None:
         errors: list[str] = []
         with mock.patch.dict(sys.modules, {"jsonschema": None}):

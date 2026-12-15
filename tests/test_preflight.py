@@ -119,6 +119,18 @@ class PreflightTests(unittest.TestCase):
         self.commit("bad")
         self.assertEqual(preflight.control_offenders(self.repo), ["bad.md"])
 
+    def test_state_over_the_ceiling_is_a_warning(self) -> None:
+        self.assertEqual(preflight.state_size_warnings(self.repo), [])
+        (self.repo / "STATE.md").write_text("x" * (preflight.STATE_CEILING + 1), encoding="utf-8")
+        self.assertIn("RELEASE-LOG.md", preflight.state_size_warnings(self.repo)[0])
+        real = Path(__file__).resolve().parents[1]
+        self.assertEqual(preflight.state_size_warnings(real), [], "this repository's STATE.md grew past the ceiling")
+
+    def test_versions_come_from_the_bump_script_list(self) -> None:
+        from scripts import bump_version
+        real = Path(__file__).resolve().parents[1]
+        self.assertEqual(len(preflight.version_sources(real)), len(bump_version.MIRRORS))
+
 
 if __name__ == "__main__":
     unittest.main()

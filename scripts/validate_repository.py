@@ -264,7 +264,8 @@ def validate_native(errors: list[str], warnings: list[str]) -> dict[str, Any]:
     platform_name = "windows" if os.name == "nt" else "linux"
     version = run([str(native), "version"])
     self_test = run([str(native), "self-test"])
-    if version["returncode"] or version["stdout"].strip() != f"SkyrimForge.Native {VERSION} go":
+    from skyrim_forge.native_helper import NATIVE_VERSION
+    if version["returncode"] or version["stdout"].strip() != f"SkyrimForge.Native {NATIVE_VERSION} go":
         errors.append(f"{platform_name} native version mismatch")
     if self_test["returncode"] or "PASS" not in self_test["stdout"]:
         errors.append(f"{platform_name} native self-test failed")
@@ -607,14 +608,22 @@ def validate_version_sources(errors: list[str]) -> dict[str, Any]:
         if sources[rel] is None:
             errors.append(f"no version declaration found in {rel}")
 
-    capture("writer/native-go/main.go", r'^const version = "([^"]+)"')
-    capture("pyproject.toml", r'^version\s*=\s*"([^"]+)"')
-    capture("CURRENT.txt", r"^\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$")
-    capture("VERSION.txt", r"^Skyrim Forge ([0-9]+\.[0-9]+\.[0-9]+)")
-    capture("server.json", r'"version":\s*"([0-9]+\.[0-9]+\.[0-9]+)"')
-    # The first line a user sees on Windows, and the first to look abandoned.
-    capture("START-HERE.bat", r"^title Skyrim Forge ([0-9]+\.[0-9]+\.[0-9]+)")
-    capture("README.md", r"^# Skyrim Forge ([0-9]+\.[0-9]+\.[0-9]+)")
+    # One list of product mirrors, shared with scripts/bump_version.py (which writes them).
+    from scripts.bump_version import read_mirrors
+    for label, value in read_mirrors(ROOT).items():
+        if label == "skyrim_forge/version.py":
+            continue
+        sources[label] = value
+        if value is None:
+            errors.append(f"no version declaration found in {label}")
+    # The Go helper carries its own NATIVE_VERSION (skyrim_forge/native_helper.py), bumped only with
+    # a helper rebuild; main.go must agree with that pin, not with the product version.
+    from skyrim_forge.native_helper import NATIVE_VERSION
+    go_source = ROOT / "writer" / "native-go" / "main.go"
+    go_found = re.search(r'^const version = "([^"]+)"', go_source.read_text(encoding="utf-8"), re.M) if go_source.is_file() else None
+    native_declared = go_found.group(1) if go_found else None
+    if native_declared != NATIVE_VERSION:
+        errors.append(f"writer/native-go/main.go declares {native_declared}, skyrim_forge/native_helper.py pins NATIVE_VERSION {NATIVE_VERSION}")
 
     # The installed AI skill is version-free (`forge version` reports the release),
     # and any version it does state must be the product series: it once advertised
@@ -680,7 +689,10 @@ def validate_version_sources(errors: list[str]) -> dict[str, Any]:
     mismatched = sorted(rel for rel, value in sources.items() if not rel.endswith("(series)") and value != VERSION)
     if mismatched:
         errors.append(f"version drift against skyrim_forge/version.py in {mismatched}")
-    return {"result": "PASS" if not mismatched and not hardcoded else "FAIL", "version": VERSION, "sources": sources, "hardcoded_in_ci": sorted(set(hardcoded))}
+    native_ok = native_declared == NATIVE_VERSION
+    return {"result": "PASS" if not mismatched and not hardcoded and native_ok else "FAIL", "version": VERSION, "sources": sources,
+            "native_version": {"writer/native-go/main.go": native_declared, "skyrim_forge/native_helper.py": NATIVE_VERSION},
+            "hardcoded_in_ci": sorted(set(hardcoded))}
 
 
 VALIDATION_SCOPES = {
@@ -759,30 +771,70 @@ def release_evidence(report: dict[str, Any]) -> dict[str, Any]:
     return portable(evidence)
 
 
+# The two long checks are independent subprocess trees (the unit suite under the repository, the Go
+# toolchain under writer/native-go and temp folders), so they run side by side after every other
+# check has finished; nothing else runs while the unit suite creates its temp folders.
+CONCURRENT_CHECKS = ("python", "go")
+
+
 def validate(scope: str = "full") -> dict[str, Any]:
-    errors=[]; warnings=[]; checks={}
+    import time
+    from concurrent.futures import ThreadPoolExecutor
     selected = validation_checks(scope)
-    runners = {"files": lambda: validate_files(errors,warnings),
-               "powershell": lambda: validate_powershell(errors,warnings),
-               "python": lambda: validate_python(errors),
-               "native": lambda: validate_native(errors,warnings),
-               "go": lambda: validate_go(errors,warnings),
-               "packaging": lambda: validate_packaging(errors),
-               "sbom": lambda: validate_sbom(errors),
-               "mcp": lambda: validate_mcp(errors),
-               "version": lambda: validate_version_sources(errors)}
-    failures: list[dict[str, str]] = []
+    runners = {"files": lambda e, w: validate_files(e, w),
+               "powershell": lambda e, w: validate_powershell(e, w),
+               "python": lambda e, w: validate_python(e),
+               "native": lambda e, w: validate_native(e, w),
+               "go": lambda e, w: validate_go(e, w),
+               "packaging": lambda e, w: validate_packaging(e),
+               "sbom": lambda e, w: validate_sbom(e),
+               "mcp": lambda e, w: validate_mcp(e),
+               "version": lambda e, w: validate_version_sources(e)}
+    outcomes: dict[str, tuple[dict[str, Any], list[str], list[str], float]] = {}
+
+    def execute(name: str) -> None:
+        own_errors: list[str] = []; own_warnings: list[str] = []
+        started = time.monotonic()
+        result = runners[name](own_errors, own_warnings)
+        result.setdefault("result", "PASS" if not own_errors else "FAIL")
+        outcomes[name] = (result, own_errors, own_warnings, round(time.monotonic() - started, 1))
+
     for name in selected:
-        before = len(errors)
-        checks[name] = runners[name]()
-        checks[name].setdefault("result", "PASS" if len(errors) == before else "FAIL")
-        failures.extend(_failure(name, message) for message in errors[before:])
+        if name not in CONCURRENT_CHECKS:
+            execute(name)
+    parallel = [name for name in selected if name in CONCURRENT_CHECKS]
+    with ThreadPoolExecutor(max_workers=max(1, len(parallel))) as pool:
+        for future in [pool.submit(execute, name) for name in parallel]:
+            future.result()
+    errors: list[str] = []; warnings: list[str] = []; checks: dict[str, Any] = {}
+    failures: list[dict[str, str]] = []; timings: dict[str, float] = {}
+    for name in selected:
+        result, own_errors, own_warnings, seconds = outcomes[name]
+        checks[name] = result
+        timings[name] = seconds
+        errors.extend(own_errors); warnings.extend(own_warnings)
+        failures.extend(_failure(name, message) for message in own_errors)
         if name == "python":
-            failures.extend(_failed_tests(checks[name]))
+            failures.extend(_failed_tests(result))
     before = len(errors)
     errors.extend(required_failures(scope, checks))
     failures.extend(_failure("required", message) for message in errors[before:])
-    return {"product":"Skyrim Forge","version":VERSION,"scope":scope,"result":"PASS" if not errors else "FAIL","errors":sorted(set(errors)),"failures":failures,"warnings":sorted(set(warnings)),"checks":checks}
+    # `timings` is volatile: release_evidence() never copies it into VALIDATION.json.
+    return {"product":"Skyrim Forge","version":VERSION,"scope":scope,"result":"PASS" if not errors else "FAIL","errors":sorted(set(errors)),"failures":failures,"warnings":sorted(set(warnings)),"checks":checks,"timings":timings}
+
+
+def summary(report: dict[str, Any]) -> dict[str, Any]:
+    """The default stdout: verdict, per-check result and seconds, test count, failures. --verbose
+    (or any failure) prints the whole report with the raw transcripts instead."""
+    checks = report.get("checks", {})
+    python = checks.get("python", {}) if isinstance(checks.get("python"), dict) else {}
+    return {"product": report.get("product"), "version": report.get("version"), "scope": report.get("scope"),
+            "result": report.get("result"),
+            "checks": {name: {"result": body.get("result") if isinstance(body, dict) else None,
+                              "seconds": report.get("timings", {}).get(name)} for name, body in checks.items()},
+            "tests": _unittest_counts(str(python.get("tests", {}).get("stderr", "")) + str(python.get("tests", {}).get("stdout", ""))) if python else None,
+            "warnings": report.get("warnings", []), "failures": report.get("failures", []),
+            "detail_hint": "--verbose prints every check's raw output; --write-reports writes VALIDATION.json"}
 
 
 _PATH_IN_MESSAGE = re.compile(r"[\w.<>-]+(?:[/\\][\w .<>-]+)*\.[A-Za-z0-9]{1,8}\b")
@@ -808,19 +860,29 @@ def _failed_tests(check: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def main() -> int:
+    import time
+    started = time.monotonic()
     parser=argparse.ArgumentParser()
-    parser.add_argument("--write-reports",action="store_true")
+    parser.add_argument("--write-reports",action="store_true",help="refresh MANIFEST first, then write VALIDATION, BUILD-RECEIPT, CHECKSUMS and SBOM; one pass is the gate")
     parser.add_argument("--ci",action="store_true",help="Deprecated alias retained for compatibility")
     parser.add_argument("--scope",choices=sorted(VALIDATION_SCOPES),default="full")
+    parser.add_argument("--verbose",action="store_true",help="print the whole report with raw transcripts (always printed on failure)")
     args=parser.parse_args()
     if args.write_reports:
         if args.scope != "full":
             parser.error("--write-reports requires --scope full")
+        # The manifest is the only report the tree is checked against (tests/test_packaging.py), so
+        # it is written before the checks; the rest describe this run and are written after it.
         write_manifest()
     report=validate(args.scope)
     if args.write_reports:
         write_reports(report)
-    print(json.dumps(portable(report),indent=2,sort_keys=True))
+    if args.verbose or report.get("result") != "PASS":
+        print(json.dumps(portable(report),indent=2,sort_keys=True))
+    else:
+        brief = summary(report)
+        brief["wall_seconds"] = round(time.monotonic() - started, 1)
+        print(json.dumps(portable(brief),indent=2,sort_keys=True))
     if report.get("failures"):
         # The report above is long; repeat the failures last so the end of a CI log names what broke.
         print(json.dumps({"result": "FAIL", "failures": portable(report["failures"])}, indent=2), file=sys.stderr)
