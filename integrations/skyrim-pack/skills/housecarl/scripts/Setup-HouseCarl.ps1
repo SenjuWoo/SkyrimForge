@@ -540,11 +540,46 @@ function Set-UserEnv([string]$Name,[string]$Value) {
   Write-Ok "User env $Name = $Value"
 }
 
+function Test-StateUnchanged([string]$Path,[hashtable]$State) {
+  # generated_utc changes on every run; every other field must match the file.
+  if (-not (Test-ExistingPath $Path)) { return $false }
+  try { $old = [IO.File]::ReadAllText($Path) | ConvertFrom-Json } catch { return $false }
+  if ($null -eq $old) { return $false }
+  $oldNames = @($old.PSObject.Properties | ForEach-Object { $_.Name } | Where-Object { $_ -ne 'generated_utc' } | Sort-Object)
+  $newNames = @($State.Keys | Where-Object { $_ -ne 'generated_utc' } | Sort-Object)
+  if (($oldNames -join "`n") -cne ($newNames -join "`n")) { return $false }
+  foreach ($name in $newNames) {
+    $a = ConvertTo-Json -InputObject $State[$name] -Depth 6 -Compress
+    $b = ConvertTo-Json -InputObject $old.$name -Depth 6 -Compress
+    if ($a -cne $b) { return $false }
+  }
+  return $true
+}
+
 function Write-StateFile([hashtable]$State) {
   $dir = Join-Path $env:LOCALAPPDATA 'houseCARL-data'
   New-DirectorySafe $dir
   $path = Join-Path $dir 'uabs-setup-state.json'
-  ($State | ConvertTo-Json -Depth 6) | Set-Content -LiteralPath $path -Encoding UTF8
+  # Write only when the state changed, so an unchanged machine leaves the file
+  # byte-identical and a caller comparing hashes sees an idempotent step.
+  if (Test-StateUnchanged $path $State) {
+    Write-Ok "State unchanged: $path"
+    return $path
+  }
+  $json = $State | ConvertTo-Json -Depth 6
+  if (Test-ExistingPath $path) {
+    # Keep the encoding (BOM or not) and line endings the file already uses.
+    $bytes = [IO.File]::ReadAllBytes($path)
+    $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+    $text = [Text.Encoding]::UTF8.GetString($bytes)
+    $eol = if ($text.Contains("`n") -and -not $text.Contains("`r`n")) { "`n" } else { "`r`n" }
+    $body = (($json -replace "`r`n", "`n") -replace "`n", $eol) + $eol
+    if (-not $WhatIfPreference) {
+      [IO.File]::WriteAllText($path, $body, (New-Object System.Text.UTF8Encoding($bom)))
+    }
+  } else {
+    $json | Set-Content -LiteralPath $path -Encoding UTF8
+  }
   Write-Ok "State: $path"
   return $path
 }

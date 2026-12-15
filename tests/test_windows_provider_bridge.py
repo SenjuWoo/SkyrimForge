@@ -191,6 +191,55 @@ class WindowsProviderBridgeTests(unittest.TestCase):
             plain = self.run_script(probe, "-Script", str(script), env=base)
             self.assertEqual(plain.stdout.strip(), "none", "houseCARL was found without any hint")
 
+    def test_housecarl_setup_state_is_written_only_when_it_changes(self):
+        # A caller that memoizes converged steps compares file hashes before and
+        # after; a rewrite with only a fresh generated_utc made the step look changed.
+        with tempfile.TemporaryDirectory() as td:
+            temp = Path(td)
+            probe = temp / "probe.ps1"
+            probe.write_text(
+                "param($Script, $Stamp, $Mode)\n"
+                "$ast = [System.Management.Automation.Language.Parser]::ParseFile($Script, [ref]$null, [ref]$null)\n"
+                "foreach ($name in 'Write-Ok','Test-ExistingPath','New-DirectorySafe','Test-StateUnchanged','Write-StateFile') {\n"
+                "  $fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true)\n"
+                "  Invoke-Expression $fn.Extent.Text }\n"
+                "$Quiet = $true\n"
+                "$null = Write-StateFile @{ version = '5.0.0'; generated_utc = $Stamp; mode = $Mode;\n"
+                "  housecarl_mcp = 'hc\\server\\housecarl-mcp.exe'; mo2_instance_or_shim = 'mo2\\default'; vortex_staging = $null;\n"
+                "  notes = @('one', 'two') }\n",
+                encoding="utf-8",
+            )
+            script = ROOT / "integrations" / "skyrim-pack" / "skills" / "housecarl" / "scripts" / "Setup-HouseCarl.ps1"
+            env = dict(os.environ, LOCALAPPDATA=str(temp / "local"))
+            state = temp / "local" / "houseCARL-data" / "uabs-setup-state.json"
+
+            def setup(stamp: str, mode: str = "MO2") -> bytes:
+                result = self.run_script(probe, "-Script", str(script), "-Stamp", stamp, "-Mode", mode, env=env)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                return state.read_bytes()
+
+            first = setup("2026-12-15T10:00:00.0000000Z")
+            os.utime(state, ns=(1_000_000_000_000_000_000, 1_000_000_000_000_000_000))
+            self.assertEqual(setup("2026-12-15T11:00:00.0000000Z"), first)
+            self.assertEqual(state.stat().st_mtime_ns, 1_000_000_000_000_000_000, "an unchanged state was rewritten")
+
+            # A real change still writes, with the new stamp and the file's own BOM and CRLF.
+            changed = setup("2026-12-15T12:00:00.0000000Z", "Vortex")
+            self.assertNotEqual(changed, first)
+            self.assertEqual(changed[:3], first[:3])
+            self.assertEqual(b"\r\n" in changed, b"\r\n" in first)
+            written = json.loads(changed.decode("utf-8-sig"))
+            self.assertEqual((written["mode"], written["generated_utc"]), ("Vortex", "2026-12-15T12:00:00.0000000Z"))
+
+            # A file another tool wrote as LF without a BOM keeps that form on a change.
+            state.write_bytes(json.dumps(written, indent=2).encode("utf-8") + b"\n")
+            lf = state.read_bytes()
+            self.assertEqual(setup("2026-12-15T13:00:00.0000000Z", "Vortex"), lf)
+            relf = setup("2026-12-15T14:00:00.0000000Z", "MO2")
+            self.assertFalse(relf.startswith(b"\xef\xbb\xbf"))
+            self.assertNotIn(b"\r\n", relf)
+            self.assertEqual(json.loads(relf)["mode"], "MO2")
+
     @staticmethod
     def user_env(name: str) -> str | None:
         import winreg

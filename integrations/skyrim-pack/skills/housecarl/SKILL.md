@@ -106,7 +106,7 @@ housecarl\scripts\Setup-HouseCarl.ps1
 4. **MO2:** sets instance path.
 5. **Vortex:** creates `%LOCALAPPDATA%\houseCARL-Shim` and reports the resolved instance path.
 6. Sets user env: `HOUSECARL_MCP`, `SKYRIM_MO2_INSTANCE`, `HouseCarl__Mo2InstanceDir`.
-7. Wires Grok MCP block when present; writes Codex hint; writes `%LOCALAPPDATA%\houseCARL-data\uabs-setup-state.json`.
+7. Wires Grok MCP block when present; writes Codex hint; writes `%LOCALAPPDATA%\houseCARL-data\uabs-setup-state.json` only when its content changed (`generated_utc` alone does not count), so a rerun on an unchanged machine leaves it byte-identical.
 8. User must **fully restart** the AI app.
 
 ### Refresh (Vortex)
