@@ -91,12 +91,14 @@ GUIDE = {
         "structural PASS is not runtime proof (no in-game load is claimed here). The repository release gate "
         "is scripts/validate_repository.py --scope full, not a forge command."
     ),
+    # Filled in by _mcp_guide() from the live tool table, so the count and the CLI-only list cannot go
+    # stale again (this text said 75 tools for two releases after the server reached 114).
     "mcp": (
         "Two stdio MCP surfaces, both opt-in and neither started automatically. The full server is "
-        "`forge mcp` (75 typed tools; --surface compact collapses them into meta-tools). The lean bridge "
+        "`forge mcp` ({tools} typed tools; --surface compact collapses them into meta-tools). The lean bridge "
         "is python forge_mcp.py at the install root: four tools (skyrimforge_plan, skyrimforge_capabilities, "
-        "skyrimforge_doctor, skyrimforge_run) that delegate to the CLI, so CLI-only commands (records worker, "
-        "BSA, PEX, NIF, Spriggit, voice, deploy, Creation Kit) are reachable over MCP too. Register it as "
+        "skyrimforge_doctor, skyrimforge_run) that delegate to the CLI. CLI-only on the typed server, by "
+        "safety design: {cli_only}; the bridge's run tool reaches them. Register the bridge as "
         "python with args [\"<forge root>/forge_mcp.py\"]; `python forge_mcp.py --check` answers without a host. "
         "Prefer the CLI or the bridge unless a task needs the typed full surface."
     ),
@@ -104,19 +106,36 @@ GUIDE = {
         "Exit codes: 0 ok, 1 the command ran and reported findings, 2 a named failure (bad input, missing "
         "tool, refused write, usage error), 3 a Forge defect. Results are JSON on stdout; failures are JSON "
         "on stderr carrying result, error, message and exit, plus fix, usage, a working example, "
-        "accepted_roots for a refused path, and did_you_mean for a mistyped command. Every command accepts "
-        "--json anywhere in the line: output is JSON either way, and --json asks for the compact one-line "
-        "form. --config FILE selects an alternate config.toml."
+        "accepted_roots for a refused path, and did_you_mean for a mistyped command. A usage error under "
+        "--json is the one exception: its envelope (error, fix, next = the command to run next) goes to "
+        "stdout and stderr stays empty. Every command accepts --json anywhere in the line: output is JSON "
+        "either way, and --json asks for the compact one-line form. doctor, capabilities and facts answer "
+        "bounded by default; --full prints everything. --config FILE selects an alternate config.toml; --read-root DIR (before the command, repeatable) "
+        "grants that one invocation read access under DIR, nothing persisted."
     ),
     "release": (
-        "Repository release steps live in RELEASING.md: bump every version mirror together (version.py, "
-        "VERSION.txt, CURRENT.txt, server.json, START-HERE.bat, pyproject.toml, README title and the Go "
-        "helper constant), rebuild the native helpers only when writer/native-go or the Go pin changed, run "
-        "scripts/validate_repository.py --scope full --write-reports twice (the second pass is the gate) plus "
-        "a confirming run, commit and push, wait for every CI check on that exact SHA and query the GitHub "
-        "alerts, let the workflow tag and publish, verify the downloaded assets, then update the live install."
+        "Repository release steps live in RELEASING.md: python scripts/bump_version.py X.Y.Z writes every "
+        "product version mirror (--check lists them); the native helper has its own NATIVE_VERSION and is "
+        "rebuilt only when writer/native-go or the Go pin changed; one pass of scripts/validate_repository.py "
+        "--scope full --write-reports is the gate; commit and push, wait for every CI check on that exact SHA "
+        "and query the GitHub alerts, let the workflow tag and publish, verify the downloaded assets, then "
+        "update the live install with Update-Forge.ps1 and run doctor."
     ),
 }
+
+
+def mcp_surface() -> dict[str, Any]:
+    """Typed MCP tool count and the CLI commands no typed tool exposes, read from the live tables."""
+    from .cli import subcommands
+    from .mcp_server import TOOL_SPECS, cli_only_commands
+    return {"tools": len(TOOL_SPECS), "cli_only": cli_only_commands(set(subcommands()))}
+
+
+def _guide_text(key: str) -> str:
+    if key != "mcp":
+        return GUIDE[key]
+    surface = mcp_surface()
+    return GUIDE["mcp"].format(tools=surface["tools"], cli_only=", ".join(surface["cli_only"]))
 
 
 def guide(topic: str | None = None) -> dict[str, Any]:
@@ -126,7 +145,7 @@ def guide(topic: str | None = None) -> dict[str, Any]:
     key = topic.casefold()
     if key not in GUIDE:
         raise ValidationError(f"unknown guide topic {topic!r}; topics: {', '.join(GUIDE_TOPICS)}")
-    return {"result": "PASS", "topic": key, "topics": list(GUIDE_TOPICS), "guide": GUIDE[key]}
+    return {"result": "PASS", "topic": key, "topics": list(GUIDE_TOPICS), "guide": _guide_text(key)}
 
 
 def plan(goal: str, available: set[str]) -> dict[str, Any]:

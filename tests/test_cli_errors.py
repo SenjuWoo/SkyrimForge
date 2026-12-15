@@ -118,7 +118,7 @@ class CliErrorTests(unittest.TestCase):
         out, err = io.StringIO(), io.StringIO()
         with mock.patch.dict(os.environ, {"SKYRIM_FORGE_INVOCATION_LOG": str(self.base / "log.jsonl")}), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = cli.main(["--config", str(self.config), "capabilities"])
+            code = cli.main(["--config", str(self.config), "capabilities", "--full"])
         self.assertEqual((code, err.getvalue()), (0, ""))
         value = json.loads(out.getvalue())
         self.assertEqual(set(value["command_help"]), set(value["commands"]))

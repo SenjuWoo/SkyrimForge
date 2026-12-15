@@ -238,6 +238,22 @@ COMPACT_GROUPS: dict[str, set[str]] = {
 }
 
 
+# Typed tools whose name is not forge_<cli command with "_">: the CLI command each one serves.
+TOOL_COMMAND_ALIASES = {"forge_lint_frameworks": "lint", "forge_performance_compare": "perf-compare",
+                        "forge_performance_ingest": "perf-ingest", "forge_records_index_find": "records-find"}
+
+
+def tool_command(name: str) -> str:
+    """The CLI command a typed MCP tool exposes."""
+    return TOOL_COMMAND_ALIASES.get(name) or name.removeprefix("forge_").replace("_", "-")
+
+
+def cli_only_commands(commands: set[str] | list[str]) -> list[str]:
+    """CLI commands no typed tool exposes (reachable over MCP only through the bridge's run tool)."""
+    exposed = {tool_command(name) for name in TOOL_SPECS}
+    return sorted(set(commands) - exposed)
+
+
 def _annotations(name: str) -> dict[str, bool]:
     if name in READ_ONLY_TOOLS:
         return {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}

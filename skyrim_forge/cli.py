@@ -77,7 +77,7 @@ def parser() -> argparse.ArgumentParser:
         return built
 
     add("version")
-    add("doctor")
+    add("doctor").add_argument("--full", action="store_true", help="every check's detail, the tool rows and the toolchain catalog")
     add("self-test")
     add("config-show")
     setp = add("config-set"); setp.add_argument("key"); setp.add_argument("value")
@@ -108,7 +108,7 @@ def parser() -> argparse.ArgumentParser:
     seq = add("seq-build"); seq.add_argument("plugin"); seq.add_argument("output_root"); seq.add_argument("--approve", action="store_true")
     archive = add("archive-info"); archive.add_argument("path")
     tree = add("mod-tree"); tree.add_argument("path")
-    caps = add("capabilities"); caps.add_argument("identifier", nargs="?")
+    caps = add("capabilities"); caps.add_argument("identifier", nargs="?"); caps.add_argument("--full", action="store_true", help="the whole registry plus every command's arguments, help and example")
     lint = add("lint"); lint.add_argument("paths", nargs="+")
     fwpv = add("framework-plan-validate"); fwpv.add_argument("plan")
     fwb = add("framework-build"); fwb.add_argument("plan"); fwb.add_argument("output_root"); fwb.add_argument("--approve", action="store_true")
@@ -175,7 +175,7 @@ def parser() -> argparse.ArgumentParser:
     add("ck-info")
     ckr = add("ck-run"); ckr.add_argument("switch"); ckr.add_argument("--plugin"); ckr.add_argument("--extra", action="append", default=[]); ckr.add_argument("--approve", action="store_true")
     chk = add("check"); chk.add_argument("root"); chk.add_argument("--package", help="extracted release folder to count as the packaged tier")
-    fct = add("facts"); fct.add_argument("query", nargs="?")
+    fct = add("facts"); fct.add_argument("query", nargs="?"); fct.add_argument("--full", action="store_true", help="every field of every fact and Nexus page")
     pln = add("plan"); pln.add_argument("goal")
     gd = add("guide"); gd.add_argument("topic", nargs="?")
     vf = add("verify"); vf.add_argument("--quick", action="store_true")
@@ -269,6 +269,44 @@ def _guidance(root: argparse.ArgumentParser, command: str, *, approval: bool = F
             "example": command_example(command, approve=approval and "--approve" in flags)}
 
 
+# Default listings stay small enough for an agent to read whole (tests/test_agent_contract.py
+# asserts the ceiling); --full prints everything.
+LISTING_CEILING = 8 * 1024
+
+
+def _bounded_capabilities(registry: dict[str, Any], root: argparse.ArgumentParser) -> dict[str, Any]:
+    """Command names and capability levels; arguments, help and limitations live behind --full."""
+    return {"product": registry.get("product"), "version": registry.get("version"), "result": registry.get("result", "PASS"),
+            "commands": sorted(subcommands(root)),
+            "capabilities": {item["id"]: item["level"] for item in registry.get("capabilities", [])},
+            "rule": registry.get("rule"),
+            "next": "forge <command> --help (arguments and a working example), forge plan \"<goal>\" to route a request",
+            "detail_hint": "forge capabilities --full (every capability's limits plus each command's arguments, help and example); forge capabilities <id> for one"}
+
+
+def _bounded_facts(value: dict[str, Any]) -> dict[str, Any]:
+    """The unfiltered facts listing, trimmed to id/tier/claim and page id/name/nexus number."""
+    return {**value,
+            "facts": [{key: row.get(key) for key in ("id", "tier", "claim")} for row in value.get("facts", [])],
+            "pages": [{key: row.get(key) for key in ("id", "name", "nexus")} for row in value.get("pages", [])],
+            "detail_hint": "forge facts <topic> returns matching rows whole (source, checked, recheck); forge facts --full lists every field"}
+
+
+def _command_in(raw: list[str], root: argparse.ArgumentParser) -> str:
+    """The subcommand named in an argument list, or "" when there is none."""
+    for action in root._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for item in raw:
+                if not item.startswith("-") and item in action.choices:
+                    return item
+    return ""
+
+
+def _next_command(command: str) -> str:
+    """The one command to run after a usage error: that subcommand's own help, else the index."""
+    return f"forge {command} --help" if command else "forge capabilities --json"
+
+
 def _failure(exc: BaseException, args: argparse.Namespace, root: argparse.ArgumentParser, code: int) -> dict[str, Any]:
     """The stderr JSON for a failed command: the original four keys plus what helps the next attempt."""
     command = getattr(args, "command", "") or ""
@@ -310,10 +348,18 @@ def main(argv: list[str] | None = None) -> int:
     except UsageError as exc:
         row: dict[str, Any] = {"result": "FAIL", "error": "UsageError", "message": str(exc), "exit": EXIT_FAILURE}
         row.update(exc.details)
-        if not exc.command:
+        # An unknown option after a valid command is reported by the top-level parser; name the
+        # command anyway so `usage` and `next` point at its own help.
+        command = exc.command or _command_in(raw, root)
+        if not command:
             row.setdefault("fix", "Run forge --help for every command with a one-line description, or forge capabilities for the list as JSON.")
-        row.update(_guidance(root, exc.command))
-        print(dumps(row, pretty=not compact), file=sys.stderr)
+        else:
+            row.setdefault("fix", f"Run forge {command} --help for its arguments and a working example.")
+        row.update(_guidance(root, command))
+        row["next"] = _next_command(command)
+        # Agents pass --json and parse stdout: a usage error under --json is one envelope on stdout
+        # with stderr left empty (fleet contract). Without --json it stays on stderr, as before.
+        print(dumps(row, pretty=not compact), file=sys.stdout if compact else sys.stderr)
         _log_invocation(logged, "", EXIT_FAILURE, started)
         return EXIT_FAILURE
     code = _run(args, root, compact=compact)
@@ -348,7 +394,11 @@ def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None, 
             config.extra_read_roots.append(Path(read_root).expanduser().resolve())
         service = ForgeService(config)
         match args.command:
-            case "doctor": value = service.doctor()
+            case "doctor":
+                value = service.doctor()
+                if not args.full:
+                    from .environment import summarize_doctor
+                    value = summarize_doctor(value)
             case "config-show": value = service.config_show()
             case "config-set": value = service.config_set(args.key, args.value)
             case "discover-tools": value = service.discover()
@@ -446,7 +496,10 @@ def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None, 
             case "ck-info": value = service.ck_info()
             case "ck-run": value = service.ck_run(args.switch, args.plugin, args.extra, args.approve)
             case "check": value = service.check(args.root, args.package)
-            case "facts": value = service.facts(args.query)
+            case "facts":
+                value = service.facts(args.query)
+                if not args.query and not args.full:
+                    value = _bounded_facts(value)
             case "plan": value = service.plan(args.goal)
             case "guide": value = service.guide(args.topic)
             case "verify": value = service.verify(args.quick)
@@ -473,8 +526,11 @@ def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None, 
             case "spriggit-roundtrip": value = service.spriggit_roundtrip(args.plugin, args.work_dir, args.approve)
             case _: raise AssertionError(args.command)
         if args.command == "capabilities" and not args.identifier and isinstance(value, dict):
-            value["commands"] = subcommands(root)
-            value["command_help"] = command_help(root)
+            if args.full:
+                value["commands"] = subcommands(root)
+                value["command_help"] = command_help(root)
+            else:
+                value = _bounded_capabilities(value, root)
         print(dumps(value, pretty=not compact))
         return _exit_code(value)
     except (ForgeError, OSError, UsageError) as exc:

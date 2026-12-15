@@ -285,6 +285,94 @@ def _game_checks(config: ForgeConfig) -> list[dict[str, str]]:
     return checks
 
 
+PACK_SKILLS = PACKAGE.parent / "integrations" / "skyrim-pack" / "skills"
+# Files the installer adds to an installed copy that the pack source does not carry.
+INSTALL_ONLY_FILES = frozenset({"INSTALLATION.json"})
+
+
+def skill_digest(folder: Path) -> str:
+    """Content hash of one skill folder: sorted relative path + SHA-256 of every file.
+
+    Drift is judged by content, never by a version stamp; installer-added files are left out so
+    an untouched installed copy hashes equal to the pack source it came from.
+    """
+    import hashlib
+    rows = []
+    for path in sorted(folder.rglob("*")):
+        if not path.is_file() or "__pycache__" in path.parts:
+            continue
+        relative = path.relative_to(folder).as_posix()
+        if relative in INSTALL_ONLY_FILES:
+            continue
+        rows.append(relative + "=" + hashlib.sha256(path.read_bytes()).hexdigest())
+    return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()
+
+
+def _skill_ledgers() -> list[dict[str, Any]]:
+    """The installer's ownership ledgers (scripts/Provider-Skills.ps1): one per provider skills folder."""
+    local = os.environ.get("LOCALAPPDATA")
+    if not local or not Path(local).is_absolute():
+        return []
+    rows: list[dict[str, Any]] = []
+    for path in sorted((Path(local) / "Skyrim-Forge" / "managed-skills").glob("*.json")):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(doc, dict) and doc.get("schema") == 1 and doc.get("skills_dir"):
+            rows.append({**doc, "ledger": str(path)})
+    return rows
+
+
+def _skill_checks(pack: Path | None = None, ledgers: list[dict[str, Any]] | None = None) -> list[dict[str, str]]:
+    """Installed pack skills against this Forge's pack source, by content hash, per provider folder.
+
+    Only folders the installer recorded are read. A differing copy is WARN (the installer keeps
+    edited copies on purpose), never FAIL: it is the agent's view that is stale, not Forge.
+    """
+    pack = PACK_SKILLS if pack is None else pack
+    ledgers = _skill_ledgers() if ledgers is None else ledgers
+    if not pack.is_dir():
+        return [_check("skills", "PASS", "no pack source beside this Forge (wheel install); skill drift not checked")]
+    if not ledgers:
+        return [_check("skills", "PASS", "no provider skill installs recorded (optional)")]
+    source = {folder.name: skill_digest(folder) for folder in sorted(pack.iterdir())
+              if folder.is_dir() and (folder / "SKILL.md").is_file()}
+    checks: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for ledger in ledgers:
+        root = Path(str(ledger["skills_dir"]))
+        key = os.path.normcase(str(root))
+        if key in seen:
+            continue
+        seen.add(key)
+        provider = str(ledger.get("provider") or root.parent.name)
+        name = f"skills:{provider.lower()}"
+        fix = f"Run Install-Skyrim-Pack.ps1 -Provider {provider} from the Forge install folder (edited copies stay unless -ReplaceEdited)"
+        if not root.is_dir():
+            ledger_path = ledger.get("ledger") or "its ledger in %LOCALAPPDATA%\\Skyrim-Forge\\managed-skills"
+            checks.append(_check(name, "WARN", f"recorded skills folder no longer exists: {root}",
+                                 f"Delete the stale ledger {ledger_path} (nothing is installed there any more)"))
+            continue
+        drifted, missing = [], []
+        for skill, digest in source.items():
+            target = root / skill
+            if not target.is_dir():
+                missing.append(skill)
+            elif skill_digest(target) != digest:
+                drifted.append(skill)
+        if not drifted and not missing:
+            checks.append(_check(name, "PASS", f"{len(source)} pack skills match by content hash"))
+            continue
+        parts = []
+        if drifted:
+            parts.append(f"{len(drifted)} differ: " + ", ".join(drifted[:5]) + (" ..." if len(drifted) > 5 else ""))
+        if missing:
+            parts.append(f"{len(missing)} missing: " + ", ".join(missing[:5]) + (" ..." if len(missing) > 5 else ""))
+        checks.append(_check(name, "WARN", f"{root}: " + "; ".join(parts), fix))
+    return checks
+
+
 def doctor(config: ForgeConfig) -> dict[str, Any]:
     core = []
     core.append({"check": "workspace_root", "status": "PASS" if config.workspace_root.is_dir() else "FAIL", "path": str(config.workspace_root)})
@@ -300,7 +388,8 @@ def doctor(config: ForgeConfig) -> dict[str, Any]:
     toolchain = toolchain_status(config)
     groups = {"payload": _group(_payload_checks(config, core, virtualenv)),
               "toolchain": _group(_toolchain_checks(config, tools, toolchain)),
-              "game": _group(_game_checks(config))}
+              "game": _group(_game_checks(config)),
+              "skills": _group(_skill_checks())}
     failures = [{"check": item["check"], "group": group, "cause": item["detail"], "fix": item["fix"]}
                 for group, body in groups.items() for item in body["checks"] if item["status"] == "FAIL"]
     return {
@@ -327,6 +416,49 @@ def doctor(config: ForgeConfig) -> dict[str, Any]:
         "toolchain": toolchain,
         "warnings": config.load_warnings,
     }
+
+
+SUMMARY_ROWS = 16   # failure and warning rows together
+SUMMARY_TEXT = 150  # characters per detail/cause/fix
+
+
+def summarize_doctor(report: dict[str, Any]) -> dict[str, Any]:
+    """The bounded default doctor answer (`forge doctor`); `forge doctor --full` prints `report` whole.
+
+    Keeps every key a caller gates on (result, read_only_ready, failures, groups) and replaces the
+    tool rows and toolchain catalog with per-group counts plus the non-PASS checks, each with its fix.
+    Failures come first, then warnings, SUMMARY_ROWS rows in all, each text clipped, so the answer
+    stays under 8 KB however many tools are configured (tests/test_doctor_groups.py).
+    """
+    def clip(value: Any) -> str:
+        text = str(value or "")
+        return text if len(text) <= SUMMARY_TEXT else text[:SUMMARY_TEXT - 3] + "..."
+
+    groups: dict[str, Any] = {}
+    attention: list[dict[str, str]] = []
+    for name, body in report.get("groups", {}).items():
+        counts = {"PASS": 0, "WARN": 0, "FAIL": 0}
+        for item in body.get("checks", []):
+            counts[item["status"]] = counts.get(item["status"], 0) + 1
+            if item["status"] == "WARN":
+                attention.append({"check": item["check"], "group": name, "detail": clip(item.get("detail")), "fix": clip(item.get("fix"))})
+        groups[name] = {"status": body.get("status"), "pass": counts["PASS"], "warn": counts["WARN"], "fail": counts["FAIL"]}
+    failures = [{key: clip(value) for key, value in row.items()} for row in report.get("failures", [])]
+    shown_failures = failures[:SUMMARY_ROWS]
+    shown_warnings = attention[:max(0, SUMMARY_ROWS - len(shown_failures))]
+    summary: dict[str, Any] = {
+        "product": report.get("product"), "version": report.get("version"), "result": report.get("result"),
+        "failures": shown_failures, "warn_checks": shown_warnings, "groups": groups,
+        "read_only_ready": report.get("read_only_ready"), "plugin_write_ready": report.get("plugin_write_ready"),
+        "skyrim_data_ready": report.get("skyrim_data_ready"),
+        "external_processes_enabled": report.get("external_processes_enabled"),
+        "warnings": [clip(item) for item in (report.get("warnings") or [])][:4],
+        "detail_hint": "forge doctor --full prints every check's detail, the tool rows and the toolchain catalog",
+    }
+    hidden = len(failures) + len(attention) - len(shown_failures) - len(shown_warnings)
+    if hidden:
+        summary["more"] = f"{hidden} more failure/warning rows; forge doctor --full lists them"
+    return summary
 
 
 def discover_tools(config: ForgeConfig) -> dict[str, str]:

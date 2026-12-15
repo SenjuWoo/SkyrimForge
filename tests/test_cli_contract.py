@@ -61,11 +61,13 @@ class CliContractTests(unittest.TestCase):
         self.assertEqual(cli._exit_code({"result": "PASS"}), 0)
 
     def test_command_list_comes_from_the_parser(self) -> None:
-        code, out, _ = run(["capabilities"], self.log)
+        code, out, _ = run(["capabilities", "--full"], self.log)
         self.assertEqual(code, 0)
         commands = json.loads(out)["commands"]
         self.assertEqual(set(commands), set(cli.subcommands()))
         self.assertIn("--approve", commands["bsa-pack"])
+        code, out, _ = run(["capabilities"], self.log)  # bounded default: the names only
+        self.assertEqual((code, json.loads(out)["commands"]), (0, sorted(cli.subcommands())))
 
     def test_every_run_appends_one_log_line(self) -> None:
         run(["version"], self.log); run(["no-such-command"], self.log)
