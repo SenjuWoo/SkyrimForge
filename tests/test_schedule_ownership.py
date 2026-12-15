@@ -61,6 +61,21 @@ class ScheduleOwnershipTests(unittest.TestCase):
     def test_missing_task_is_not_owned(self) -> None:
         self.assertFalse(maintenance._task_owned(None, LAUNCHER))
 
+    def test_canonical_action_pins_delayed_expansion_off_and_skips_autorun(self) -> None:
+        # Install roots such as "!Skyrim" lose their "!" under a registry DelayedExpansion=1.
+        self.assertTrue(self.canonical().startswith("/d /v:off /c "), self.canonical())
+
+    def test_pre_6_19_action_is_owned_but_unhealthy_so_a_reinstall_rewrites_it(self) -> None:
+        old = self.canonical().removeprefix("/d /v:off ")
+        self.assertTrue(old.startswith("/c "))
+        info = _info("cmd.exe", old)
+        self.assertTrue(maintenance._task_owned(info, LAUNCHER))
+        self.assertFalse(maintenance._task_healthy(info, LAUNCHER))
+
+    def test_legacy_python_task_with_dash_p_is_still_a_candidate(self) -> None:
+        legacy = _info("C:\\Unrelated\\python.exe", "-P -m skyrim_forge maintain --no-self-test", marker=False)
+        self.assertTrue(maintenance._task_legacy_candidate(legacy, LAUNCHER))
+
 
 if __name__ == "__main__":
     unittest.main()

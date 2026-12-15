@@ -84,6 +84,33 @@ try {
             else { Write-Host "Forge update available: $current -> $ReleaseVersion" }
             return
         }
+        # Same version from the release lookup: a published tag never changes, so do not download and
+        # hash the whole release. Prove the install against its own manifest instead (an edited or
+        # damaged file still stops here), age out old backups and failed stages, and return.
+        # An explicit -Archive or -SourceDir keeps the full comparison below.
+        if ([version]$ReleaseVersion -eq $current -and -not $Archive -and -not $SourceDir) {
+            $installedManifest=[IO.File]::ReadAllText((Join-Path $Root 'MANIFEST.json')) | ConvertFrom-Json
+            if ($installedManifest.product -ne 'Skyrim Forge' -or [string]$installedManifest.version -ne [string]$current) { throw 'Same-version owner payload differs; preserve it and use a newer verified release or inspect the installation.' }
+            $hasher=[Security.Cryptography.SHA256]::Create()
+            try {
+                foreach($file in @($installedManifest.files)) {
+                    $relative=([string]$file.path).Replace('\','/')
+                    if (-not $relative -or $relative -match '(^|/)\.\.?(/|$)|:|^/|//' -or $file.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'Unsafe or invalid installed manifest entry.' }
+                    $target=Join-Path $Root $relative
+                    if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { throw "Same-version owner payload differs (missing $relative); preserve it and use a newer verified release or inspect the installation." }
+                    $stream=[IO.File]::OpenRead($target)
+                    try { $digest=[BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-','') } finally { $stream.Dispose() }
+                    if ($digest -ine $file.sha256) { throw "Same-version owner payload differs ($relative); preserve it and use a newer verified release or inspect the installation." }
+                }
+            } finally { $hasher.Dispose() }
+            $retention=Join-Path $PSScriptRoot 'scripts\Prune-ForgeBackups.ps1'
+            if (Test-Path -LiteralPath $retention -PathType Leaf) {
+                try { $null=@(& $retention -Parent (Split-Path -Parent $Root) -Retain 1 -StageDays 1 -Confirm:$false) }
+                catch { Write-Warning "Backup retention skipped: $($_.Exception.Message)" }
+            }
+            Write-Host "Forge $current already matches the verified owner payload."
+            return
+        }
         New-Item -ItemType Directory -Force -Path $work | Out-Null
         $null=Initialize-ForgeRealAppDataDir -Path $logs
         if ($SourceDir) { $payload=$SourceDir } else {
@@ -193,9 +220,9 @@ try {
         $pruned=@()
         $retention=Join-Path $PSScriptRoot 'scripts\Prune-ForgeBackups.ps1'
         if (Test-Path -LiteralPath $retention -PathType Leaf) {
-            # Keep the backup just made plus the previous one; anything older is
-            # Forge-owned and prunable, so weekly updates cannot grow forever.
-            try { $pruned=@(& $retention -Parent (Split-Path -Parent $Root) -Retain 2 -Confirm:$false) }
+            # Keep one rollback (the backup just made); older backups and failed stages
+            # from earlier days are Forge-owned and prunable.
+            try { $pruned=@(& $retention -Parent (Split-Path -Parent $Root) -Retain 1 -StageDays 1 -Confirm:$false) }
             catch { Write-Warning "Backup retention skipped: $($_.Exception.Message)" }
         }
         Add-Content -LiteralPath (Join-Path $logs 'owner-update.log') -Value ("$(Get-Date -Format o) version=$ReleaseVersion root=$Root backup=$backup pruned=$($pruned.Count) result=PASS")

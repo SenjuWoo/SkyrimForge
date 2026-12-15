@@ -166,6 +166,42 @@ class MaintenanceTests(unittest.TestCase):
         self.assertTrue(all(home.is_absolute() for home in homes))
         self.assertFalse(any(home.parts == ("hermes",) for home in homes))
 
+    def test_default_homes_cover_antigravity_hermes_profiles_and_installer_ledgers(self):
+        # Lesson 2026-12-15: maintain missed ~/.gemini/config (Antigravity) and Hermes profiles,
+        # the two homes with the most piled-up skill backups.
+        user, local = self.root / "user", self.root / "local"
+        profile = local / "hermes" / "profiles" / "skyrim"
+        profile.mkdir(parents=True)
+        relocated = self.root / "relocated-home"
+        ledgers = local / "Skyrim-Forge" / "managed-skills"
+        ledgers.mkdir(parents=True)
+        (ledgers / "kimi-0123456789abcdef.json").write_text(
+            '{"schema": 1, "provider": "Kimi", "skills_dir": ' + __import__("json").dumps(str(relocated / "skills")) + "}", encoding="utf-8")
+        (ledgers / "broken.json").write_text("{not json", encoding="utf-8")
+        env = {"LOCALAPPDATA": str(local), "USERPROFILE": str(user), "HOME": str(user)}
+        with mock.patch.dict(os.environ, env, clear=False), mock.patch.object(Path, "home", return_value=user):
+            for name in ("ANTIGRAVITY_HOME", "ANTIGRAVITY_CONFIG_DIR", "HERMES_HOME", "CLAUDE_CONFIG_DIR", "GROK_HOME", "KIMI_CODE_HOME"):
+                os.environ.pop(name, None)
+            homes = {os.path.normcase(str(path)) for path in maintenance.default_provider_homes()}
+        for expected in (user / ".gemini" / "config", user / ".kimi-code", local / "hermes", profile, relocated):
+            self.assertIn(os.path.normcase(str(expected)), homes, expected)
+
+    def test_default_homes_find_backups_in_a_hermes_profile(self):
+        local = self.root / "local"
+        work = local / "hermes" / "profiles" / "skyrim" / ".skyrim-forge-skill-work"
+        for index in (1, 2, 3):
+            folder = work / f"backup-skyrim-forge-{index:032x}"
+            folder.mkdir(parents=True)
+            _age(folder, index)
+        with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(local)}, clear=False), \
+                mock.patch.object(Path, "home", return_value=self.root / "user"):
+            for name in ("ANTIGRAVITY_HOME", "ANTIGRAVITY_CONFIG_DIR", "HERMES_HOME", "CLAUDE_CONFIG_DIR", "GROK_HOME", "KIMI_CODE_HOME"):
+                os.environ.pop(name, None)
+            removable, kept = maintenance._provider_backups(1)
+        self.assertEqual(sorted(p.name for p in removable if work in p.parents),
+                         [f"backup-skyrim-forge-{2:032x}", f"backup-skyrim-forge-{3:032x}"])
+        self.assertGreaterEqual(kept, 1)
+
     def test_explicit_empty_provider_list_means_none_not_defaults(self):
         self.assertEqual(maintenance._provider_backups(2, []), ([], 0))
 

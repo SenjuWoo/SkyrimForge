@@ -7,6 +7,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from skyrim_forge.config import ForgeConfig, ToolConfig, default_tools, save_config
@@ -132,6 +133,40 @@ class StandaloneTests(unittest.TestCase):
         result=self.update('-CheckOnly'); self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         self.assertIn('same version',result.stdout)
         self.assertEqual(len(list(self.base.glob('.forge-backup-*'))),1)
+
+    def _latest_release_harness(self):
+        script=self.base/'latest.ps1'
+        script.write_text(r'''$ErrorActionPreference='Stop'
+function Invoke-RestMethod { param($Uri,$Headers)
+    [pscustomobject]@{ draft=$false; prerelease=$false; tag_name='v9.0.0'; assets=@([pscustomobject]@{
+        name='Skyrim-Forge-9.0.0.zip'; digest=('sha256:'+('a'*64))
+        browser_download_url='https://github.com/SenjuWoo/SkyrimForge/releases/download/v9.0.0/Skyrim-Forge-9.0.0.zip' }) } }
+function Invoke-WebRequest { throw 'DOWNLOADED: a same-version update must not fetch the release' }
+& $args[0] -Root $args[1] -SkipSetup
+''',encoding='utf-8')
+        return script
+
+    def test_same_version_latest_release_is_a_no_op_without_download(self):
+        # The bundle paid 24 s per no-op: the updater downloaded and hashed the whole release before
+        # noticing it was already installed (audit P2, 6.19.0).
+        result=self.update(); self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        stage=self.base/('.forge-stage-'+'0'*32+'-failed'); stage.mkdir()
+        old=time.time()-30*86400; os.utime(stage,(old,old))
+        result=self.run_ps(self._latest_release_harness(),str(ROOT/'Update-Forge.ps1'),str(self.owner))
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertIn('already matches the verified owner payload',result.stdout)
+        self.assertNotIn('DOWNLOADED',result.stdout+result.stderr)
+        self.assertFalse(stage.exists(),'an old failed stage must age out on a same-version no-op too')
+        self.assertEqual((self.owner/'owner.txt').read_text(),'9.0.0')
+
+    def test_same_version_no_op_still_refuses_an_edited_install(self):
+        result=self.update(); self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        (self.owner/'owned/release.txt').write_text('edited after install')
+        result=self.run_ps(self._latest_release_harness(),str(ROOT/'Update-Forge.ps1'),str(self.owner))
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('Same-version owner payload differs',result.stderr)
+        self.assertNotIn('DOWNLOADED',result.stdout+result.stderr)
+        self.assertEqual((self.owner/'owned/release.txt').read_text(),'edited after install')
 
     def test_old_bytecode_stays_in_backup_instead_of_shadowing_new_source(self):
         import py_compile

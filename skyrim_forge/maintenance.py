@@ -32,20 +32,66 @@ from .util import utc_now
 from .version import VERSION
 
 BACKUP_NAME = re.compile(r"^backup-.+-[0-9a-f]{32}$")
-def default_provider_homes() -> tuple[Path, ...]:
-    """Known agent homes, with an env-derived root only when it is absolute.
 
-    An unset LOCALAPPDATA used to become the relative path "hermes", which made
-    cleanup depend on the process working directory.
+
+def _absolute(value: str | None) -> Path | None:
+    return Path(value) if value and Path(value).is_absolute() else None
+
+
+def _ledger_homes() -> list[Path]:
+    """Provider homes read from the installer's own ownership ledgers.
+
+    scripts/Provider-Skills.ps1 writes one ledger per skills folder it installed into
+    (%LOCALAPPDATA%\\Skyrim-Forge\\managed-skills\\<provider>-<key>.json, `skills_dir`), and its
+    skill-work folder sits beside that skills folder. Reading the ledgers means maintenance finds
+    every home the installer used, including ones a hard-coded list missed (Antigravity, Hermes
+    profiles) and env-relocated homes.
     """
-    homes = [Path.home() / name for name in (".claude", ".agents", ".grok", ".kimi", ".codex", ".hermes")]
-    local = os.environ.get("LOCALAPPDATA")
-    if local and Path(local).is_absolute():
-        homes.append(Path(local) / "hermes")
-    return tuple(homes)
+    local = _absolute(os.environ.get("LOCALAPPDATA"))
+    if local is None:
+        return []
+    found: list[Path] = []
+    for ledger in sorted((local / "Skyrim-Forge" / "managed-skills").glob("*.json")):
+        try:
+            doc = json.loads(ledger.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        skills_dir = _absolute(str(doc.get("skills_dir") or "")) if isinstance(doc, dict) and doc.get("schema") == 1 else None
+        if skills_dir is not None:
+            found.append(skills_dir.parent)
+    return found
 
 
-PROVIDER_HOMES = default_provider_homes()
+def default_provider_homes() -> tuple[Path, ...]:
+    """Every agent home the skill installer can write to, with env roots only when absolute.
+
+    The list mirrors Get-ForgeProviderSkillsRoot in scripts/Provider-Skills.ps1 (same env
+    overrides), adds the Hermes profiles the pack installer also serves, and unions the homes
+    recorded in the installer's ledgers. An unset LOCALAPPDATA used to become the relative path
+    "hermes", which made cleanup depend on the process working directory.
+    """
+    home = Path.home()
+    homes = [home / name for name in (".claude", ".agents", ".grok", ".kimi", ".kimi-code", ".codex", ".hermes")]
+    homes.append(home / ".gemini" / "config")
+    for variable in ("CLAUDE_CONFIG_DIR", "GROK_HOME", "KIMI_CODE_HOME", "ANTIGRAVITY_HOME", "ANTIGRAVITY_CONFIG_DIR", "HERMES_HOME"):
+        override = _absolute(os.environ.get(variable))
+        if override is not None:
+            homes.append(override)
+    hermes_roots = [path for path in (_absolute(os.environ.get("HERMES_HOME")),) if path is not None]
+    local = _absolute(os.environ.get("LOCALAPPDATA"))
+    if local is not None:
+        homes.append(local / "hermes")
+        hermes_roots.append(local / "hermes")
+    for root in hermes_roots:
+        profiles = root / "profiles"
+        if profiles.is_dir():
+            homes.extend(sorted(path for path in profiles.iterdir() if path.is_dir() and not path.is_symlink()))
+    homes.extend(_ledger_homes())
+    unique: dict[str, Path] = {}
+    for path in homes:
+        unique.setdefault(os.path.normcase(os.path.normpath(str(path))), path)
+    return tuple(unique.values())
+
 ROOT_KEYS = ("workspace_root", "skyrim_data", "vortex_staging", "mo2_profiles_root", "tools_root")
 
 
@@ -72,7 +118,7 @@ def _provider_backups(keep: int, homes: Iterable[Path] | None = None) -> tuple[l
     """Return provider skill backups beyond the newest `keep`, per provider."""
     removable: list[Path] = []
     kept = 0
-    for home in (PROVIDER_HOMES if homes is None else homes):
+    for home in (default_provider_homes() if homes is None else homes):
         work = home / ".skyrim-forge-skill-work"
         if not work.is_dir():
             continue
@@ -184,13 +230,27 @@ def _task_info() -> dict[str, Any] | None:
     return info if isinstance(info, dict) else None
 
 
+def _task_entry(launcher: Path) -> str:
+    # -P: the fallback must not import a skyrim_forge package from the task's working directory.
+    return f'"{launcher}" maintain --no-self-test' if launcher.is_file() else f'"{sys.executable}" -P -m skyrim_forge maintain --no-self-test'
+
+
+# /d skips cmd AutoRun and /v:off pins delayed expansion off: install roots such as "!Skyrim" lose
+# their "!" when a registry DelayedExpansion=1 turns expansion on for every cmd.exe.
+CMD_SWITCHES = "/d /v:off "
+
+
 def _expected_command(launcher: Path, log_path: str = "") -> str:
-    entry = f'"{launcher}" maintain --no-self-test' if launcher.is_file() else f'"{sys.executable}" -m skyrim_forge maintain --no-self-test'
-    return f'/c "{entry} >> "{log_path}" 2>&1"'
+    return f'{CMD_SWITCHES}/c "{_task_entry(launcher)} >> "{log_path}" 2>&1"'
 
 
-def _canonical_arguments(launcher: Path) -> re.Pattern[str]:
-    return re.compile(r'^/c ""' + re.escape(str(launcher)) + r'" maintain --no-self-test >> "[^"]+" 2>&1"$')
+def _canonical_arguments(launcher: Path, *, current_only: bool = False) -> re.Pattern[str]:
+    """The canonical action; tasks registered before 6.19.0 lack the /d /v:off switches.
+
+    The old form stays owned (so a reinstall rewrites it in place) but is not healthy.
+    """
+    switches = re.escape(CMD_SWITCHES) if current_only else "(?:" + re.escape(CMD_SWITCHES) + ")?"
+    return re.compile("^" + switches + r'/c ""' + re.escape(str(launcher)) + r'" maintain --no-self-test >> "[^"]+" 2>&1"$')
 
 
 def _task_owned(info: dict[str, Any] | None, launcher: Path) -> bool:
@@ -213,7 +273,7 @@ def _task_legacy_candidate(info: dict[str, Any] | None, launcher: Path) -> bool:
         return False
     execute = str(info.get("Execute") or "").casefold()
     arguments = str(info.get("Arguments") or "").strip()
-    if execute.endswith("python.exe") and arguments == "-m skyrim_forge maintain --no-self-test":
+    if execute.endswith("python.exe") and arguments in {"-m skyrim_forge maintain --no-self-test", "-P -m skyrim_forge maintain --no-self-test"}:
         return True
     return execute == "cmd.exe" and str(launcher) in arguments and "maintain --no-self-test" in arguments
 
@@ -221,7 +281,8 @@ def _task_legacy_candidate(info: dict[str, Any] | None, launcher: Path) -> bool:
 def _task_healthy(info: dict[str, Any] | None, launcher: Path) -> bool:
     if not _task_owned(info, launcher):
         return False
-    return SCHEDULE_MARKER in str(info.get("Description") or "") and str(launcher) in str(info.get("Arguments") or "")
+    return SCHEDULE_MARKER in str(info.get("Description") or "") and bool(
+        _canonical_arguments(launcher, current_only=True).fullmatch(str(info.get("Arguments") or "")))
 
 
 def schedule_status() -> dict[str, Any]:
@@ -260,7 +321,6 @@ def install_schedule(*, log_path: Path, day: str = "SUN", time: str = "12:00") -
         raise SafetyError(f"day must be one of {sorted(DAYS)}")
     log_path = Path(log_path)
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    entry = f'"{launcher}" maintain --no-self-test' if launcher.is_file() else f'"{sys.executable}" -m skyrim_forge maintain --no-self-test'
     # Task Scheduler runs an action through CreateProcess, so redirection needs
     # cmd.exe; forge.cmd also puts the install root on PYTHONPATH.
     command = _expected_command(launcher, str(log_path))
@@ -321,7 +381,7 @@ def _config_backups(config: ForgeConfig) -> list[Path]:
 def _owned_bases(config: ForgeConfig, provider_homes: Iterable[Path] | None = None) -> list[Path]:
     forge = Path(config.workspace_root) / ".forge"
     bases = [forge / "spills", forge / "vfs-sandbox"]
-    for home in (PROVIDER_HOMES if provider_homes is None else provider_homes):
+    for home in (default_provider_homes() if provider_homes is None else provider_homes):
         if not Path(home).is_absolute():
             continue
         bases.append(Path(home) / ".skyrim-forge-skill-work")
