@@ -4,21 +4,21 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 6.18.0
-Commit: 33a289f
-Date: 2026-12-14
-Assessor: meta/muse-ember-1.1 via Hermes (also the builder; every claim below is from a command run this session, not recalled state)
+Version: 6.19.0
+Commit: 7f28aa4
+Date: 2026-12-15
+Assessor: Claude Code build pass (also the builder; every claim below is from a command run in this pass on the committed tree, not recalled state)
 Verdict: usable-with-gaps
-Bar: the finished forges' 2026-12-11 AI-first contract (GPU-Forge 0.2.2, Minecraft-Forge 1.15.2, Risk-Of-Rain-2-Forge 1.17.2) plus this repo's own RELEASING.md gate
+Bar: the fleet AI-first contract (bounded listings with --full, --json usage envelope on stdout with next, installed-skill drift by content hash, one release path ending at the live install) plus this repo's own RELEASING.md gate
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Works as asked (every requested feature, end to end) | 4 | run: extracted published 6.16.1 ZIP from outside its folder — version --json 6.16.1, doctor PASS, bridge --check ok with 118 commands, full MCP handshake returns 75 tools; run: forge plan routes follower/inspect/FOMOD/SKSE/fps/crash goals that previously returned INCOMPLETE; seen: 6.16.1 live update rolled back intact to 6.15.1 when the patch step failed, and the injected-failure probe now survives it |
-| Output quality (look, feel, sound, craft against the bar) | 4 | compare: --json/capabilities/plan/bridge shapes match the shipped contracts of GPU-Forge and Risk-Of-Rain-2-Forge run locally this session; contract test runs the same assertions against both shapes |
-| Robustness (errors, edge cases, bad input, other mods/apps) | 3 | run: 585+ unit tests pass; error JSON carries usage/example/fix/did_you_mean (test_cli_errors); seen: updater rollback restored 6.15.1 byte-intact after the patch-step abort; run: go test -race PASS locally (WinLibs gcc on PATH since 6.16.4). Gap: no in-game runtime proof, as recorded in STATE.md |
-| Code and data health (structure, no dead or copied leftovers) | 4 | run: validate_repository --scope full — files, powershell, python, native, packaging, sbom, mcp, version and go (race included, WinLibs gcc) all PASS locally since 6.16.4; run: preflight PASS with manifest mismatch empty |
-| Install, docs and packaging (a stranger can use it) | 4 | seen: 6.16.0 archives omitted forge_mcp.py (PRODUCT_FILES), caught only by extracting the published ZIP — fixed and pinned in 6.16.1; seen: 6.16.1 live update aborted on the shared-Python patch step — fixed in 6.16.2; run: 6.16.2 live install updated in place and verified from its own folder (version, doctor, verify --quick, bridge present), 6.15.1 kept as backup |
-| Evidence (what was really run or seen, not assumed) | 5 | run: 585 tests in validator; run: sha256sum -c clean on all 7 downloaded 6.16.0, 6.16.1 and 6.16.2 assets; run: two Go builds byte-identical per version; run: CI green on exact SHAs 00841fe, 0ab78f6 and 55817c9 (ubuntu gate includes go race PASS) with 0/0/0 alerts; run: live install of 6.16.2 updated and re-verified; seen: CI preflight STALE_VERSION on the 6.16.2 evidence commit traced to QUALITY.md missing from preflight EVIDENCE, fixed in 6.16.3; run: 6.16.3 CI all 17 checks green on 2b33fdd, assets hash-verified, live install updated to 6.16.3 and re-verified; run: 6.16.4 validator exit 0 locally (592 tests, go race PASS with WinLibs gcc), CI green on 8f832d7 incl. Publish release, assets hash-verified, live install on 6.16.4; run: 6.16.5 validator exit 0, CI green on d4f4a83 incl. Publish release, assets hash-verified, live install on 6.16.5, all 43 pack skills hash-identical across repo/live/every skill home; run: 6.17.0 validator exit 0 (595 tests incl. race), CI green on 5c16661 incl. Publish release, assets hash-verified, extracted ZIP verified (114 tools, PEX smoke), live install on 6.17.0, ecosystem PASS, PEX corpus 12,203/12,219 parse-full with semantic-equal+idempotent sample; run: 6.18.0 validator PASS locally (599 tests, go race included, helpers twice byte-identical under Go 1.27.5: win 3113fed8..., linux 02f7bf0a...), houseCARL 2.2.3 pin gate online (asset digest + live handshake, -CheckOnly clean after retiring the stale 1.9.0 copy locally), CommonLibSSE-NG v20.1.0 scaffold gate built end to end (546/546 steps, PE audit PASS, ForgeProbe20.dll 490,496 B), stale-copy reproducer before the fix and named WARN/FAIL after it; run: 6.18.0 shipped 33a289f — CI all success on that SHA incl. Publish release, alerts 0/0/0, 8 assets sha256sum -c clean, extracted ZIP verified (114 tools, bridge ok), live install on 6.18.0 (doctor PASS failures [], verify --quick PASS), ecosystem PASS (10), stale 1.9.0 copy retired locally with settings preserved
+| Works as asked (every requested feature, end to end) | 4 | run: 6.19.0 ZIP built from the tree, applied with its own Update-Forge.ps1 under Windows PowerShell 5.1 (PSModulePath cleared) to a scratch copy of the live 6.18.0 install in a folder named with `!`, a space and parentheses: exit 0 in 14 s (one .forge-backup kept), version 6.19.0, doctor PASS read_only_ready true (4,620 B), forge_mcp.py --check ok, `doctor --bogus --json` exit 2 with stdout envelope next `forge doctor --help`, run from the repository folder that holds its own skyrim_forge package; run: same-version Update-Forge on the live 6.18.0 install returns in 3.5 s without a download |
+| Output quality (look, feel, sound, craft against the bar) | 4 | run: default doctor 4.5 KB, capabilities 4.2 KB, facts 5.6 KB, guide mcp 0.8 KB, all under the 8 KB ceiling test; --full keeps 31.6/47.7/9.7 KB forms; guide mcp count equals the live tools/list (114) and names the five CLI-only commands |
+| Robustness (errors, edge cases, bad input, other mods/apps) | 3 | run: 626 unit tests (8 skipped) pass in the gate, including a cwd sitecustomize.py decoy that reproduced the empty-PYTHONPATH-entry hole before the fix and is shut after it, skill-drift and stale-ledger rows, one-backup-per-skill sync, the scheduled-task /v:off form. Gap: no in-game runtime proof (PLAN G1); Linux CI not yet run on this tree |
+| Code and data health (structure, no dead or copied leftovers) | 4 | run: one version list (scripts/bump_version.py) read by validator and preflight; CHANGELOG.txt duplicate removed; maintenance homes read from the installer ledgers instead of a second hard-coded list; validate_repository --scope full PASS on every check |
+| Install, docs and packaging (a stranger can use it) | 4 | run: tests/test_release_inventory.py builds ZIP, wheel and sdist and finds every file AGENTS.md, README.md, CLAUDE.md and the skyrim-forge skill name; AGENTS.md 5.4 KB, STATE.md 4.2 KB, PLAN.md live rows only; RELEASING.md one path ending at Update-Forge and doctor |
+| Evidence (what was really run or seen, not assumed) | 4 | run: `python scripts/validate_repository.py --scope full --write-reports` PASS (626 tests, wall 472 s; go 10 s and python 411 s side by side); Go helpers rebuilt twice byte-identical and equal to the bundled 6.18.0 binaries (win 3113fed8..., linux 02f7bf0a...), so NATIVE_VERSION stays 6.18.0; PowerShell 5.1 parser gate PASS (16 scripts). Not yet: CI on the exact SHA, CodeQL, release assets, live install of 6.19.0 |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -26,12 +26,13 @@ comparing the result, not from reading the code. The verdict can be no better
 than the lowest score allows.
 
 ## Weakest points
-- Two same-day superseded releases: packaging omission (6.16.0) and updater abort (6.16.1) were each caught only at the extract/live-install steps, after CI and the release workflow were green. A stranger installing 6.16.0 or 6.16.1 gets a working-but-incomplete or un-updatable Forge until 6.16.2.
+- The bounded doctor and the --json usage envelope change the CLI contract; the bundle reads only `result` and `read_only_ready` (kept), but a caller that parsed the full doctor rows must now pass `--full`.
+- Live skill copies drift today (edited run_forge_audit.ps1 in every home, stale Claude ledgers under temp folders); doctor names them, the 6.19.0 install fixes the first, PLAN M1 the second.
 
 ## Not checked
-- go test -race locally was not run until 6.16.4 (no C compiler on this machine); WinLibs gcc arrived on PATH and the race detector PASSes locally now, CI ubuntu PASSes it per SHA.
-- In-game runtime (SKSE load, FOMOD through MO2/Vortex, dialogue audio): never claimed by Forge; standing gap in STATE.md.
-- Python 3.11: CI-only by design.
+- CI (Windows and Linux, Python 3.11), CodeQL and the release workflow on the 6.19.0 SHA: not pushed in this pass.
+- In-game runtime (SKSE load, FOMOD through MO2/Vortex, dialogue audio): PLAN G1.
+- The live install was not moved to 6.19.0 (release stage, PLAN R1).
 
 ## Next to raise the score
-- Runtime proof of a generated plugin in game (load a v17 DLL and a generated plugin), the standing STATE.md open item; it is the only dimension still capped at 3.
+- Publish by RELEASING.md and record CI, assets and the live install; then runtime proof of a generated plugin in game.

@@ -6,12 +6,12 @@
         "json": 69,
         "pascal": 4,
         "powershell": 20,
-        "python": 169,
+        "python": 172,
         "toml": 2,
         "xml": 1,
         "yaml": 8
       },
-      "file_count": 479,
+      "file_count": 482,
       "result": "PASS",
       "third_party_binary_bundling": "disabled"
     },
@@ -125,13 +125,13 @@
       "result": "PASS",
       "sdist": {
         "result": "PASS",
-        "sha256": "c072dee9a3f882dc54083da30124dd810cdf07d49c04ab749b67da101545b859",
-        "size": 6902529
+        "sha256": "7a54cabd0e3477ccfd949f1dc3aed84a9fca26b863e887c8503a5aac7170a9db",
+        "size": 6878625
       },
       "wheel": {
         "result": "PASS",
-        "sha256": "b498bb4356570251b0d62d3173f71c7c011862bcb6577c25312bc46e0ede6cef",
-        "size": 2938530
+        "sha256": "b20b79211e1aecb92b85627811ffeb0e536dfd40060af3b88cbdf48142e4e1a0",
+        "size": 2943721
       }
     },
     "powershell": {
@@ -172,44 +172,48 @@
       "self_test": {
         "returncode": 0
       },
-      "test_count": 599,
+      "test_count": 626,
       "tests": {
         "errors": 0,
         "failures": 0,
         "returncode": 0,
         "skipped": 8,
-        "tests": 599
+        "tests": 626
       }
     },
     "sbom": {
-      "files": 471,
-      "relationships": 474,
+      "files": 474,
+      "relationships": 477,
       "result": "PASS",
       "schema": "SPDX-2.3",
       "violations": 0
     },
     "version": {
       "hardcoded_in_ci": [],
-      "result": "PASS",
-      "sources": {
-        "CURRENT.txt": "6.18.0",
-        "README.md": "6.18.0",
-        "START-HERE.bat": "6.18.0",
-        "VERSION.txt": "6.18.0",
-        "integrations/skyrim-pack/skills/skyrim-forge/SKILL.md (series)": "6.18",
-        "pyproject.toml": "6.18.0",
-        "server.json": "6.18.0",
-        "skyrim_forge/version.py": "6.18.0",
+      "native_version": {
+        "skyrim_forge/native_helper.py": "6.18.0",
         "writer/native-go/main.go": "6.18.0"
       },
-      "version": "6.18.0"
+      "result": "PASS",
+      "sources": {
+        "CURRENT.txt": "6.19.0",
+        "README.md": "6.19.0",
+        "START-HERE.bat": "6.19.0",
+        "START-HERE.bat (echo  SKYRIM FORGE)": "6.19.0",
+        "VERSION.txt": "6.19.0",
+        "integrations/skyrim-pack/skills/skyrim-forge/SKILL.md (series)": "6.19",
+        "pyproject.toml": "6.19.0",
+        "server.json": "6.19.0",
+        "skyrim_forge/version.py": "6.19.0"
+      },
+      "version": "6.19.0"
     }
   },
   "errors": [],
   "product": "Skyrim Forge",
   "result": "PASS",
   "scope": "full",
-  "version": "6.18.0",
+  "version": "6.19.0",
   "warnings": [
     "PowerShell syntax is statically screened here; Windows CI executes the shipped parser gate, the exact START-HERE batch startup path, and every skill-provider installation"
   ]
