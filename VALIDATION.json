@@ -125,8 +125,8 @@
       "result": "PASS",
       "sdist": {
         "result": "PASS",
-        "sha256": "7a54cabd0e3477ccfd949f1dc3aed84a9fca26b863e887c8503a5aac7170a9db",
-        "size": 6878625
+        "sha256": "9a18896dcb9b9bdaec55b6d8e9d9133319a135cca5d081a62c5463d02821e776",
+        "size": 6879050
       },
       "wheel": {
         "result": "PASS",
@@ -172,13 +172,13 @@
       "self_test": {
         "returncode": 0
       },
-      "test_count": 626,
+      "test_count": 627,
       "tests": {
         "errors": 0,
         "failures": 0,
         "returncode": 0,
         "skipped": 8,
-        "tests": 626
+        "tests": 627
       }
     },
     "sbom": {

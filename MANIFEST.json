@@ -2619,8 +2619,8 @@
     {
       "executable": false,
       "path": "tests/test_release_inventory.py",
-      "sha256": "13914a71fbb088a52bbf29033ceaf4702b8c059b6f274d69078488151e4d3eb8",
-      "size": 4585
+      "sha256": "609e8a8a0ea0e8e52482cdcbccc878a87e00f4a8367be241d8ff490225fea1d6",
+      "size": 6057
     },
     {
       "executable": false,

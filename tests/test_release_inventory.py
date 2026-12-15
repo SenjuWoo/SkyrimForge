@@ -8,6 +8,7 @@ inventory rules, so a rule change that drops a named file fails this test.
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -20,6 +21,22 @@ sys.path.insert(0, str(ROOT))
 
 import forge_build_backend  # noqa: E402
 from scripts import build_release_archive  # noqa: E402
+from skyrim_forge.delivery import source_files  # noqa: E402
+
+# The archives are built from the tracked source set. A file the repository ignores is runtime state
+# (INSTALLATION.json is written by the installer, and CI's Windows installer job installs in place),
+# not a release file, so it does not count as named. An untracked file that is NOT ignored still
+# counts, so a doc naming a file nobody committed fails here instead of shipping a dangling name.
+SOURCE = {path.relative_to(ROOT.resolve()).as_posix() for path in source_files(ROOT)}
+
+
+def ignored(relative: str) -> bool:
+    if relative in SOURCE:
+        return False
+    if not (ROOT / ".git").exists():
+        return True  # a source archive: its manifest is the whole source set
+    return subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "--", relative],
+                          capture_output=True).returncode == 0
 
 SKILL = "integrations/skyrim-pack/skills/skyrim-forge/SKILL.md"
 DOCS = ("AGENTS.md", "README.md", "CLAUDE.md", SKILL)
@@ -32,15 +49,17 @@ REPOSITORY_ONLY = {"CHANGELOG.md", "STATE.md", "PLAN.md", "DECISIONS.md", "RELEA
 
 
 def named_files(doc: str) -> set[str]:
-    """Repository-relative paths a document names that exist in this checkout (skill-relative first)."""
+    """Repository-relative source files a document names (skill-relative first)."""
     base = (ROOT / doc).parent
     names = set()
     for match in NAMED.finditer((ROOT / doc).read_text(encoding="utf-8")):
         token = next(group for group in match.groups() if group).strip().lstrip("./")
         for candidate in (base / token, ROOT / token):
             if candidate.is_file():
-                names.add(candidate.resolve().relative_to(ROOT.resolve()).as_posix())
-                break
+                relative = candidate.resolve().relative_to(ROOT.resolve()).as_posix()
+                if not ignored(relative):
+                    names.add(relative)
+                    break
     return names
 
 
@@ -70,6 +89,14 @@ class ReleaseInventoryTests(unittest.TestCase):
         self.assertIn("AGENTS.md", named_files("CLAUDE.md"))
         for name in RELEASE_ASSETS:
             self.assertTrue((ROOT / name).is_file(), name)
+
+    def test_installer_written_runtime_files_are_not_release_files(self) -> None:
+        # The skill names the installer's marker; an installed-in-place checkout has it on disk.
+        self.assertIn("`INSTALLATION.json`", (ROOT / SKILL).read_text(encoding="utf-8"))
+        self.assertNotIn("INSTALLATION.json", SOURCE)
+        self.assertTrue(ignored("INSTALLATION.json"))
+        self.assertNotIn("INSTALLATION.json", named_files(SKILL))
+        self.assertFalse(ignored("AGENTS.md"))
 
     def test_every_named_file_is_in_the_source_distribution(self) -> None:
         missing = sorted(f"{doc}: {name}" for doc in DOCS for name in named_files(doc)
