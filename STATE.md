@@ -33,7 +33,7 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Next
 
-NEXT ACTION: the open rows in `PLAN.md` (K1 KID 5 placement lifts the KID hold; L1-L4 from the 2026-12-17 lessons; M1 stale-ledger cleanup in `maintain`; P7 waits on the bundle session; G1 is operator-run).
+NEXT ACTION: the open rows in `PLAN.md` (K1 KID 5 placement lifts the KID hold; L1-L4 from the 2026-12-17 lessons, L5 from 2026-12-18; M1 stale-ledger cleanup in `maintain`; P7 waits on the bundle session; G1 is operator-run).
 
 ## Dead ends
 

@@ -72,6 +72,11 @@ The validator prints a summary (result and seconds per check, test counts, failu
 3. Re-run the focused module, then the full gate.
 4. Record behaviour in `CHANGELOG.md`, current truth in `STATE.md`, a policy choice in `DECISIONS.md`.
 
+## Learning loop
+
+- Before working, read `lesson-inbox/` and judge each lesson on its merits: a defect is fixed as above, anything else that holds is applied (or becomes a `PLAN.md` row), a wrong one is rejected. Close each with the bundle's `lesson.py done <file> --into <commit, file or row>` or `--into "rejected: <reason>"`.
+- Whatever the next agent should not have to rediscover goes to the owner of what it is about, through the bundle's `lesson.py drop <owner>`: `skyrim-forge` for this Forge and its pack, the owner's id for anyone else's tool, forge or skill. A defect is one case of that, not the scope.
+
 ## Release
 
 Follow `RELEASING.md` end to end; it ends with the live install and doctor. Report the starting and ending SHA, the version, what ran and what did not. Do not call a Windows, CMake or in-game test passed if it did not run.
