@@ -8,7 +8,7 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 - Last known good: 6.19.4, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
-- Pins: houseCARL 2.2.3, CommonLibSSE-NG v20.3.0, Mutagen 0.55.0, PyNifly V30.4.0, SPID 7.3.3 (`5baaaf4`), Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0 (the helper binaries did not change in 6.19.0).
+- Pins: houseCARL 2.2.3, CommonLibSSE-NG v21.0.0 (`69dc31f`), Mutagen 0.55.0, PyNifly V30.4.0, SPID 7.3.3 (`5baaaf4`), Community Shaders `57a360d`, xEdit/BSArch `cf35f0b`, Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0 (the helper binaries did not change in 6.19.0).
 
 ## Verified by execution
 
@@ -16,10 +16,10 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 - 6.19.3 release chain and live install (RELEASE-LOG.md): CI and CodeQL green on `fbee975`, assets hash- and attestation-verified, `Update-Forge.ps1` from the installed copy with the verified archive and its GitHub digest, `skyrim-forge doctor` PASS.
 - `Setup-HouseCarl.ps1` leaves `uabs-setup-state.json` byte-identical on an unchanged rerun (`tests/test_windows_provider_bridge.py` under Windows PowerShell 5.1; a 5.1-written file re-run under PowerShell 7 was checked by hand in 6.19.1).
 - Same-version update no-op against the live install: 3.5 s under Windows PowerShell 5.1, install proven against its own manifest, no download.
-- Native path: a scaffolded SKSE plugin built by `forge native-build` against CommonLibSSE-NG v20.3.0 with trimmed source roots; `release-validate` PASS on the staged DLL (6.19.2).
+- Native path: a scaffolded SKSE plugin built by `forge native-build` against CommonLibSSE-NG v21.0.0 (546/546 steps, `COMMONLIB_PREBUILT OFF`) with trimmed source roots; PE audit and `release-validate` PASS on the staged DLL (6.19.5; v20.3.0 in 6.19.2).
 - Records worker on Mutagen 0.55.0: `worker-build`, `records-show` and `records-find` against Skyrim.esm (6.19.2); `worker-status` of a fresh build reports 0.55.0.0, the version the `mutagen.version` fact names (6.19.3).
 - PyNifly V30.4.0: `nif-blender roundtrip` of a Skyrim SE mesh through Blender 5.3.1 (6.19.2).
-- Update watch: every `upstreams.json` row is current, held with a reason (KID) or declared manual (6.19.2).
+- Update watch: every `upstreams.json` row is current, held with a reason (KID) or declared manual (6.19.2; CommonLibSSE-NG, Community Shaders and xEdit moved in 6.19.5).
 - Launchers from a folder named with `!`, a space, parentheses and a non-ASCII letter (`tests/test_cli_shim.py`).
 
 ## Not verified

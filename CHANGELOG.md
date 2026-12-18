@@ -1,3 +1,10 @@
+## 6.19.5 (2026-12-18)
+
+- Pins moved through their gates (watch rows 2026-12-18):
+  - CommonLibSSE-NG v20.3.0 → v21.0.0 (`69dc31f`): a scaffolded probe plugin built end to end with `forge native-build` (546/546 steps, `COMMONLIB_PREBUILT OFF`), PE audit and `release-validate` PASS, exports `SKSEPlugin_Load`/`Query`/`Version`. The one breaking change is `BGSFootIkRaycastInterfaceDB::raycastData`, now a `BSTArray` (the class grows from 0x50 to 0x58); `Hazard` gains `kInit3DDone` and `kRemovalQueued`. The scaffold template uses neither; `cmake/CommonLibSSE.cmake`, the vcpkg dependency list and commonlib-shared `def5f6c` are unchanged. `sdk-install` keeps the v20.3.0 checkout beside the new one.
+  - Community Shaders `57a360d`: `src/Feature.cpp` only adds `FindAnyFeatureByShortName`; the descriptor path (`Data\Shaders\Features\<ShortName>.ini`), the failed-load disable and the `ImageBasedLighting` short name are unchanged.
+  - xEdit/BSArch `cf35f0b`: script-engine operator ranking, a long-chain overflow fix and new syntax errors for a bracket or `not` directly after a value; the bundled `SkyrimForgeCheckErrors.pas` and `SkyrimForgeReportRecords.pas` use none of the affected expressions, the command-line switches Forge passes are unchanged and `BSArch.dpr` did not change.
+
 ## 6.19.4 (2026-12-18)
 
 - Changed: the `skyrim-memory` skill and its promotion protocol keep `MEMORY/CANDIDATES.md` for lessons that hold in one mod project only; anything that holds beyond it goes to the owner of the tool, forge or skill it is about through the bundle's `lesson.py drop <owner>` (`skyrim-forge` for the registry, pack and Forge), since owners read their lesson inbox and not a project's candidates file.

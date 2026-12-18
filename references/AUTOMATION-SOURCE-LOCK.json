@@ -1,10 +1,10 @@
 {
   "schema": "skyrim-forge-source-lock/1",
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "sources": {
     "xedit": {
       "repository": "TES5Edit/TES5Edit",
-      "source_commit": "87199578398a7dc99e7810998d2b230cd805bb8e",
+      "source_commit": "cf35f0bb28d1de4b9a14a26b0f393860d0a002be",
       "verified_interfaces": ["-script", "-autoexit", "-autoload", "-quickedit", "Check(aElement)", "Process/Finalize scripts"],
       "bundled_scripts": ["SkyrimForgeCheckErrors.pas", "SkyrimForgeReportRecords.pas"]
     },
