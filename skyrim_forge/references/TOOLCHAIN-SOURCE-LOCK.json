@@ -1,8 +1,8 @@
 {
   "schema": "skyrim-forge-toolchain-source-lock/1",
-  "reviewed": "2026-12-17",
+  "reviewed": "2026-12-18",
   "sources": [
-    {"tool":"BSArch","url":"https://github.com/TES5Edit/TES5Edit/blob/87199578398a7dc99e7810998d2b230cd805bb8e/BSArch.dpr","evidence":"MPL-2.0 source, pack/unpack/info modes, -sse, -z and -mt options"},
+    {"tool":"BSArch","url":"https://github.com/TES5Edit/TES5Edit/blob/cf35f0bb28d1de4b9a14a26b0f393860d0a002be/BSArch.dpr","evidence":"MPL-2.0 source, pack/unpack/info modes, -sse, -z and -mt options"},
     {"tool":"Synthesis.Bethesda.CLI","url":"https://github.com/Mutagen-Modding/Synthesis/blob/731994b10d67bac3041842dabe5a592388ca9351/Synthesis.Bethesda.Execution/Commands/RunPatcherPipelineCommand.cs","evidence":"run-pipeline options and required output/settings arguments"},
     {"tool":"Champollion","url":"https://github.com/Orvid/Champollion","evidence":"LGPL Papyrus decompiler; local configuration/import only"},
     {"tool":"Cathedral Assets Optimizer","url":"https://gitlab.com/G_ka/Cathedral_Assets_Optimizer","evidence":"MPL-2.0 upstream; profiled asset optimization, not generic silent execution"}

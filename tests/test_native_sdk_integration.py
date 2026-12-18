@@ -39,7 +39,7 @@ class LockAgreementTests(unittest.TestCase):
             self.assertLess(cmake.index("/d1trimfile:"), cmake.index("add_subdirectory("))
 
     def test_previous_pin_route_stays_documented(self):
-        # previous_pin is the v17.0.0 route since the v20.1.0 move (6.18.0; v20.3.0 since 6.19.2 builds
+        # previous_pin is the v17.0.0 route since the v20.1.0 move (6.18.0; v20.3.0 since 6.19.2 and v21.0.0 since 6.19.5 build
         # v20.1.0 projects unchanged): sdk-install keeps a
         # clean v17 checkout as commonlibsse_ng.pin-0048f7342416 beside the v20 checkout, and its
         # dependency list is the same five entries v20 kept (no fmt, unlike the v14.1.0 route).

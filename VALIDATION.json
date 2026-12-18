@@ -125,13 +125,13 @@
       "result": "PASS",
       "sdist": {
         "result": "PASS",
-        "sha256": "fb58605723182e32bb18fb844f7d0623059eebb4bf12ca6dcbeee74934d28819",
-        "size": 6898054
+        "sha256": "40a453ae8dba62049a37b9ee44f6678a00f67c2e675038e5ed70f3ac3a355a01",
+        "size": 6903251
       },
       "wheel": {
         "result": "PASS",
-        "sha256": "4af5001a317e900dcf87482b96eb1d26a12eb5bf76affd8721bda09e2e19803f",
-        "size": 2947184
+        "sha256": "a0437197697cf969475c4865678f4a15cdb8f3536b2833df7682cc2bf0ca3d7e",
+        "size": 2947718
       }
     },
     "powershell": {
@@ -196,24 +196,24 @@
       },
       "result": "PASS",
       "sources": {
-        "CURRENT.txt": "6.19.3",
-        "README.md": "6.19.3",
-        "START-HERE.bat": "6.19.3",
-        "START-HERE.bat (echo  SKYRIM FORGE)": "6.19.3",
-        "VERSION.txt": "6.19.3",
+        "CURRENT.txt": "6.19.5",
+        "README.md": "6.19.5",
+        "START-HERE.bat": "6.19.5",
+        "START-HERE.bat (echo  SKYRIM FORGE)": "6.19.5",
+        "VERSION.txt": "6.19.5",
         "integrations/skyrim-pack/skills/skyrim-forge/SKILL.md (series)": "6.19",
-        "pyproject.toml": "6.19.3",
-        "server.json": "6.19.3",
-        "skyrim_forge/version.py": "6.19.3"
+        "pyproject.toml": "6.19.5",
+        "server.json": "6.19.5",
+        "skyrim_forge/version.py": "6.19.5"
       },
-      "version": "6.19.3"
+      "version": "6.19.5"
     }
   },
   "errors": [],
   "product": "Skyrim Forge",
   "result": "PASS",
   "scope": "full",
-  "version": "6.19.3",
+  "version": "6.19.5",
   "warnings": [
     "PowerShell syntax is statically screened here; Windows CI executes the shipped parser gate, the exact START-HERE batch startup path, and every skill-provider installation"
   ]
