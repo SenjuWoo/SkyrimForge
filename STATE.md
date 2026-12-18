@@ -4,16 +4,16 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Current state
 
-- Version: 6.19.2 in the tree, to be released through the workflow (the previous release, 6.19.1, is published and installed at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`; see RELEASE-LOG.md).
-- Last known good: 6.19.1, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
+- Version: 6.19.2, published and installed (`8df0f42`, tag v6.19.2; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
+- Last known good: 6.19.2, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
 - Pins: houseCARL 2.2.3, CommonLibSSE-NG v20.3.0, Mutagen 0.55.0, PyNifly V30.4.0, SPID 7.3.3 (`5baaaf4`), Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0 (the helper binaries did not change in 6.19.0).
 
 ## Verified by execution
 
-- Full local gate on the 6.19.1 tree: `python scripts/validate_repository.py --scope full --write-reports` (see its summary output and `VALIDATION.json`); `python scripts/preflight.py`.
-- 6.19.1 release chain and live install (RELEASE-LOG.md): CI and CodeQL green on `1925dd2`, assets hash- and attestation-verified, `Update-Forge.ps1` under Windows PowerShell 5.1, `skyrim-forge doctor` PASS.
+- Full local gate on the 6.19.2 tree: `python scripts/validate_repository.py --scope full --write-reports` (see its summary output and `VALIDATION.json`); `python scripts/preflight.py`.
+- 6.19.2 release chain and live install (RELEASE-LOG.md): CI and CodeQL green on `8df0f42`, assets hash- and attestation-verified, `Update-Forge.ps1 -ReleaseVersion 6.19.2` from the installed copy, `skyrim-forge doctor` PASS.
 - `Setup-HouseCarl.ps1` leaves `uabs-setup-state.json` byte-identical on an unchanged rerun (`tests/test_windows_provider_bridge.py` under Windows PowerShell 5.1; a 5.1-written file re-run under PowerShell 7 was checked by hand in 6.19.1).
 - Same-version update no-op against the live install: 3.5 s under Windows PowerShell 5.1, install proven against its own manifest, no download.
 - Native path: a scaffolded SKSE plugin built by `forge native-build` against CommonLibSSE-NG v20.3.0 with trimmed source roots; `release-validate` PASS on the staged DLL (6.19.2).
@@ -26,7 +26,7 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 - No in-game proof: SKSE load and save, FOMOD installs through a real MO2 or Vortex, dialogue audio in game.
 - Python 3.11 runs only in CI.
-- Live skill drift left by design: two edited Hermes `profiles/skyrim` copies (kept without `-ReplaceEdited`) and the Claude `housecarl` folder holding houseCARL's own server copy (doctor names both as warnings).
+- Live skill drift left by design: two edited Hermes `profiles/skyrim` copies (kept without `-ReplaceEdited`), the Claude `housecarl` folder holding houseCARL's own server copy, and one edited top-level Claude copy of a houseCARL skill (`spid-authoring`, also reachable as `housecarl:spid-authoring`; the installer keeps edited copies). Doctor names each as a warning with its fix.
 - houseCARL's own installer (`houseCARL-Setup.exe`) is not run by Forge.
 - Performance evidence is frame-time arithmetic on external captures; there is no automatic profiler.
 - FOMOD `SelectAny`, `SelectAtLeastOne` and `SelectAll` receipts are partial by design.
