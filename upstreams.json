@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "owner": "skyrim-forge",
+  "upstreams": [
+    {
+      "id": "spriggit",
+      "kind": "github-release",
+      "source": "Mutagen-Modding/Spriggit",
+      "tested": "0.41.0",
+      "adopt": "references/TOOLS-LOCK.json"
+    },
+    {
+      "id": "caprica",
+      "kind": "github-release",
+      "source": "Orvid/Caprica",
+      "tested": "v0.3.0",
+      "adopt": "references/TOOLS-LOCK.json"
+    },
+    {
+      "id": "champollion",
+      "kind": "github-release",
+      "source": "Orvid/Champollion",
+      "tested": "v1.3.2",
+      "adopt": "references/TOOLS-LOCK.json"
+    },
+    {
+      "id": "pynifly",
+      "kind": "github-release",
+      "source": "BadDogSkyrim/PyNifly",
+      "tested": "V30.3.0",
+      "adopt": "references/TOOLS-LOCK.json"
+    },
+    {
+      "id": "housecarl",
+      "kind": "github-release",
+      "source": "Avick3110/houseCARL",
+      "tested": "v2.2.3",
+      "adopt": "integrations/skyrim-pack/housecarl-pin.json",
+      "note": "Optional MCP server; a pin move also needs housecarl-tools.json regenerated."
+    },
+    {
+      "id": "commonlibsse-ng",
+      "kind": "github-release",
+      "source": "alandtse/CommonLibSSE-NG",
+      "tested": "v20.1.0",
+      "adopt": "references/SDK-LOCK.json",
+      "note": "Pinned by full commit in the same file."
+    },
+    {
+      "id": "vcpkg",
+      "kind": "github-release",
+      "source": "microsoft/vcpkg",
+      "tested": "2026.10.16",
+      "adopt": "references/SDK-LOCK.json"
+    },
+    {
+      "id": "commonlibsse-libxse",
+      "kind": "github-commit",
+      "source": "libxse/commonlibsse",
+      "tested": "4506c635518b2cbbf977b66143572bc8467f79d6",
+      "adopt": "references/SDK-LOCK.json",
+      "note": "Tracks branch main; pinned by commit."
+    },
+    {
+      "id": "commonlibsse-powerof3",
+      "kind": "github-commit",
+      "source": "powerof3/CommonLibSSE",
+      "tested": "11a8074acdfad7f8751bdf380a25f3656318a650",
+      "adopt": "references/SDK-LOCK.json",
+      "note": "Tracks branch dev; pinned by commit."
+    },
+    {
+      "id": "commonlibsse-ng-template",
+      "kind": "github-commit",
+      "source": "libxse/commonlibsse-ng-template",
+      "tested": "117325dfe8ef4351b6a973e55692ea522dfbf026",
+      "adopt": "references/SDK-LOCK.json",
+      "note": "Tracks branch main; pinned by commit."
+    },
+    {
+      "id": "spid",
+      "kind": "github-commit",
+      "source": "powerof3/Spell-Perk-Item-Distributor",
+      "tested": "e5ef32b99ecb277778644f4deae0ac04851ca614",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
+      "note": "Parser contract locked at upstream 7.3.1."
+    },
+    {
+      "id": "kid",
+      "kind": "github-commit",
+      "source": "powerof3/Keyword-Item-Distributor",
+      "tested": "895df224d4964dc9723460038eb533bfff06d860",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
+      "note": "Parser contract locked at upstream 4.0.6."
+    },
+    {
+      "id": "cdf",
+      "kind": "github-commit",
+      "source": "SeaSparrowOG/DynamicContainerInventoryFramework",
+      "tested": "38ca39282e24ed8f7f8423f106d0a660689673c6",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json"
+    },
+    {
+      "id": "community-shaders",
+      "kind": "github-commit",
+      "source": "community-shaders/skyrim-community-shaders",
+      "tested": "82dd659bc53e31cd4733e52eeb0cf49ccb002c36",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json"
+    },
+    {
+      "id": "tes5edit",
+      "kind": "github-commit",
+      "source": "TES5Edit/TES5Edit",
+      "tested": "fd1e36020b2b5b6217e553dc0038983146a2e2dd",
+      "adopt": "references/AUTOMATION-SOURCE-LOCK.json",
+      "note": "xEdit command-line interfaces verified at this commit."
+    },
+    {
+      "id": "mutagen",
+      "kind": "github-release",
+      "source": "Mutagen-Modding/Mutagen",
+      "tested": "0.54.4",
+      "adopt": "workers/SkyrimForge.Records/SkyrimForge.Records.csproj",
+      "note": "NuGet package Mutagen.Bethesda.Skyrim; the lock file is packages.lock.json beside it."
+    },
+    {
+      "id": "commonlib-shared",
+      "kind": "github-commit",
+      "source": "libxse/commonlib-shared",
+      "tested": "def5f6c93db28d20307d8e55a62118fc1c4f0b6c",
+      "adopt": "references/NATIVE-SOURCE-LOCK.json",
+      "note": "Fetched at configure time by a scaffold build."
+    },
+    {
+      "id": "synthesis",
+      "kind": "github-commit",
+      "source": "Mutagen-Modding/Synthesis",
+      "tested": "0c3c75d61cb942834094f611ee2029b3155c5826",
+      "adopt": "references/TOOLCHAIN-SOURCE-LOCK.json",
+      "note": "Evidence pin for the Synthesis.Bethesda.CLI run-pipeline options, not a downloaded tool."
+    },
+    {
+      "id": "jsonschema",
+      "kind": "pypi",
+      "source": "jsonschema",
+      "tested": "4.18",
+      "adopt": "pyproject.toml",
+      "note": "Test-only extra; range pin (>=4.18)."
+    },
+    {
+      "id": "bos",
+      "kind": "manual",
+      "source": "Base Object Swapper",
+      "tested": "3.4.1",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
+      "note": "Version shows in the framework source lock."
+    },
+    {
+      "id": "skypatcher",
+      "kind": "manual",
+      "source": "SkyPatcher",
+      "tested": "6.4.2",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
+      "note": "Version shows in the framework source lock."
+    },
+    {
+      "id": "flm",
+      "kind": "manual",
+      "source": "Form List Manipulator",
+      "tested": "1.8.1",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
+      "note": "Version shows in the framework source lock."
+    },
+    {
+      "id": "skyrim-runtime",
+      "kind": "manual",
+      "source": "Skyrim Special Edition (Steam)",
+      "tested": "1.6.1170",
+      "adopt": "references/SKYRIM-KNOWLEDGE.json",
+      "note": "Observed runtime build; AE is not one executable."
+    },
+    {
+      "id": "mcp-protocol",
+      "kind": "manual",
+      "source": "https://modelcontextprotocol.io/",
+      "tested": "2026-07-28",
+      "adopt": "skyrim_forge/mcp_server.py",
+      "note": "Protocol revision shows as MODERN_PROTOCOL in the server."
+    },
+    {
+      "id": "go-toolchain",
+      "kind": "manual",
+      "source": "https://go.dev/dl/",
+      "tested": "1.27.5",
+      "adopt": ".github/workflows/ci.yml",
+      "note": "Version shows as go-version in the CI and release workflows."
+    }
+  ]
+}
