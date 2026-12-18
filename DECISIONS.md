@@ -178,3 +178,10 @@ Local filenames and documentation do not establish current upstream provenance o
 - The native helper carries its own `NATIVE_VERSION`, bumped only with a rebuild. Tying it to the product version forced a Go rebuild and a binary commit on releases that never touched the helper.
 - Installed-skill drift is judged by content hash against this Forge's pack, for the folders the installer's ledgers record. It is a warning: edited copies are kept on purpose.
 - The skill installer keeps one backup per skill after a committed sync; maintenance reads its provider homes from the same env overrides plus the installer's ledgers instead of a separate hard-coded list.
+## 2026-12-17: update watch, shipped watch file, build-path trimming, CommonLib licence (6.19.2)
+
+- `upstreams.json` ships with the product and is not preflight evidence: the bundle's update watch reads it from the install when no checkout exists, so a change to it after a tag takes a version like any product file.
+- A watch row on a moving branch that Forge does not build (libxse and powerof3 CommonLibSSE) or that another pin decides (commonlib-shared follows CommonLibSSE-NG's `pin.cmake`) is declared `manual` with a note, not adopted per upstream commit.
+- A pin whose upstream changed the contract Forge generates against is held with `hold_at` and a PLAN row (KID 5 config folder, K1), never moved without the profile change.
+- Scaffolded native projects trim their source roots with MSVC `/d1trimfile`; a shipped DLL, EXE or PEX that names a user profile fails `release-validate`, other absolute build paths warn.
+- An SKSE DLL that links CommonLib is GPL-3.0-or-later by its upstream licence; `nexus-audit` fails a contrary declaration instead of leaving it to the author.

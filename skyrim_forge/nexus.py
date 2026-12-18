@@ -510,6 +510,35 @@ def _audit_license(license_info: dict[str, Any] | None, root: Path, label: str, 
         warnings.append(f"{label} uses Apache-2.0; confirm whether the upstream work includes a NOTICE file that must be reproduced")
 
 
+COMMONLIB_MARKER = re.compile(rb"commonlib", re.I)
+
+
+def _audit_commonlib_licence(root: Path, binaries: list[str], plan: dict[str, Any], errors: list[str], warnings: list[str]) -> None:
+    """An SKSE DLL that statically links CommonLibSSE-NG (or the libxse/powerof3 lineages) is a combined
+    work under GPL-3.0-or-later: the Modding Exception covers the game, not the plugin. The plugin's own
+    source may also be MIT; the shipped DLL may not be declared MIT or custom."""
+    project = plan["ownership"]["project_license"]
+    for rel in binaries:
+        path = root / rel
+        if path.suffix.casefold() != ".dll" or path.stat().st_size > 64 * 1024 * 1024:
+            continue
+        data = path.read_bytes()
+        if b"SKSEPlugin_" not in data:
+            continue
+        owners = [asset for asset in plan["ownership"]["assets"] if asset["bundled"] and _matches(rel, asset["paths"])]
+        licences = {((asset["license"] or project) or {}).get("id", "").strip() for asset in owners} or {project.get("id", "").strip()}
+        if all(item.upper().startswith("GPL-3.0") for item in licences):
+            continue
+        declared = ", ".join(sorted(licences)) or "none"
+        if COMMONLIB_MARKER.search(data):
+            errors.append(f"SKSE plugin {rel} links a CommonLib (GPL-3.0-or-later with the Modding and Linking "
+                          f"exceptions) but is declared {declared}; declare the DLL GPL-3.0-or-later and give its "
+                          "corresponding source (plugin source plus the exact CommonLib commit and build steps) as source_code_url")
+        else:
+            warnings.append(f"SKSE plugin {rel} is declared {declared}; if it statically links CommonLibSSE-NG, libxse or "
+                            "powerof3 CommonLibSSE (all GPL-3.0-or-later), the DLL must be GPL-3.0-or-later with corresponding source")
+
+
 def audit_plan(plan: dict[str, Any], release_root: Path, *, evidence_base: Path | None = None) -> dict[str, Any]:
     root = release_root.resolve(strict=True)
     evidence_base = (evidence_base or Path.cwd()).resolve(strict=True)
@@ -594,6 +623,7 @@ def audit_plan(plan: dict[str, Any], release_root: Path, *, evidence_base: Path 
         errors.append(f"software.contains_executables does not match release inventory; binaries={binaries}")
     if binaries and not plan["software"]["source_code_url"]:
         warnings.append("The release contains executable code but no public source-code URL is supplied")
+    _audit_commonlib_licence(root, binaries, plan, errors, warnings)
     if plan["software"]["internet_access"]:
         if not plan["software"]["internet_access_crucial"]:
             errors.append("Internet access is declared but not crucial to the mod/utility function")

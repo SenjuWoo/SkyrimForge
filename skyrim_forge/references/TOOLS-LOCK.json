@@ -1,6 +1,6 @@
 {
   "schema": "skyrim-forge-tools-lock/1",
-  "reviewed": "2026-11-15",
+  "reviewed": "2026-12-17",
   "note": "Pinned third-party tools. A release asset is verified by SHA-256 before extraction and the pinned file after it. An existing copy whose pinned file has the same SHA-256 is used in place instead of downloading a second one.",
   "tools": [
     {"id": "spriggit", "config_key": "spriggit", "repo": "Mutagen-Modding/Spriggit", "tag": "0.41.0", "asset": "SpriggitCLI.zip",
@@ -15,9 +15,9 @@
      "asset_sha256": "ea53054276ac8006ccd3b323286bfbc6e34a454fa419d08da9bd440cbd31b383", "folder": "Champollion 1.3.2",
      "pin_file": "Champollion.exe", "pin_sha256": "450d9c74dade66331d573cfad881ef3e55384b5478e019af6d90a82378d1a1ec", "license": "LGPL-3.0",
      "safe_tools": "Champollion (Orvid/Champollion) | https://github.com/Orvid/Champollion | v1.3.2 zip | safe | LGPL-3.0; Papyrus PEX decompiler; portable exe, no network"},
-    {"id": "pynifly", "config_key": "pynifly", "repo": "BadDogSkyrim/PyNifly", "tag": "V30.3.0", "asset": "io_scene_nifly.zip",
-     "asset_sha256": "e00da181ae1c15a785d6aa6f9a9a1bf4f4b7212eda3b8f1f9abe53a05122a359", "folder": "PyNifly 30.3.0",
-     "pin_file": "io_scene_nifly/NiflyDLL.dll", "pin_sha256": "93da0fadb9327b3ba7f4c8a392d3b4b53fafdd1013846254c534691dd0567bb9", "license": "GPL-3.0",
-     "safe_tools": "PyNifly (BadDogSkyrim/PyNifly) | https://github.com/BadDogSkyrim/PyNifly | V30.3.0 io_scene_nifly.zip | safe | GPL-3.0 Blender add-on with its own NIF DLL; loaded headless by path, never installed into Blender"}
+    {"id": "pynifly", "config_key": "pynifly", "repo": "BadDogSkyrim/PyNifly", "tag": "V30.4.0", "asset": "io_scene_nifly.zip",
+     "asset_sha256": "7156102c73009c6e0199664892498e8b264aa0f48e96f60a7e10a29f81068d14", "folder": "PyNifly 30.4.0",
+     "pin_file": "io_scene_nifly/NiflyDLL.dll", "pin_sha256": "bdd87b58fd418a22825c775dad9e638974267967175b18b039a0194cc9cba0f2", "license": "GPL-3.0",
+     "safe_tools": "PyNifly (BadDogSkyrim/PyNifly) | https://github.com/BadDogSkyrim/PyNifly | V30.4.0 io_scene_nifly.zip | safe | GPL-3.0 Blender add-on with its own NIF DLL; loaded headless by path, never installed into Blender"}
   ]
 }

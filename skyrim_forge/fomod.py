@@ -676,6 +676,37 @@ def _exclusivity_model(plan: dict[str, Any], exclusive_owner_groups: dict[str, s
     return can_coexist
 
 
+# Files a user fills in after installing: an API key, a token, the mod's own config.ini.
+_USER_FILLED_NAME = re.compile(r"(?:secret|api[_-]?key|(?:^|[_\-. ])key\.txt$|token|password|credential)", re.I)
+_USER_FILLED_SUFFIXES = {".txt", ".json", ".ini", ".cfg", ".env", ".key", ".toml", ".yaml", ".yml"}
+
+
+def _user_filled_file_warnings(plan: dict[str, Any], destinations: dict[str, list[dict[str, Any]]]) -> list[str]:
+    """A user-filled file installed unconditionally, or by an option selected by default, is overwritten with the
+    shipped stub on every reinstall or update, and the user's key or settings are lost."""
+    selected: set[str] = set()
+    for step in plan["steps"]:
+        for group in step["groups"]:
+            for plugin in group["plugins"]:
+                kind = plugin["type"].get("type") or plugin["type"].get("default")
+                if kind in {"Required", "Recommended"}:
+                    selected.add(f"plugin:{step['name']}/{group['name']}/{plugin['name']}".casefold())
+    found = []
+    for rows in destinations.values():
+        for row in rows:
+            name = PurePosixPath(row["destination"]).name
+            suffix = PurePosixPath(name).suffix.casefold()
+            if suffix not in _USER_FILLED_SUFFIXES or not (_USER_FILLED_NAME.search(name) or name.casefold() == "config.ini"):
+                continue
+            owner = row["owner"].casefold()
+            if owner == "required" or row["always_install"] or owner in selected:
+                how = "always installed" if owner == "required" or row["always_install"] else f"selected by default in {row['owner']}"
+                found.append(f"FOMOD installs user-filled file {row['destination']!r} ({how}): every reinstall or update "
+                             "overwrites the user's key or settings; offer it as an Optional, unselected option whose description "
+                             "says to untick it when updating, or ship it outside Data")
+    return sorted(set(found))
+
+
 def analyze_plan_files(plan: dict[str, Any], source_root: Path, *, strict_coverage: bool = True) -> dict[str, Any]:
     source_root = source_root.resolve(strict=True)
     errors: list[str] = []
@@ -710,6 +741,7 @@ def analyze_plan_files(plan: dict[str, Any], source_root: Path, *, strict_covera
                 missing.append(f"{image} (missing image for {image_owner})")
             else:
                 covered.add(image)
+    warnings.extend(_user_filled_file_warnings(plan, destinations))
     can_coexist = _exclusivity_model(plan, exclusive_owner_groups)
 
     def coactive_pair(group: list[dict[str, Any]]) -> bool:

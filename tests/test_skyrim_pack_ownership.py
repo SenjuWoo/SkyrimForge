@@ -283,6 +283,26 @@ function Move-Item {
         self.assertIn('version one', (self.target / 'SKILL.md').read_text(encoding='utf-8'))
         self.assertTrue((self.claude / 'skills/kid-authoring/SKILL.md').is_file())
 
+    def test_claude_housecarl_plugin_skills_are_not_copied_twice(self):
+        # houseCARL's own Claude install lists its skills as housecarl:<name>.
+        target = self.housecarl_skill('kid-authoring', 'houseCARL 2.2.3 skill\n')
+        self.housecarl_skill('spid-authoring', 'houseCARL 2.2.3 skill\n')
+        self.good(self.run_install())
+        self.assertTrue((target / 'SKILL.md').is_file())
+        nested = self.claude / 'skills/housecarl/skills/kid-authoring'
+        nested.mkdir(parents=True)
+        (nested / 'SKILL.md').write_text('houseCARL 2.2.3 skill\n', encoding='utf-8')
+        result = self.run_install()
+        self.good(result)
+        self.assertFalse(target.exists(), result.stdout)
+        self.assertTrue((self.claude / 'skills/spid-authoring/SKILL.md').is_file())
+        self.assertIn("houseCARL's own plugin provides 1 skill", result.stdout)
+        self.good(self.run_install())
+        self.assertFalse(target.exists())
+        # Codex has no plugin namespace: it keeps the top-level copies.
+        self.good(self.run_install('Codex'))
+        self.assertTrue((self.user / '.agents/skills/kid-authoring/SKILL.md').is_file())
+
     def test_single_skill_install_leaves_housecarl_skills_alone(self):
         self.housecarl_skill('kid-authoring', 'houseCARL 2.2.1 skill\n')
         self.good(self.run_install(script='Install-Forge-Skill.ps1'))

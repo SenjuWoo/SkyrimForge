@@ -1,6 +1,6 @@
 # SPID 7.3.1 parser authority
 
-Pinned source commit: `e5ef32b99ecb277778644f4deae0ac04851ca614`.
+Pinned source commit: `5baaaf464e3aad818db311d003a8199164c6c3f1` (master after 7.3.3, re-verified 2026-12-17: the three parser files equal the former 7.3.1 pin `e5ef32b` except one VR build-macro rename; master since 7.3.3 changes outfit application after background loading and NPC keyword lookup speed, not the config grammar).
 
 Re-verified 2026-10-10 against SPID 7.3.3 (`a6f2177eb6dc8dd48c8377e30f868854c99f629e`):
 the config grammar is unchanged (one VR build-macro rename in

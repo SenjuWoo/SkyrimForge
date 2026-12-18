@@ -33,9 +33,14 @@ class LockAgreementTests(unittest.TestCase):
             cmake = (work / "project" / "CMakeLists.txt").read_text()
             self.assertIn('set(COMMONLIB_PREBUILT OFF CACHE BOOL', cmake)
             self.assertLess(cmake.index("COMMONLIB_PREBUILT OFF"), cmake.index("add_subdirectory("))
+            # Without trimmed source roots the DLL carries the SDK vault and project paths (often a user
+            # profile) and release-validate refuses it; the options must precede the CommonLib subdirectory.
+            self.assertIn("/d1trimfile:", cmake)
+            self.assertLess(cmake.index("/d1trimfile:"), cmake.index("add_subdirectory("))
 
     def test_previous_pin_route_stays_documented(self):
-        # previous_pin is the v17.0.0 route since the v20.1.0 move (6.18.0): sdk-install keeps a
+        # previous_pin is the v17.0.0 route since the v20.1.0 move (6.18.0; v20.3.0 since 6.19.2 builds
+        # v20.1.0 projects unchanged): sdk-install keeps a
         # clean v17 checkout as commonlibsse_ng.pin-0048f7342416 beside the v20 checkout, and its
         # dependency list is the same five entries v20 kept (no fmt, unlike the v14.1.0 route).
         previous = COMMONLIB["previous_pin"]

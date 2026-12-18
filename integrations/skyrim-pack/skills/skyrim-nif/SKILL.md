@@ -65,6 +65,14 @@ Use `housecarl_nif_set` for texture-slot paths, header strings and names (or a t
    - Missing `Skinned` flag (`SLSF1_Skinned`) on `BSLightingShaderProperty` for rigged armor/clothing, or `Skinned` left enabled on a static world/inventory ground mesh (`_gnd.nif`).
    - Corrupt bounding sphere (radius `0` or `NaN` center) causing camera frustum culling.
 
+## Generated BodySlide Outfits
+
+Our own readers accepting a generated `.osp`/`.osd`/`.tri` proves little; BodySlide itself is the oracle.
+
+- **Gate against BodySlide's batch build.** Run a private copy of the installed BodySlide in batch mode on the staged project (its group, the `- Zeroed Sliders -` preset, tri morphs on) and compare with what ships: `.tri` morphs equal (about 0.001), `_0`/`_1` vertex positions equal (about 0.01), the `BODYTRI` string extra data on the first shape, not the NIF root. A wrong file can pass every local reader while BodySlide silently drops all sliders.
+- **Formats as BodySlide writes them** (ousnius/BodySlide-and-Outfit-Studio, `DiffData.cpp`, `TriFile.cpp`): the `.osd` header is `"OSD\0"` as a little-endian u32 (bytes `00 44 53 4F`); a `.tri` starts with `TRIP` and ends with a u16 count of UV-morph shapes. Prebuilt `_0`/`_1` meshes are source plus each slider's default for that weight, with the slider set's defaults kept; one `.tri` serves both weights.
+- **Multi-shape outfits** (straps and cups, leather and metal trim): skin touching parts to the same bones; after per-shape slider transfer, give vertices of different islands within about 0.3 units the same slider delta (faded over a few edge rings) so seams stay closed; check the widest seam opening over every installed body preset, female and male, and the per-seam skin-weight difference (below 0.3); leave at least 0.4 units of clearance for thin straps over morphing areas.
+
 ## Safety Rules
 
 - Never overwrite meshes inside live game `Data` or mod-manager staging directly; work in the mod's versioned workspace (`skyrim-versioned-workspace`).

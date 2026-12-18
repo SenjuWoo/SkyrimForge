@@ -1,6 +1,6 @@
 # SPID 7.3.1 parser authority
 
-Pinned source commit: `e5ef32b99ecb277778644f4deae0ac04851ca614`.
+Pinned source commit: `5baaaf464e3aad818db311d003a8199164c6c3f1` (master after 7.3.3; `Parser.h`, `LookupConfigs.h` and `LookupConfigs.cpp` are byte-identical to the former 7.3.1 pin `e5ef32b` except one VR build-macro rename, re-verified 2026-12-17).
 
 ## Ordinary type names
 

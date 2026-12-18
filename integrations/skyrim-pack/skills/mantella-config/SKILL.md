@@ -35,6 +35,13 @@ when_to_use: Use for edit, merge, or diagnose mantella configuration, prompts, c
 7. Test start, normal response, interruption, timeout, TTS failure, provider failure, and shutdown.
 8. Document any setting that must be re-entered manually.
 
+## Mantella Remake traps
+
+Observed on a live Remake install; logs are at `Documents\My Games\Mantella\logging.log`, config beside it.
+
+- **Prompt variables are a closed set.** The Remake checks every `{variable}` in each prompt against: `player_name player_description player_equipment game name names names_w_player bio bios trust equipment location weather time time_group language conversation_summary conversation_summaries bios_and_summaries private_thoughts actions lorebook voice_sounds voice_moods voice_styles`. One unknown name (for example `{current_day}`, valid in 0.14 prompts) makes it log "can't be used as it is" and use its built-in prompt instead, so a migrated 0.14 config silently loses its custom prompts. Check every `{...}` in `[Prompts]` against that list after a migration.
+- **The Game Master decision model is not a chat model.** `game_master_decision_model` on OpenRouter lists only `perplexity/pplx-decider-v1.2`; a chat model there fails every decision call (400 "Model ... does not exist") and only one NPC speaks in multi-NPC scenes. Never apply a "use model X everywhere" request to this key.
+
 ## Context efficiency
 
 Do not load entire voice-model folders or conversation histories. Use the failing config, relevant source modules, and bounded logs.

@@ -51,7 +51,7 @@ A dedicated skill never outranks the actual parser. When evidence proves a skill
 ## Locked current decisions
 
 - **SPID 7.3.x (verified through 7.3.3):** supported keys do not include `Weapon`; inventory objects use `Item` or generic `Form`. Level range endpoints must both exist. TraitFilters split on `/`, `D/-D` are valid, and Chance may end in `!`.
-- **KID 4.0.6 grammar (unchanged through 4.1.0, now GPL-3.0):** use human-readable type labels. Trailing optional fields may be omitted.
+- **KID 4.0.6 grammar (unchanged through 4.1.0, now GPL-3.0):** use human-readable type labels. Trailing optional fields may be omitted. **KID 5.0+ moves the config folder:** it loads `*_KID.ini` only from `Data\KeywordItemDistributor\` and never from `Data\`; when that folder is empty and `Data\` still holds `_KID.ini` files it skips distribution and shows an in-game message box. The line grammar is unchanged. Forge's KID profile still targets 4.x placement (held; `PLAN.md` K1), so place files for the KID version the user has installed.
 - **BOS 3.4.1 grammar (unchanged through 3.5.0, now GPL-3.0):** use pipe-delimited entries under current sections including `[Forms]`, `[References]`, `[Transforms]`, and `[Properties]`.
 - **SkyPatcher (corpus 6.4.x; Nexus is 7.1.3 as of 2026-10-10):** category placement is mandatory and operation names are category/version-specific; verify 7.x operations against the installed articles.
 - **MCM:** MCM Helper is the normal new-menu route (`mcm-helper-authoring`, source-checked against v1.6.3 / code 15); SKI_ConfigBase remains a legacy maintenance route.

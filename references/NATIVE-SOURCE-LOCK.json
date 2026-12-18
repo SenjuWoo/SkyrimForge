@@ -1,12 +1,12 @@
 {
   "schema_version": "1.1.0",
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-17",
   "policy": "Pinned upstream sources define generated native project contracts. The CommonLibSSE-NG commit here must equal the commonlibsse_ng pin in SDK-LOCK.json. Update only after source review and a real build of a scaffolded plugin.",
   "commonlibsse_ng": {
     "repository": "alandtse/CommonLibSSE-NG",
     "branch": "ng",
-    "tag": "v20.1.0",
-    "commit": "ea5d53a6422ac604d8dbfaf245c09775ea8a9445",
+    "tag": "v20.3.0",
+    "commit": "97305fa8b05d74f30ed8e53e584954b727f67629",
     "sdk_id": "commonlibsse_ng",
     "consumption": "add_subdirectory of the pinned SDK vault checkout via COMMONLIBSSE_NG_ROOT, always built from source (COMMONLIB_PREBUILT OFF); the add_commonlibsse_plugin helper is included explicitly when the source build has not defined it",
     "cmake_options": {
@@ -43,7 +43,7 @@
       }
     ],
     "locked_claims": [
-      "add_commonlibsse_plugin creates the shared library and injects SKSE plugin declarations; cmake/CommonLibSSE.cmake is byte-identical between v14.1.0, v17.0.0 and v20.1.0.",
+      "add_commonlibsse_plugin creates the shared library and injects SKSE plugin declarations; cmake/CommonLibSSE.cmake is byte-identical between v14.1.0, v17.0.0, v20.1.0 and v20.3.0.",
       "Address Library/signature scanning cannot be combined with explicit compatible runtimes.",
       "Explicit runtime lists support at most 16 versions.",
       "STRUCT_DEPENDENT changes the plugin declaration and must be opted into only when evidence requires it.",
@@ -54,7 +54,8 @@
       "On a clean release tag in CI, or with COMMONLIB_PREBUILT set, upstream links a downloaded prebuilt bundle (CommonLibSSE.lib plus commonlib-shared.lib and OpenVR) instead of compiling it; scaffolds set COMMONLIB_PREBUILT OFF so every build is compiled by the local pinned MSVC/vcpkg.",
       "fmt, nlohmann-json, simpleini and toml11 are no longer dependencies; spdlog formats with std::format. REX::INI, REX::JSON (glaze), REX::TOML and REX::TRandom are opt-in through COMMONLIB_INI/JSON/TOML/RANDOM and their vcpkg packages (simpleini, glaze, toml11, xoshiro-cpp).",
       "The dependency list above equals the upstream vcpkg.json at the pinned commit, minus the host-only vcpkg-cmake-config, the Catch2 test feature and the overlay-only commonlib-shared.",
-      "v18-v20 breaking changes plugin code can meet: UnlinkedTypes::Function::isPropertyFunction is now functionType (IFunction::FunctionType) and UnlinkedTypes::Function cannot be copied (v18); in flatrim and all-runtime builds ExtraDataList, TESObjectREFR, TESObjectCELL and subclasses are larger (v19); ADDON_DATA::Flag::kAlwaysLoaded is now 1 << 1 with kMasterParticleSystem added as 1 << 0, and three renamed manager members change type and name (v20). The Forge scaffold template uses none of these APIs. vcpkg.json differs from v17.0.0 only in version-semver: same baseline (00c5775) and dependency list; commonlib-shared stays def5f6c fetched by SHA512."
+      "v18-v20 breaking changes plugin code can meet: UnlinkedTypes::Function::isPropertyFunction is now functionType (IFunction::FunctionType) and UnlinkedTypes::Function cannot be copied (v18); in flatrim and all-runtime builds ExtraDataList, TESObjectREFR, TESObjectCELL and subclasses are larger (v19); ADDON_DATA::Flag::kAlwaysLoaded is now 1 << 1 with kMasterParticleSystem added as 1 << 0, and three renamed manager members change type and name (v20). The Forge scaffold template uses none of these APIs. vcpkg.json differs from v17.0.0 only in version-semver: same baseline (00c5775) and dependency list; commonlib-shared stays def5f6c fetched by SHA512.",
+      "v20.1.0 to v20.3.0 adds Hazard flags (v20.2.0) and std::hash for BSFixedString (v20.3.0); nothing is removed or renamed, vcpkg.json differs only in version-semver and cmake/ports/commonlib-shared/pin.cmake still names def5f6c, so a project scaffolded at v20.1.0 builds unchanged against v20.3.0."
     ],
     "superseded_lineage": {
       "repository": "CharmedBaryon/CommonLibSSE-NG",

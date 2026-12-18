@@ -99,7 +99,7 @@ COMMANDS: dict[str, tuple[str, list[str]]] = {
     "pex-info": ("Read a compiled Papyrus .pex: header, string table and objects.", ["pex-info", MOD + r"\Data\Scripts\MyMod_Quest.pex"]),
     "champollion-decompile": ("Decompile .pex scripts with the hash-pinned Champollion into the workspace.", ["champollion-decompile", MOD + r"\Data\Scripts\MyMod_Quest.pex", WS + r"\Decompiled", "--approve"]),
     # Frameworks
-    "lint": ("Lint SPID, KID, BOS, SkyPatcher, FLM and CDF files against their pinned profiles.", ["lint", MOD + r"\Data\MyMod_DISTR.ini"]),
+    "lint": ("Lint SPID, KID, BOS, SkyPatcher, FLM and CDF files against their pinned profiles, and Papyrus .psc calls the game refuses at run time.", ["lint", MOD + r"\Data\MyMod_DISTR.ini"]),
     "framework-plan-validate": ("Validate a typed framework-config plan.", ["framework-plan-validate", MOD + r"\framework-plan.json"]),
     "framework-build": ("Build a framework config file from a typed plan into the workspace and lint it.", ["framework-build", MOD + r"\framework-plan.json", MOD + r"\Data", "--approve"]),
     "framework-correlate-logs": ("Match framework-lint findings against SKSE framework logs to see which rows the runtime proves.", ["framework-correlate-logs", MOD, r"C:\Games\Skyrim Logs\SKSE"]),

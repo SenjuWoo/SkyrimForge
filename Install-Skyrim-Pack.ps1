@@ -30,7 +30,9 @@ foreach($name in $selected) {
         if (Test-Path -LiteralPath $profileSkills -PathType Container) { $roots+=$profileSkills }
     }
     foreach($skillsRoot in $roots) {
-        Sync-ForgeProviderSkills -Provider $name -Source $source -Descriptor $descriptor -Skills $Skills -SkillsRoot $skillsRoot -Retire $retire -Check:$Check -ReplaceEdited:$ReplaceEdited
-        if ($whole) { $null = Sync-ForgeHouseCarlSkills -Provider $name -SkillsRoot $skillsRoot -Check:$Check -ReplaceEdited:$ReplaceEdited }
+        # Claude already lists houseCARL's plugin skills as housecarl:<name>; never add a second copy.
+        $plugin=if($whole) { @(Get-ForgeHouseCarlPluginSkillNames -Provider $name -SkillsRoot $skillsRoot) } else { @() }
+        Sync-ForgeProviderSkills -Provider $name -Source $source -Descriptor $descriptor -Skills $Skills -SkillsRoot $skillsRoot -Retire (@($retire) + $plugin) -Check:$Check -ReplaceEdited:$ReplaceEdited
+        if ($whole) { $null = Sync-ForgeHouseCarlSkills -Provider $name -SkillsRoot $skillsRoot -Check:$Check -ReplaceEdited:$ReplaceEdited -Exclude $plugin }
     }
 }

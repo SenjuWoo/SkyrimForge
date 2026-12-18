@@ -192,6 +192,14 @@ endif()
 set(BUILD_TESTS OFF CACHE BOOL "Do not build CommonLibSSE-NG's own tests" FORCE)
 # v17 links a downloaded prebuilt library on a clean tag in CI; build it here with the pinned toolchain instead.
 set(COMMONLIB_PREBUILT OFF CACHE BOOL "Always compile CommonLibSSE-NG from the pinned source" FORCE)
+# __FILE__ and std::source_location would carry the SDK vault, project and build folders (often under the
+# user profile) into the DLL; forge release-validate refuses a DLL that names a user profile.
+if(MSVC)
+    foreach(forge_trim_root IN ITEMS "${{COMMONLIBSSE_NG_ROOT}}" "${{CMAKE_SOURCE_DIR}}" "${{CMAKE_BINARY_DIR}}")
+        cmake_path(NATIVE_PATH forge_trim_root NORMALIZE forge_trim_native)
+        add_compile_options("/d1trimfile:${{forge_trim_native}}")
+    endforeach()
+endif()
 add_subdirectory("${{COMMONLIBSSE_NG_ROOT}}" CommonLibSSE EXCLUDE_FROM_ALL)
 # A source build does not define the helper; including it again after a prebuilt build is harmless.
 if(NOT COMMAND add_commonlibsse_plugin)

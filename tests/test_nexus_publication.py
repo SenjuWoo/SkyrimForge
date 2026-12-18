@@ -133,6 +133,29 @@ class NexusPublicationTests(unittest.TestCase):
         self.assertIn("source-code location", joined)
         self.assertIn("obligations acknowledgement", joined)
 
+    def test_commonlib_skse_dll_declared_custom_fails_until_gpl(self):
+        plugins = self.release / "SKSE" / "Plugins"
+        plugins.mkdir(parents=True)
+        dll = plugins / "Example.dll"
+        dll.write_bytes(b"MZ" + b"\x00" * 62 + b"SKSEPlugin_Load\x00SKSEPlugin_Version\x00CommonLibSSE\x00")
+        plan = self.plan()
+        plan["software"]["contains_executables"] = True
+        plan["ownership"]["assets"].append({"id": "dll", "paths": ["SKSE/Plugins/*.dll"], "kind": "native_code", "provenance": "original", "author": "Tester", "source_url": "", "source_name": "", "license": None, "permission_basis": "owned", "redistribution": "allowed", "modification": "not_allowed", "commercial_use": "not_allowed", "donation_points": "not_applicable", "credit": "Tester", "credit_required": True, "bundled": True, "evidence": [], "notes": ""})
+        report = audit_plan(self.normalized(plan), self.release, evidence_base=self.plan_dir)
+        self.assertTrue(any("links a CommonLib" in item and "declared CUSTOM" in item for item in report["errors"]), report["errors"])
+        (self.release / "COPYING.txt").write_text("GPL", encoding="utf-8")
+        plan["ownership"]["assets"][-1]["paths"] = ["SKSE/Plugins/*.dll", "COPYING.txt"]
+        plan["ownership"]["assets"][-1]["permission_basis"] = "open_license"
+        plan["ownership"]["assets"][-1]["license"] = {"id": "GPL-3.0-or-later", "name": "GNU GPLv3+", "url": "https://www.gnu.org/licenses/gpl-3.0.html", "text_path": "COPYING.txt", "permissions_statement": "GPLv3+", "source_code_url": "https://example.com/source.zip", "obligations_acknowledged": True}
+        report = audit_plan(self.normalized(plan), self.release, evidence_base=self.plan_dir)
+        self.assertFalse(any("CommonLib" in item for item in report["errors"] + report["warnings"]), report)
+        dll.write_bytes(b"MZ" + b"\x00" * 62 + b"SKSEPlugin_Load\x00")
+        plan["ownership"]["assets"][-1]["license"] = None
+        plan["ownership"]["assets"][-1]["permission_basis"] = "owned"
+        report = audit_plan(self.normalized(plan), self.release, evidence_base=self.plan_dir)
+        self.assertFalse(any("links a CommonLib" in item for item in report["errors"]))
+        self.assertTrue(any("if it statically links CommonLibSSE-NG" in item for item in report["warnings"]), report["warnings"])
+
     def test_unknown_license_requires_manual_acknowledgement(self):
         (self.release / "CUSTOM-LICENSE.txt").write_text("custom", encoding="utf-8")
         plan = self.plan()

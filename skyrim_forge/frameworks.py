@@ -24,7 +24,7 @@ SPID_TRAITS = {"M", "-F", "F", "-M", "U", "-U", "S", "-S", "C", "-C", "L", "-L",
 SKYPATCHER_CATEGORIES = {"npc", "weapon", "armor", "ammo", "race", "spell", "scroll", "alchemy", "book", "cell", "constructibleobject", "container", "enchantment", "formlist", "leveledlist", "location", "magiceffect", "other", "outfit", "ingestible", "misc", "ingredient", "projectile"}
 BOS_SECTIONS = {"forms", "references", "transforms", "properties"}
 FLM_KEYS = {"alias", "group", "collection", "filter", "modevent", "modeventremove", "formlist", "remove", "plant", "btoys", "gtoys", "haircolors", "atronachforge", "atronachforgesigil", "dragonbornspidercrafting"}
-PROFILE_EVIDENCE = {"spid": "SPID 7.3 documented grammar subset", "kid": "KID 4.0.6 documented grammar subset", "bos": "BOS 3.4.1 documented core grammar", "skypatcher": "SkyPatcher 6.4.2 placement and core rule shape", "flm": "FLM 1.8.1 documented core grammar", "cdf": "Pinned CDF JSON subset"}
+PROFILE_EVIDENCE = {"spid": "SPID 7.3 documented grammar subset", "kid": "KID 4.0.6 documented grammar subset", "bos": "BOS 3.4.1 documented core grammar", "skypatcher": "SkyPatcher 6.4.2 placement and core rule shape", "flm": "FLM 1.8.1 documented core grammar", "cdf": "Pinned CDF JSON subset", "papyrus": "Papyrus calls the compiler accepts but the game refuses (inventory event filter argument)"}
 
 
 def _strip_inline_comment(line: str) -> str:
@@ -376,8 +376,39 @@ def _lint_flm(path: Path) -> list[dict[str, Any]]:
     return issues
 
 
+# Calls the Papyrus compiler accepts because the parameter is typed Form, but the game refuses at run time.
+_REF_TYPES = {"actor", "objectreference", "quest", "referencealias", "locationalias", "alias"}
+_REF_EXPRESSIONS = re.compile(r"(?:Self|GetOwningQuest\(\)|Game\.GetPlayer\(\)|GetReference\(\)|GetRef\(\)|GetActorReference\(\)|GetActorRef\(\))", re.I)
+_INVENTORY_FILTER = re.compile(r"\b((?:Add|Remove)InventoryEventFilter)\s*\(\s*([^()]*(?:\(\s*\))?)\s*\)", re.I)
+_PAPYRUS_PROPERTY = re.compile(r"^\s*(\w+)\s+Property\s+(\w+)\b", re.I)
+
+
+def _lint_papyrus(path: Path) -> list[dict[str, Any]]:
+    text = re.sub(r";/.*?/;|\{[^}]*\}", lambda m: "\n" * m.group(0).count("\n"),
+                  path.read_text(encoding="utf-8-sig", errors="replace"), flags=re.S)
+    lines = [line.split(";", 1)[0] for line in text.splitlines()]
+    typed = {}
+    for line in lines:
+        match = _PAPYRUS_PROPERTY.match(line)
+        if match and match.group(1).casefold() in _REF_TYPES:
+            typed[match.group(2).casefold()] = match.group(1)
+    issues = []
+    for number, line in enumerate(lines, 1):
+        for call, argument in _INVENTORY_FILTER.findall(line):
+            argument = re.sub(r"\s+", "", argument)
+            kind = typed.get(argument.casefold()) or ("reference, alias or quest" if _REF_EXPRESSIONS.fullmatch(argument) else "")
+            if kind:
+                issues.append({"severity": "error", "line": number, "message":
+                               f"{call}({argument}): the filter must be a base item or FormList, but {argument} is a {kind}; "
+                               "the game logs 'is not a valid inventory item or form list' on every call and adds no filter. "
+                               "Pass the base object or a FormList."})
+    return issues
+
+
 def lint_file(path: Path) -> list[dict[str, Any]]:
     name = path.name.casefold()
+    if path.suffix.casefold() == ".psc":
+        return _lint_papyrus(path)
     if name.endswith("_distr.ini"):
         return _lint_spid(path)
     if name.endswith("_kid.ini"):
@@ -397,7 +428,7 @@ def lint_paths(paths: list[Path]) -> dict[str, Any]:
     files = []
     for path in paths:
         if path.is_dir():
-            files.extend(item for item in path.rglob("*") if item.is_file() and item.suffix.casefold() in {".ini", ".json"})
+            files.extend(item for item in path.rglob("*") if item.is_file() and item.suffix.casefold() in {".ini", ".json", ".psc"})
         else:
             files.append(path)
     reports = []

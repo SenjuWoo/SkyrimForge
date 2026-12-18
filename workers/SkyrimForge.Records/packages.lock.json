@@ -4,13 +4,13 @@
     "net10.0": {
       "Mutagen.Bethesda.Skyrim": {
         "type": "Direct",
-        "requested": "[0.54.4, )",
-        "resolved": "0.54.4",
-        "contentHash": "ofZxXBew4cplGeCnyDBf7ErbdWSSLGDlmIXFSjAqLHJJjPIdXyjHaGQ44ERAhOcsOW41Sn3024YqGs0gIWIyvg==",
+        "requested": "[0.55.0, )",
+        "resolved": "0.55.0",
+        "contentHash": "ldORMga+QS03EoqO8BGl68C/OndGS2hqoxZA85/TzBbzbuD3yKr0uEO1HwkU6RV52QIAr/+NolBgXQkIDc3h7g==",
         "dependencies": {
-          "Loqui": "3.7.0",
-          "Mutagen.Bethesda.Core": "0.54.4",
-          "Noggog.CSharpExt": "4.3.0"
+          "Loqui": "4.0.0",
+          "Mutagen.Bethesda.Core": "0.55.0",
+          "Noggog.CSharpExt": "5.0.2"
         }
       },
       "DynamicData": {
@@ -111,10 +111,10 @@
       },
       "Loqui": {
         "type": "Transitive",
-        "resolved": "3.7.0",
-        "contentHash": "QiMpja6PaTYKT7+mTOFKJrcOER6CsALjCtk4ZDcyfswskrVEGFifopnawPwwhEmb8xiufqnWrjc9wMemGDA17g==",
+        "resolved": "4.0.0",
+        "contentHash": "ylh5HHcwUBXhlV1IrkBcb3tJ00HdqujchCTHxEBgT1FowOUk+FYcSfseUOfWmb4uAdNM15N5Nw4Ss6BGduOPoQ==",
         "dependencies": {
-          "Noggog.CSharpExt": "4.3.0"
+          "Noggog.CSharpExt": "5.0.2"
         }
       },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
@@ -132,16 +132,16 @@
       },
       "Mutagen.Bethesda.Core": {
         "type": "Transitive",
-        "resolved": "0.54.4",
-        "contentHash": "tvJivkRTU4Joyml3ol6GnV9c3aLfdXNvlhK2JIE/WVULQlEBY/uIqEhSfn1QBQ/HCCCcAaPsKLrSoC2v3q7P3g==",
+        "resolved": "0.55.0",
+        "contentHash": "Wrk80TJYfuCbDiDRKDdssP2PYsCpbcdiRIuLUSwSb0asij8a0hEp3V34mmdr9PUmUAvFDXAR0jGgwRJh99C8rA==",
         "dependencies": {
           "GameFinder.StoreHandlers.GOG": "4.9.0",
           "GameFinder.StoreHandlers.Steam": "4.9.0",
           "GameFinder.StoreHandlers.Xbox": "4.9.0",
           "K4os.Compression.LZ4.Streams": "1.3.8",
-          "Loqui": "3.7.0",
-          "Mutagen.Bethesda.Kernel": "0.54.4",
-          "Noggog.CSharpExt": "4.3.0",
+          "Loqui": "4.0.0",
+          "Mutagen.Bethesda.Kernel": "0.55.0",
+          "Noggog.CSharpExt": "5.0.2",
           "SharpZipLib": "1.4.2",
           "StrongInject": "1.4.4",
           "ini-parser-netstandard": "2.5.3"
@@ -149,10 +149,10 @@
       },
       "Mutagen.Bethesda.Kernel": {
         "type": "Transitive",
-        "resolved": "0.54.4",
-        "contentHash": "WsoFjEXUkoI8oIhmZWStlUlPUo9jv8pedP6wayw+9ZSqFYAe5XkgYEOcmbbd7Yxq1Uc7Z0H3An4whvd22KG4tQ==",
+        "resolved": "0.55.0",
+        "contentHash": "awAdTrJ5Od6lwn/2ecWOIi/JnB+NRxwtwplD6WpyvYKvxP7HPFnwD9G8s4McGspVdHTeFGbW/F9+taeNDUVG+g==",
         "dependencies": {
-          "Noggog.CSharpExt": "4.3.0"
+          "Noggog.CSharpExt": "5.0.2"
         }
       },
       "NexusMods.Paths": {
@@ -167,8 +167,8 @@
       },
       "Noggog.CSharpExt": {
         "type": "Transitive",
-        "resolved": "4.3.0",
-        "contentHash": "HQ2i7d2/stRqvfUbLp5338oQgeNIetHBpTUqSMbvL6CVtuzVGxGF5Rc+zXhDC4cuxs1l0aNaaEtthML9bDkjWA==",
+        "resolved": "5.0.2",
+        "contentHash": "1dqi7GBKW7m/Sz3lnq8fI1Z5eJ5STEuR7XMYFlCNlvvd2FOmO9qrmqr5UB1OHsZfsDtc5V6xYMNntuMNTaKY9w==",
         "dependencies": {
           "DynamicData": "9.4.31",
           "System.IO.Abstractions": "22.1.1"

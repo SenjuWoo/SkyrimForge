@@ -21,6 +21,10 @@ class CliShimTests(unittest.TestCase):
         self.assertIn("forge.cmd", PRODUCT_FILES)
         self.assertIn("forge_mcp.py", PRODUCT_FILES)  # the MCP bridge ships in every archive; 6.16.0 omitted it
         self.assertTrue(is_product_file("forge.cmd"))
+        # The update watch reads upstreams.json from the install when there is no checkout (6.19.2).
+        self.assertTrue(is_product_file("upstreams.json"))
+        from scripts.preflight import EVIDENCE
+        self.assertNotIn("upstreams.json", EVIDENCE)
         data = path.read_bytes()
         self.assertIn(b"\r\n", data)
         self.assertNotIn(b"\n", data.replace(b"\r\n", b""), "batch files must stay CRLF")
