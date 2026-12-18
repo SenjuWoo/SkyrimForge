@@ -2,7 +2,7 @@
 
 ![Skyrim Forge: the ice-blue Forge mark beside the tagline 'Typed, safety-first Skyrim SE/AE mod engineering for AI agents. Offline, free, MCP-ready.' and the note that game Data, saves and mod-manager staging stay read-only](docs/presentation/hero.png)
 
-# Skyrim Forge 6.19.3
+# Skyrim Forge 6.19.4
 
 [![CI](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/SkyrimForge?label=release&color=8EC8E8&labelColor=0d1117)](https://github.com/SenjuWoo/SkyrimForge/releases/latest)

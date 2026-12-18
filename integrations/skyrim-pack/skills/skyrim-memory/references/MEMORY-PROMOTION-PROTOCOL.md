@@ -7,8 +7,11 @@ rule for all four agents.
 
 ## Promotion workflow
 
-1. Capture a candidate lesson in the active project's
-   `MEMORY/CANDIDATES.md`.
+1. Capture a candidate lesson that holds for one project only in that
+   project's `MEMORY/CANDIDATES.md`. One that holds beyond it goes to the
+   owner of what it is about with the bundle's `lesson.py drop <owner>`
+   (`skyrim-forge` for this registry); the owner promotes it from its
+   `lesson-inbox/` under the rules below.
 2. Attach:
    - project and version;
    - exact symptom;

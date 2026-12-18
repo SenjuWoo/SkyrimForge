@@ -1,3 +1,9 @@
+## 6.19.4 (2026-12-18)
+
+- Changed: the `skyrim-memory` skill and its promotion protocol keep `MEMORY/CANDIDATES.md` for lessons that hold in one mod project only; anything that holds beyond it goes to the owner of the tool, forge or skill it is about through the bundle's `lesson.py drop <owner>` (`skyrim-forge` for the registry, pack and Forge), since owners read their lesson inbox and not a project's candidates file.
+- Added: the `skyrim-animation-behaviors` skill describes editing `.hkx` clip annotations through serde-hkx `hkxc` 3.0.0: only edited clips go through its non-byte-identical round trip, untouched clips are copied, written clips are re-read and compared, and the `animmotion`/`animrotation` block stays last.
+- Docs: `AGENTS.md` gains the learning loop (read and close `lesson-inbox/` on each lesson's merits; hand whatever the next agent should not rediscover to its owner). PLAN L5 records field decode for one record (`records-show --fields`).
+
 ## 6.19.3 (2026-12-18)
 
 - Fixed: `forge facts` still said the records worker pins Mutagen.Bethesda.Skyrim 0.54.4 after the 0.55.0 move in 6.19.2. The `mutagen.version` fact (both copies of `SKYRIM-FACTS.json`) now names 0.55.0, re-read from a freshly built worker (`worker-status` reports 0.55.0.0). `tests/test_parity_v613.py` ties the fact to the version `packages.lock.json` resolves, so the next pin move fails the suite until the fact follows.

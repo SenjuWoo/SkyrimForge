@@ -54,11 +54,16 @@ runtime behavior.
 
 ## Project-local learning
 
-Write proposed lessons to:
+Write proposed lessons that hold for one mod project only to:
 
 ```text
 <Project>\MEMORY\CANDIDATES.md
 ```
+
+Anything that holds beyond that project goes to the owner of the tool, forge
+or skill it is about, through the bundle's `lesson.py drop <owner>`
+(`skyrim-forge` for this registry, the pack and Forge). Owners read their
+`lesson-inbox/`, not a project's candidates file.
 
 Do not rewrite the bundled registry automatically. Promotion requires
 `references/MEMORY-PROMOTION-PROTOCOL.md`.

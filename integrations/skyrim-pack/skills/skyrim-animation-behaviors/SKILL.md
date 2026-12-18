@@ -50,6 +50,18 @@ require the creature mod's own movement set or a compatible creature behavior
 patch. Nemesis/Pandora should not be prescribed as a universal cure because
 they cannot invent absent custom assets.
 
+## Editing clip annotations
+
+Forge has no `.hkx` annotation writer. serde-hkx `hkxc` (3.0.0 verified) reads
+and writes Skyrim SE clips: `hkxc convert -i <clip.hkx> -o <clip.xml> -v xml`,
+edit the annotation track, then `-v amd64` back. Its round trip is not
+byte-identical (class signatures, float last bits, packing), so copy every
+clip whose annotations do not change byte for byte and send only edited clips
+through it; re-read each written clip and compare its annotations with the
+intended set. A same-length text change can be a byte patch instead. Shipped
+event annotations are not time-sorted; keep the `animmotion`/`animrotation`
+block last.
+
 ## Workflow
 
 1. Record exact framework and generator versions.
