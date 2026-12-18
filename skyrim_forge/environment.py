@@ -354,6 +354,13 @@ def _skill_checks(pack: Path | None = None, ledgers: list[dict[str, Any]] | None
             checks.append(_check(name, "WARN", f"recorded skills folder no longer exists: {root}",
                                  f"Delete the stale ledger {ledger_path} (nothing is installed there any more)"))
             continue
+        nested = root / "housecarl" / "skills"
+        twice = sorted(folder.name for folder in nested.iterdir()
+                       if (folder / "SKILL.md").is_file() and (root / folder.name / "SKILL.md").is_file()) if nested.is_dir() else []
+        if twice:
+            checks.append(_check(f"{name}:housecarl", "WARN",
+                                 f"{len(twice)} houseCARL skill(s) listed twice, top-level and as housecarl:<name>: " + ", ".join(twice[:5]),
+                                 f"Run Install-Skyrim-Pack.ps1 -Provider {provider} (it retires unedited Forge-installed top-level copies); remove edited ones by hand"))
         drifted, missing = [], []
         for skill, digest in source.items():
             target = root / skill

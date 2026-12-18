@@ -36,6 +36,10 @@ This skill is for technical work on fictional adults. Preserve explicit strings,
 
 Never perform a blind namespace substitution. Similar names do not imply equivalent lifecycle semantics.
 
+### Compiling against OStim
+
+Importing OStim's full sources from `Data\Scripts\Source` does not compile on a normal install: `OSexBar` extends `SKI_WidgetBase` (SkyUI SDK) and `OUtils` calls `NiOverride`, and neither source ships. Write compile-only headers for the OStim scripts the mod calls (for example `OThread`, `OThreadBuilder`, `OMetadata`, `OLibrary`, `OActorUtil`): the same `ScriptName`/`Extends` lines and function signatures with empty bodies, in a build-only import folder placed before `Data\Scripts\Source`. Never ship them. Check every header signature against the installed `.pex` (decompile it with the configured Champollion; `forge pex-info` confirms the object and parent names) so a header cannot drift from the API the game loads.
+
 ## Evidence standard
 
 Use this hierarchy for version-sensitive facts:

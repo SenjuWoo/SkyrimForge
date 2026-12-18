@@ -117,6 +117,21 @@ class FomodTests(unittest.TestCase):
             self.assertEqual(invalid["result"], "FAIL")
             self.assertTrue(any("exactly one" in item for item in invalid["errors"]))
 
+    def test_user_filled_files_installed_by_default_are_warned(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "source"
+            source.mkdir()
+            create_payload(source)
+            for relative in ("00 Core/GPT_SECRET_KEY.txt", "10 Red/config.ini", "20 Blue/API_KEY.txt"):
+                (source / relative).write_text("", encoding="utf-8")
+            warnings = validate_plan_data(sample_plan(), source)["file_analysis"]["warnings"]
+            user_filled = [item for item in warnings if "user-filled file" in item]
+            self.assertEqual(len(user_filled), 2, warnings)
+            self.assertTrue(any("'GPT_SECRET_KEY.txt' (always installed)" in item for item in user_filled))
+            self.assertTrue(any("'config.ini' (selected by default in plugin:Visual Selection/Theme/Red)" in item for item in user_filled))
+            self.assertFalse(any("API_KEY" in item for item in user_filled))  # an Optional, unselected option is the fix
+            self.assertFalse(any("theme.dds" in item or "red.ini" in item for item in user_filled))
+
     def test_unreferenced_payload_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td)

@@ -1,12 +1,12 @@
 {
   "schema_version": "2.0.0",
-  "audited": "2026-07-24",
+  "audited": "2026-12-17",
   "policy": "Exact installed parser/source and runtime logs outrank static profiles. Unknown version-specific syntax is unverified, not automatically rewritten.",
   "spid": {
-    "upstream_version": "7.3.1",
+    "upstream_version": "7.3.3",
     "reference_version": "7.3.0",
     "source_repository": "powerof3/Spell-Perk-Item-Distributor",
-    "source_commit": "e5ef32b99ecb277778644f4deae0ac04851ca614",
+    "source_commit": "5baaaf464e3aad818db311d003a8199164c6c3f1",
     "source_files": [
       "SPID/src/Parser.h",
       "SPID/src/LookupConfigs.h",
@@ -56,7 +56,7 @@
   },
   "cdf": {
     "source_repository": "SeaSparrowOG/DynamicContainerInventoryFramework",
-    "source_commit": "38ca39282e24ed8f7f8423f106d0a660689673c6",
+    "source_commit": "ebed02e8d5b8068033e2823b3fed8fbd38078ef1",
     "source_files": [
       "src/settings/JSONSettings.cpp"
     ],
@@ -69,7 +69,7 @@
   },
   "community_shaders": {
     "source_repository": "community-shaders/skyrim-community-shaders",
-    "source_commit": "82dd659bc53e31cd4733e52eeb0cf49ccb002c36",
+    "source_commit": "ee1dbccd4c037bf5487da71764df99b2b1103699",
     "source_files": [
       "src/Feature.cpp",
       "src/Features/IBL.h"

@@ -91,14 +91,27 @@ function Get-ForgeSkillLedgerTargets {
     return $targets
 }
 
+# houseCARL's own Claude install keeps its skills in <skills>\housecarl\skills, which Claude lists as
+# housecarl:<name>. A top-level copy of the same skill gives the model a second name for it, so those
+# names are not copied for Claude and unedited Forge-owned top-level copies are retired.
+function Get-ForgeHouseCarlPluginSkillNames {
+    param([string]$Provider, [string]$SkillsRoot)
+    if ($Provider -ne 'Claude') { return @() }
+    $root = if ($SkillsRoot) { $SkillsRoot } else { Get-ForgeProviderSkillsRoot $Provider }
+    $nested = Join-Path $root 'housecarl\skills'
+    if (-not (Test-Path -LiteralPath $nested -PathType Container)) { return @() }
+    return @(Get-ChildItem -LiteralPath $nested -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf } | ForEach-Object { $_.Name })
+}
+
 # Install houseCARL's own skills into one provider folder, or retire Forge's former copies when
 # houseCARL has none to give. Returns the source used, or $null.
 function Sync-ForgeHouseCarlSkills {
-    param([string]$Provider, [string]$SkillsRoot, [switch]$Check, [switch]$ReplaceEdited)
+    param([string]$Provider, [string]$SkillsRoot, [switch]$Check, [switch]$ReplaceEdited, [string[]]$Exclude)
     $source = Get-ForgeHouseCarlSkillsSource
     if (-not $source) { Write-Host "${Provider}: houseCARL skills not installed (run Install-HouseCarl.ps1); Forge skills cover the same work without them."; return $null }
     $own = if (Test-Path -LiteralPath $ForgePackSkillsRoot -PathType Container) { @(Get-ChildItem -LiteralPath $ForgePackSkillsRoot -Directory | ForEach-Object { $_.Name }) } else { @() }
-    $names = @(Get-ChildItem -LiteralPath $source -Directory | Where-Object { ($own -notcontains $_.Name) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf) } | ForEach-Object { $_.Name })
+    $names = @(Get-ChildItem -LiteralPath $source -Directory | Where-Object { ($own -notcontains $_.Name) -and ($Exclude -notcontains $_.Name) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf) } | ForEach-Object { $_.Name })
+    if ($Exclude) { Write-Host "${Provider}: houseCARL's own plugin provides $(@($Exclude).Count) skill(s) as housecarl:<name>; no top-level copies." }
     if (-not $names.Count) { return $null }
     Sync-ForgeProviderSkills -Provider $Provider -Source $source -Skills $names -SkillsRoot $SkillsRoot -Check:$Check -Label 'houseCARL' -ReplaceEdited:$ReplaceEdited
     return $source

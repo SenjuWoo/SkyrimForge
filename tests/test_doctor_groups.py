@@ -151,6 +151,23 @@ class DoctorGroupTests(unittest.TestCase):
         self.assertEqual(skill_digest(same), skill_digest(pack / "alpha"))
         self.assertNotEqual(skill_digest(home / "beta"), skill_digest(pack / "beta"))
 
+    def test_housecarl_skill_listed_twice_in_claude_is_reported(self) -> None:
+        pack = self.base / "pack"
+        self._skill(pack, "alpha", "x\n")
+        home = self.base / "claude" / "skills"
+        self._skill(home, "alpha", "x\n")
+        self._skill(home / "housecarl" / "skills", "kid-authoring", "plugin\n")
+        self._skill(home / "housecarl" / "skills", "spid-authoring", "plugin\n")
+        self._skill(home, "kid-authoring", "top-level copy\n")
+        rows = _skill_checks(pack, [{"schema": 1, "provider": "Claude", "skills_dir": str(home)}])
+        twice = next(row for row in rows if row["check"] == "skills:claude:housecarl")
+        self.assertEqual(twice["status"], "WARN")
+        self.assertIn("1 houseCARL skill(s) listed twice", twice["detail"])
+        self.assertIn("kid-authoring", twice["detail"])
+        self.assertNotIn("spid-authoring", twice["detail"])
+        self.assertIn("Install-Skyrim-Pack.ps1 -Provider Claude", twice["fix"])
+        self.assertEqual(next(row for row in rows if row["check"] == "skills:claude")["status"], "PASS")
+
     def test_matching_skills_pass_and_no_ledger_is_optional(self) -> None:
         pack = self.base / "pack"
         self._skill(pack, "alpha", "x\n")

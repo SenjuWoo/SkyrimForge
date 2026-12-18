@@ -10,7 +10,7 @@ SeaSparrowOG/DynamicContainerInventoryFramework
 Pinned commit:
 
 ```text
-38ca39282e24ed8f7f8423f106d0a660689673c6
+ebed02e8d5b8068033e2823b3fed8fbd38078ef1
 ```
 
 Locked claims:

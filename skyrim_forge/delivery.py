@@ -15,6 +15,8 @@ PRODUCT_FILES = {
     "Install-Forge-Skill.ps1", "Install-HouseCarl.ps1", "Install-Skyrim-Pack.ps1",
     "Install-or-Update.ps1", "Register-MCP.ps1", "Update-Forge.ps1", "PowerShell-Parse-Gate.ps1", "Run Tests.bat", "scripts/Provider-Skills.ps1", "scripts/Prune-ForgeBackups.ps1",
     "Uninstall-Forge.ps1", "Uninstall Forge.bat", "scripts/Forge-AppData.ps1", "uabs-companion.json",
+    # Read by the bundle's update watch from the checkout, else from the install, so the install carries it.
+    "upstreams.json",
 }
 PRODUCT_PREFIXES = ("skyrim_forge/", "integrations/", "references/", "resources/",
     "schemas/", "workers/", "assets/", "examples/", "docs/", "writer/published/")

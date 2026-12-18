@@ -23,9 +23,11 @@ CRITICAL = ("tests.test_text_hygiene", "tests.test_vfs_sandbox", "tests.test_nat
             "tests.test_freshness", "tests.test_publish_release")
 # QUALITY.md is evidence too: it is reassessed in the post-release evidence commit, so counting it
 # as a product file after the tag made that commit STALE_VERSION (6.16.2 evidence commit, CI preflight).
+# upstreams.json is not evidence: it ships (skyrim_forge/delivery.py) because the update watch reads the
+# install when there is no checkout, so changing it after a tag is a product change that needs a version.
 EVIDENCE = {"README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "STATE.md", "RELEASE-LOG.md", "PLAN.md", "QUALITY.md",
             "DECISIONS.md", "MANIFEST.json", "VALIDATION.json", "BUILD-RECEIPT.json",
-            "SBOM.spdx.json", "CHECKSUMS-SHA256.txt", "upstreams.json"}
+            "SBOM.spdx.json", "CHECKSUMS-SHA256.txt"}
 REPORTS = {"VALIDATION.json", "BUILD-RECEIPT.json", "MANIFEST.json", "SBOM.spdx.json", "CHECKSUMS-SHA256.txt"}
 HEALTHY = {"UNRELEASED", "TAGGED", "POST_RELEASE"}
 

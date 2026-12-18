@@ -1,4 +1,4 @@
-"""Typed record work through Forge's own .NET worker (workers/SkyrimForge.Records, Mutagen.Bethesda.Skyrim 0.54.4).
+"""Typed record work through Forge's own .NET worker (workers/SkyrimForge.Records, Mutagen.Bethesda.Skyrim 0.55.0).
 
 `worker-build` publishes it under <config dir>/worker with a receipt holding the source hash and the built exe's
 SHA-256 (building runs the .NET SDK, so it needs allow_external_processes). Running the built worker is a

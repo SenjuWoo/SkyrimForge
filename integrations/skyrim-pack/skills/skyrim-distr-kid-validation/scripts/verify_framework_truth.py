@@ -37,7 +37,7 @@ for pattern in [r'slash traits? (?:are )?forbidden',r'TraitFilters? (?:combine|s
     for p in ROOT.rglob('*.md'):
         text=p.read_text(encoding='utf-8',errors='ignore'); m=rx.search(text)
         if m and 'historical' not in text[max(0,m.start()-120):m.start()].lower(): findings.append(f'stale SPID wording: {p}')
-for name,expected in [('spid','e5ef32b99ecb277778644f4deae0ac04851ca614'),('kid','895df224d4964dc9723460038eb533bfff06d860')]:
+for name,expected in [('spid','5baaaf464e3aad818db311d003a8199164c6c3f1'),('kid','895df224d4964dc9723460038eb533bfff06d860')]:
     if lock.get(name,{}).get('source_commit')!=expected: findings.append(f'{name.upper()} source lock mismatch')
 for script in [linter,bos_auditor,ROOT/'skyrim-runtime-log-forensics'/'scripts'/'analyze_runtime_logs.py',ROOT/'skyrim-container-distribution'/'scripts'/'lint_cdf_json.py']:
     if not script.is_file():

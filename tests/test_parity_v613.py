@@ -470,7 +470,7 @@ class WorkerAndSpriggitTests(unittest.TestCase):
 
     def test_worker_source_pins_mutagen(self):
         project = (records_worker.source_dir() / "SkyrimForge.Records.csproj").read_text(encoding="utf-8")
-        self.assertIn('Include="Mutagen.Bethesda.Skyrim" Version="0.54.4"', project)
+        self.assertIn('Include="Mutagen.Bethesda.Skyrim" Version="0.55.0"', project)
         self.assertTrue((records_worker.source_dir() / "packages.lock.json").is_file())
 
 

@@ -27,7 +27,7 @@
       "id": "pynifly",
       "kind": "github-release",
       "source": "BadDogSkyrim/PyNifly",
-      "tested": "V30.3.0",
+      "tested": "V30.4.0",
       "adopt": "references/TOOLS-LOCK.json"
     },
     {
@@ -42,7 +42,7 @@
       "id": "commonlibsse-ng",
       "kind": "github-release",
       "source": "alandtse/CommonLibSSE-NG",
-      "tested": "v20.1.0",
+      "tested": "v20.3.0",
       "adopt": "references/SDK-LOCK.json",
       "note": "Pinned by full commit in the same file."
     },
@@ -55,19 +55,19 @@
     },
     {
       "id": "commonlibsse-libxse",
-      "kind": "github-commit",
+      "kind": "manual",
       "source": "libxse/commonlibsse",
       "tested": "4506c635518b2cbbf977b66143572bc8467f79d6",
       "adopt": "references/SDK-LOCK.json",
-      "note": "Tracks branch main; pinned by commit."
+      "note": "Reference lineage on the moving branch main, fetched into the SDK vault only for a plugin that declares it; Forge scaffolds never build it. Per the SDK-LOCK policy its commit moves when such a plugin is rebuilt against a newer head, not per upstream commit. The pinned commit shows in references/SDK-LOCK.json."
     },
     {
       "id": "commonlibsse-powerof3",
-      "kind": "github-commit",
+      "kind": "manual",
       "source": "powerof3/CommonLibSSE",
       "tested": "11a8074acdfad7f8751bdf380a25f3656318a650",
       "adopt": "references/SDK-LOCK.json",
-      "note": "Tracks branch dev; pinned by commit."
+      "note": "Reference lineage on the moving branch dev, fetched into the SDK vault only for a plugin that declares it; Forge scaffolds never build it. Per the SDK-LOCK policy its commit moves when such a plugin is rebuilt against a newer head, not per upstream commit. The pinned commit shows in references/SDK-LOCK.json."
     },
     {
       "id": "commonlibsse-ng-template",
@@ -81,9 +81,9 @@
       "id": "spid",
       "kind": "github-commit",
       "source": "powerof3/Spell-Perk-Item-Distributor",
-      "tested": "e5ef32b99ecb277778644f4deae0ac04851ca614",
+      "tested": "5baaaf464e3aad818db311d003a8199164c6c3f1",
       "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
-      "note": "Parser contract locked at upstream 7.3.1."
+      "note": "Parser contract locked at upstream 7.3.1; the parser files are unchanged through 7.3.3 and master 5baaaf4."
     },
     {
       "id": "kid",
@@ -91,51 +91,53 @@
       "source": "powerof3/Keyword-Item-Distributor",
       "tested": "895df224d4964dc9723460038eb533bfff06d860",
       "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
-      "note": "Parser contract locked at upstream 4.0.6."
+      "note": "Parser contract locked at upstream 4.0.6.",
+      "hold": "KID 5.0 loads *_KID.ini only from Data\\KeywordItemDistributor and no longer from Data (it skips distribution when only the old location has configs); Forge's KID profile, builder output and placement guidance target 4.x. The line grammar is unchanged. Lifts when PLAN K1 adds a KID 5 placement profile and the parser claims are re-verified at the new commit.",
+      "hold_at": "16c4da40918d9353522b154e754ba205929d95ab"
     },
     {
       "id": "cdf",
       "kind": "github-commit",
       "source": "SeaSparrowOG/DynamicContainerInventoryFramework",
-      "tested": "38ca39282e24ed8f7f8423f106d0a660689673c6",
+      "tested": "ebed02e8d5b8068033e2823b3fed8fbd38078ef1",
       "adopt": "references/FRAMEWORK-SOURCE-LOCK.json"
     },
     {
       "id": "community-shaders",
       "kind": "github-commit",
       "source": "community-shaders/skyrim-community-shaders",
-      "tested": "82dd659bc53e31cd4733e52eeb0cf49ccb002c36",
+      "tested": "ee1dbccd4c037bf5487da71764df99b2b1103699",
       "adopt": "references/FRAMEWORK-SOURCE-LOCK.json"
     },
     {
       "id": "tes5edit",
       "kind": "github-commit",
       "source": "TES5Edit/TES5Edit",
-      "tested": "fd1e36020b2b5b6217e553dc0038983146a2e2dd",
+      "tested": "87199578398a7dc99e7810998d2b230cd805bb8e",
       "adopt": "references/AUTOMATION-SOURCE-LOCK.json",
-      "note": "xEdit command-line interfaces verified at this commit."
+      "note": "xEdit command-line interfaces and script functions verified at this commit; BSArch.dpr in TOOLCHAIN-SOURCE-LOCK.json is pinned to the same commit."
     },
     {
       "id": "mutagen",
       "kind": "github-release",
       "source": "Mutagen-Modding/Mutagen",
-      "tested": "0.54.4",
+      "tested": "0.55.0",
       "adopt": "workers/SkyrimForge.Records/SkyrimForge.Records.csproj",
       "note": "NuGet package Mutagen.Bethesda.Skyrim; the lock file is packages.lock.json beside it."
     },
     {
       "id": "commonlib-shared",
-      "kind": "github-commit",
+      "kind": "manual",
       "source": "libxse/commonlib-shared",
       "tested": "def5f6c93db28d20307d8e55a62118fc1c4f0b6c",
       "adopt": "references/NATIVE-SOURCE-LOCK.json",
-      "note": "Fetched at configure time by a scaffold build."
+      "note": "Not chosen by Forge: CommonLibSSE-NG's cmake/ports/commonlib-shared/pin.cmake names this commit and its SHA512, fetched at configure time. It moves only with the CommonLibSSE-NG pin (still def5f6c at v20.3.0); shows as commonlib_shared.ref in references/NATIVE-SOURCE-LOCK.json."
     },
     {
       "id": "synthesis",
       "kind": "github-commit",
       "source": "Mutagen-Modding/Synthesis",
-      "tested": "0c3c75d61cb942834094f611ee2029b3155c5826",
+      "tested": "731994b10d67bac3041842dabe5a592388ca9351",
       "adopt": "references/TOOLCHAIN-SOURCE-LOCK.json",
       "note": "Evidence pin for the Synthesis.Bethesda.CLI run-pipeline options, not a downloaded tool."
     },

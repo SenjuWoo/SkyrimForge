@@ -26,6 +26,19 @@ DEVELOPMENT_STEMS = {"state", "plan", "decisions", "current", "validation",
 FIXED_TIME = (2026, 7, 23, 0, 0, 0)
 TEXT_SCAN_SUFFIXES = {".txt", ".md", ".ini", ".json", ".toml", ".yaml", ".yml", ".xml", ".psc", ".pas", ".py", ".ps1", ".bat"}
 PRIVATE_WINDOWS_PATH = re.compile(r"[A-Za-z]:\\Users\\(?!YOU(?:\\|$)|<)", re.I)
+# Compiled payloads keep the paths their compiler saw: __FILE__ and std::source_location in an
+# SKSE DLL built from a source CommonLib, or a PEX header that was never normalized.
+BINARY_SCAN_SUFFIXES = {".dll", ".exe", ".pex"}
+_BINARY_USER_PATH = re.compile(rb"[A-Za-z]:[\\/]Users[\\/](?!YOU(?:[\\/]|\x00|$)|<)", re.I)
+_BINARY_USER_PATH_WIDE = re.compile(rb"[A-Za-z]\x00:\x00[\\/]\x00U\x00s\x00e\x00r\x00s\x00[\\/]\x00", re.I)
+_BINARY_SOURCE_PATH = re.compile(rb"[A-Za-z]:[\\/][\x20-\x7e]{1,240}?\.(?:c|cc|cpp|cxx|h|hh|hpp|hxx|inl|ixx|psc)(?![A-Za-z0-9])", re.I)
+
+
+def binary_path_findings(data: bytes) -> dict[str, int]:
+    """Count user-profile paths and other absolute source paths embedded in a compiled file."""
+    user = len(_BINARY_USER_PATH.findall(data)) + len(_BINARY_USER_PATH_WIDE.findall(data))
+    source = sum(1 for match in _BINARY_SOURCE_PATH.finditer(data) if not _BINARY_USER_PATH.match(match.group(0)))
+    return {"user_profile": user, "absolute_source": source}
 
 
 def validate_release_tree(root: Path) -> dict[str, Any]:
@@ -67,6 +80,16 @@ def validate_release_tree(root: Path) -> dict[str, Any]:
                 text = path.read_text(encoding="utf-8-sig", errors="replace")
                 if PRIVATE_WINDOWS_PATH.search(text):
                     errors.append(f"private Windows user path in release text: {rel}")
+            if path.suffix.casefold() in BINARY_SCAN_SUFFIXES and path.stat().st_size <= 64 * 1024 * 1024:
+                found = binary_path_findings(path.read_bytes())
+                trim = ("rebuild with MSVC /d1trimfile:<root> for the project and CommonLib source roots "
+                        "(or compile from a neutral folder); a PEX takes forge papyrus-compile or a header scrub")
+                if found["user_profile"]:
+                    errors.append(f"private Windows user path in release binary: {rel} "
+                                  f"({found['user_profile']} occurrence(s)); {trim}")
+                if found["absolute_source"]:
+                    warnings.append(f"absolute build path in release binary: {rel} "
+                                    f"({found['absolute_source']} source path(s) name the build machine's folders); {trim}")
             if path.suffix.casefold() == ".pex" and path.stat().st_size <= 64 * 1024 * 1024:
                 # A compiled PEX names its builder (user/machine) and compile time in its header;
                 # a shipped copy must be identity-free. forge papyrus-compile normalizes its own
