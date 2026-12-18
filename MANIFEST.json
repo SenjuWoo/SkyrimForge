@@ -1557,8 +1557,8 @@
     {
       "executable": false,
       "path": "scripts/preflight.py",
-      "sha256": "6f1362ccfa2f614f59a9ca42ef975ba256737ad01c1efd482a109aafb79056f6",
-      "size": 7219
+      "sha256": "6210a9c43cb334536d74f982b0005cbc619ec3b9aa0d6cdb13240eefd87c48ac",
+      "size": 7237
     },
     {
       "executable": false,

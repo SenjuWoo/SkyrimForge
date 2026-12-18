@@ -25,7 +25,7 @@ CRITICAL = ("tests.test_text_hygiene", "tests.test_vfs_sandbox", "tests.test_nat
 # as a product file after the tag made that commit STALE_VERSION (6.16.2 evidence commit, CI preflight).
 EVIDENCE = {"README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "STATE.md", "RELEASE-LOG.md", "PLAN.md", "QUALITY.md",
             "DECISIONS.md", "MANIFEST.json", "VALIDATION.json", "BUILD-RECEIPT.json",
-            "SBOM.spdx.json", "CHECKSUMS-SHA256.txt"}
+            "SBOM.spdx.json", "CHECKSUMS-SHA256.txt", "upstreams.json"}
 REPORTS = {"VALIDATION.json", "BUILD-RECEIPT.json", "MANIFEST.json", "SBOM.spdx.json", "CHECKSUMS-SHA256.txt"}
 HEALTHY = {"UNRELEASED", "TAGGED", "POST_RELEASE"}
 
