@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 6.19.3
-Commit: 9d62507
+Commit: 6d778fd99a8c
 Date: 2026-12-18
 Assessor: Claude Code correction pass on the 6.19.3 commit before push (every claim below is from a command run on the committed tree or a real tool run in an isolated config, not recalled state); rows not touched by 6.19.3 keep their 6.19.2 evidence
 Verdict: usable-with-gaps
