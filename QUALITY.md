@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 6.19.4
-Commit: dae351e0e3ec
+Commit: 0c47db968b1a
 Date: 2026-12-18
 Assessor: Claude Code maintainer pass on the 6.19.4 commit before push (6.19.4 changes skill and contract text only: learning loop, hkx annotation route, PLAN L5); rows not touched by 6.19.4 keep their 6.19.3/6.19.2 evidence
 Verdict: usable-with-gaps
