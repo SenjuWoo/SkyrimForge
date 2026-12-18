@@ -385,6 +385,13 @@ class FactsAndPlanTests(unittest.TestCase):
         bad = {"facts": [{"id": "x", "claim": "c", "tier": "rumour", "source": "s", "checked": "d", "recheck": "ls"}]}
         self.assertTrue(facts.validate(bad))
 
+    def test_mutagen_fact_names_the_locked_worker_version(self):
+        lock = json.loads((REPO / "workers/SkyrimForge.Records/packages.lock.json").read_text(encoding="utf-8"))
+        resolved = next(iter(lock["dependencies"].values()))["Mutagen.Bethesda.Skyrim"]["resolved"]
+        for copy in (REPO / "references/SKYRIM-FACTS.json", REPO / "skyrim_forge/references/SKYRIM-FACTS.json"):
+            claim = next(f["claim"] for f in facts.load_facts(copy)["facts"] if f["id"] == "mutagen.version")
+            self.assertIn(f"Mutagen.Bethesda.Skyrim {resolved}", claim, copy)
+
     def test_plan_ranks_routes(self):
         plan = facts.plan("I need a voice line with lip sync", set(subcommands()))
         self.assertEqual(plan["routes"][0]["goal"], "make a voice line")

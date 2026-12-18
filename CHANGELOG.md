@@ -1,3 +1,8 @@
+## 6.19.3 (2026-12-18)
+
+- Fixed: `forge facts` still said the records worker pins Mutagen.Bethesda.Skyrim 0.54.4 after the 0.55.0 move in 6.19.2. The `mutagen.version` fact (both copies of `SKYRIM-FACTS.json`) now names 0.55.0, re-read from a freshly built worker (`worker-status` reports 0.55.0.0). `tests/test_parity_v613.py` ties the fact to the version `packages.lock.json` resolves, so the next pin move fails the suite until the fact follows.
+- Fixed: error-registry entry `FRAME-SPID-002` told agents to pin the SPID parser at the former commit `e5ef32b`; it now names `5baaaf4`, the commit `FRAMEWORK-SOURCE-LOCK.json` and the SPID authority notes were re-verified against in 6.19.2 (`verify_framework_truth.py` PASS).
+
 ## 6.19.2 (2026-12-17)
 
 - Fixed (CI): `upstreams.json`, added after 6.19.1, made the development preflight report `STALE_VERSION` on `main`. It is now a shipped file (the bundle's update watch reads it from the install when there is no checkout), so the preflight rule, `MANIFEST.json` and the release archive agree: changing it after a tag is a product change that takes a version. Covered by `tests/test_cli_shim.py`.
