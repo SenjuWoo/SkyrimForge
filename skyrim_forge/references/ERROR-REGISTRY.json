@@ -1693,7 +1693,7 @@
       "Split and validate the fifth SPID value field only",
       "Use `/` between trait tokens such as `F/-T` or `-C/-D`",
       "Do not flag commas in documented StringFilters, FormFilters, or LevelFilters",
-      "Pin parser commit e5ef32b99ecb277778644f4deae0ac04851ca614"
+      "Pin parser commit 5baaaf464e3aad818db311d003a8199164c6c3f1"
     ],
     "required_validation": [
       "Parser-source check",

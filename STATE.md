@@ -4,7 +4,7 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Current state
 
-- Version: 6.19.2, published and installed (`8df0f42`, tag v6.19.2; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
+- Version: 6.19.3 in the repository (fixes the Mutagen pin fact and the SPID parser commit in the error registry); 6.19.2 is the last published and installed release (`8df0f42`, tag v6.19.2; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
 - Last known good: 6.19.2, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
@@ -17,7 +17,7 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 - `Setup-HouseCarl.ps1` leaves `uabs-setup-state.json` byte-identical on an unchanged rerun (`tests/test_windows_provider_bridge.py` under Windows PowerShell 5.1; a 5.1-written file re-run under PowerShell 7 was checked by hand in 6.19.1).
 - Same-version update no-op against the live install: 3.5 s under Windows PowerShell 5.1, install proven against its own manifest, no download.
 - Native path: a scaffolded SKSE plugin built by `forge native-build` against CommonLibSSE-NG v20.3.0 with trimmed source roots; `release-validate` PASS on the staged DLL (6.19.2).
-- Records worker on Mutagen 0.55.0: `worker-build`, `records-show` and `records-find` against Skyrim.esm (6.19.2).
+- Records worker on Mutagen 0.55.0: `worker-build`, `records-show` and `records-find` against Skyrim.esm (6.19.2); `worker-status` of a fresh build reports 0.55.0.0, the version the `mutagen.version` fact names (6.19.3).
 - PyNifly V30.4.0: `nif-blender roundtrip` of a Skyrim SE mesh through Blender 5.3.1 (6.19.2).
 - Update watch: every `upstreams.json` row is current, held with a reason (KID) or declared manual (6.19.2).
 - Launchers from a folder named with `!`, a space, parentheses and a non-ASCII letter (`tests/test_cli_shim.py`).

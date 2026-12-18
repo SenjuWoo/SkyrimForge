@@ -125,13 +125,13 @@
       "result": "PASS",
       "sdist": {
         "result": "PASS",
-        "sha256": "465a6d9edd7bdabb3d037bc6e17d96a4cd93d0524e9605c519a18814e8ca1af3",
-        "size": 6896609
+        "sha256": "351fcfdb0df0a2e980b4c04c2b04fd7b2b6798fe05c6d9d25e0a42e1d9d284c6",
+        "size": 6897201
       },
       "wheel": {
         "result": "PASS",
-        "sha256": "4e6aa356ffba3bc978964fd5247f0fcf491b43b37a296d0545e6a18f149a6078",
-        "size": 2947193
+        "sha256": "4af5001a317e900dcf87482b96eb1d26a12eb5bf76affd8721bda09e2e19803f",
+        "size": 2947184
       }
     },
     "powershell": {
@@ -172,13 +172,13 @@
       "self_test": {
         "returncode": 0
       },
-      "test_count": 635,
+      "test_count": 636,
       "tests": {
         "errors": 0,
         "failures": 0,
         "returncode": 0,
         "skipped": 8,
-        "tests": 635
+        "tests": 636
       }
     },
     "sbom": {
@@ -196,24 +196,24 @@
       },
       "result": "PASS",
       "sources": {
-        "CURRENT.txt": "6.19.2",
-        "README.md": "6.19.2",
-        "START-HERE.bat": "6.19.2",
-        "START-HERE.bat (echo  SKYRIM FORGE)": "6.19.2",
-        "VERSION.txt": "6.19.2",
+        "CURRENT.txt": "6.19.3",
+        "README.md": "6.19.3",
+        "START-HERE.bat": "6.19.3",
+        "START-HERE.bat (echo  SKYRIM FORGE)": "6.19.3",
+        "VERSION.txt": "6.19.3",
         "integrations/skyrim-pack/skills/skyrim-forge/SKILL.md (series)": "6.19",
-        "pyproject.toml": "6.19.2",
-        "server.json": "6.19.2",
-        "skyrim_forge/version.py": "6.19.2"
+        "pyproject.toml": "6.19.3",
+        "server.json": "6.19.3",
+        "skyrim_forge/version.py": "6.19.3"
       },
-      "version": "6.19.2"
+      "version": "6.19.3"
     }
   },
   "errors": [],
   "product": "Skyrim Forge",
   "result": "PASS",
   "scope": "full",
-  "version": "6.19.2",
+  "version": "6.19.3",
   "warnings": [
     "PowerShell syntax is statically screened here; Windows CI executes the shipped parser gate, the exact START-HERE batch startup path, and every skill-provider installation"
   ]
