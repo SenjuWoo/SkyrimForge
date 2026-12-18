@@ -125,8 +125,8 @@
       "result": "PASS",
       "sdist": {
         "result": "PASS",
-        "sha256": "5f10005a46d70d9b9685caafb8ffcd992d1497e83c85409a7ad207e0f4153cfa",
-        "size": 6898024
+        "sha256": "fb58605723182e32bb18fb844f7d0623059eebb4bf12ca6dcbeee74934d28819",
+        "size": 6898054
       },
       "wheel": {
         "result": "PASS",
