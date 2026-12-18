@@ -2,6 +2,13 @@
 
 Verification record of each shipped release, kept out of `STATE.md` so a new session loads only the current state. Newest first. `CHANGELOG.md` records behaviour; this file records what was proven at the time.
 
+### Forge 6.19.4: learning loop, hkx annotation route, PLAN L5 (2026-12-18)
+- Lessons: 3 inbox records closed. Learning loop folded into `AGENTS.md` and the `skyrim-memory` skill and promotion protocol (project candidates file for one-project lessons only; anything broader goes to its owner by `lesson.py drop <owner>`). hkx annotation route folded into `skyrim-animation-behaviors` after `hkxc --version` (3.0.0) and `hkxc convert --help` were run on this PC. `record-query`/`records-show` field decode recorded as PLAN L5.
+- Pre-push: preflight PASS (manifest clean, critical tests OK); focused tests text_hygiene, packaging, pack_router_rules, release_inventory, agent_contract, ci_validation, skyrim_pack_ownership OK. The local full gate was not run (text-only change; CI's reproducible gate ran it).
+- Shipped: commit `dae351e`, tag v6.19.4 by the release workflow (run 50406979401); CI run 50405415458 (Python 3.11/3.13/3.14 on Windows and Linux, native writer, installer job, reproducible gate, development preflight) and CodeQL success on that SHA; alerts 0/0/0; 8 assets downloaded, every hash equal to `SHA256SUMS.txt`, attestations verified for ZIP, wheel and sdist; the extracted ZIP run from an outside folder reports 6.19.4, doctor PASS, `forge_mcp.py --check` ok.
+- Live install: `Update-Forge.ps1 -ReleaseVersion 6.19.4` from the installed copy, exit 0, one rollback copy kept; `skyrim-forge doctor --json` PASS, version 6.19.4. The three changed skill files are hash-equal to source in the install and the Claude skills folder; doctor `skills` PASS for Antigravity, Codex, Grok, Hermes and Kimi, the known edited-copy warnings unchanged.
+- Not run: anything in game (PLAN G1).
+
 ### Forge 6.19.3: Mutagen pin fact and SPID registry commit follow the 6.19.2 pins (2026-12-18)
 - Review finding confirmed by rg: `references/SKYRIM-FACTS.json` and its packaged copy still said the records worker pins Mutagen 0.54.4, so `forge facts` showed a wrong pin. Fixed in both copies; a fresh isolated `worker-build --approve` then `worker-status` reports Mutagen 0.55.0.0. New test ties the fact to `packages.lock.json` (failed before the fix, passes after).
 - Same sweep: `FRAME-SPID-002` in the three error-registry copies named the former SPID parser commit `e5ef32b`; now `5baaaf4`, the commit the framework lock was re-verified at (`verify_framework_truth.py` PASS).
