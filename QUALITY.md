@@ -5,9 +5,9 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 6.19.2
-Commit: 0acb63b
+Commit: ffbe86b
 Date: 2026-12-17
-Assessor: Claude Code maintenance pass on the release commit before push (every claim below is from a command run on the committed tree or a real tool run in an isolated config, not recalled state); the release pass appends the published-release evidence
+Assessor: Claude Code maintenance pass on the release commit before push (every claim below is from a command run on the committed tree or a real tool run in an isolated config, not recalled state); the release pass appended the published-release evidence
 Verdict: usable-with-gaps
 Bar: the fleet AI-first contract (bounded listings with --full, --json usage envelope on stdout with next, installed-skill drift by content hash, one release path ending at the live install) plus this repo's own RELEASING.md gate
 
@@ -18,7 +18,7 @@ Bar: the fleet AI-first contract (bounded listings with --full, --json usage env
 | Robustness (errors, edge cases, bad input, other mods/apps) | 3 | run: 635 unit tests (8 skipped) pass in the gate, new cases for the binary build-path scan, CommonLib licence audit, Papyrus inventory-filter lint, FOMOD user-filled files, the Claude houseCARL double-listing (installer and doctor) and upstreams.json as a shipped, non-evidence file. Gap: no in-game runtime proof (PLAN G1); KID 5 placement not supported yet (PLAN K1, watch row held) |
 | Code and data health (structure, no dead or copied leftovers) | 4 | run: `scripts/bump_version.py --check` drift [] after the bump; every lock copy moved together (SDK, native, framework x3, automation, toolchain, tools); `verify_framework_truth.py` PASS at the new SPID commit; preflight manifest missing/unexpected/mismatch all empty; `upstream_watch.py validate` 25 rows valid |
 | Install, docs and packaging (a stranger can use it) | 4 | run: tests/test_release_inventory.py builds ZIP, wheel and sdist (now with `upstreams.json`) and finds every named file; NATIVE-SOURCE-LOCK.md carries the v20.3.0 build proof and upgrade route; PLAN.md holds K1 and L1-L4 for the lesson remainders; PowerShell 5.1 parser gate PASS (16 scripts) |
-| Evidence (what was really run or seen, not assumed) | 4 | run (6.19.2): `python scripts/validate_repository.py --scope full --write-reports` PASS (635 tests, 8 skipped, wall 146 s); `python scripts/preflight.py` PASS (release_state UNRELEASED v6.19.2, critical tests OK); 23 lesson-inbox records closed with their fold or PLAN row; the live config's tools root and Champollion pin repointed to the moved tools folder through `config-set` and `tool-configure` (hash 7b48122f... unchanged) |
+| Evidence (what was really run or seen, not assumed) | 4 | run (6.19.2): `python scripts/validate_repository.py --scope full --write-reports` PASS (635 tests, 8 skipped, wall 146 s); `python scripts/preflight.py` PASS (release_state UNRELEASED v6.19.2, critical tests OK); 23 lesson-inbox records closed with their fold or PLAN row; release pass: CI (Windows and Linux, 3 Pythons, installer, native writer, preflight) and CodeQL green on 8df0f42, alerts 0/0/0, 8 assets equal to SHA256SUMS.txt with attestations verified, extracted ZIP version/doctor/forge_mcp.py --check ok, live install 6.19.2 via Update-Forge.ps1 with 371 files hash-equal and doctor PASS; the live config's tools root and Champollion pin repointed to the moved tools folder through `config-set` and `tool-configure` (hash 7b48122f... unchanged) |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
