@@ -89,7 +89,10 @@ function Test-ForgeFormerSkillCopy {
     if (-not (Test-Path -LiteralPath $ForgeFormerSkillDigestsPath -PathType Leaf) -or -not (Test-Path -LiteralPath $skill -PathType Leaf)) { return $false }
     $doc = [IO.File]::ReadAllText($ForgeFormerSkillDigestsPath) | ConvertFrom-Json
     if (-not $doc.skills.PSObject.Properties[$Name]) { return $false }
-    $hash = (Get-FileHash -LiteralPath $skill -Algorithm SHA256).Hash.ToLowerInvariant()
+    # .NET, not Get-FileHash: that is a module script in Windows PowerShell 5.1 and is missing when
+    # PSModulePath is cleared (CI and the release installer check run that way).
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $hash = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($skill))).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() }
     return @($doc.skills.$Name) -contains $hash
 }
 

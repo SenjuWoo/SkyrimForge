@@ -1569,8 +1569,8 @@
     {
       "executable": false,
       "path": "scripts/Provider-Skills.ps1",
-      "sha256": "2e0276dbbb5c7b52355e5948c067e6a2d545dbe713b3c1317bc8c1faf54011ec",
-      "size": 23543
+      "sha256": "2bd428c0ef1aae53c68ab9b45581c799290ff581bd740c3040603d6b0bc1144d",
+      "size": 23849
     },
     {
       "executable": false,
