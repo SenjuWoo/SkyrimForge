@@ -4,9 +4,10 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Current state
 
-- Version: 6.19.5, published and installed (`afc0ee0`, tag v6.19.5; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
-- Last known good: 6.19.5, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
+- Version: 6.19.6, published and installed (`dcaa460`, tag v6.19.6; live install at `%LOCALAPPDATA%\Skyrim-Tools\Skyrim-Forge`, one rollback copy beside it; see RELEASE-LOG.md).
+- Last known good: 6.19.6, shipped through the full chain (CI and CodeQL on the exact SHA, workflow tag and assets, `SHA256SUMS.txt` and attestations verified, extracted ZIP run from outside, live install updated, doctor PASS).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
+- Installers: `Update-Forge.ps1` moves its own working directory out of the install folder and stops before any download when another process holds it; `Register-MCP.ps1` defers to the bundle toolbox (case-safe `~/.claude.json` read) and removes this install's own user-scope entry; houseCARL update backups live in `%LOCALAPPDATA%\Skyrim-Forge\backups\housecarl` (newest of each kind).
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
 - Pins: houseCARL 2.2.3, CommonLibSSE-NG v21.0.0 (`69dc31f`), Mutagen 0.55.0, PyNifly V30.4.0, SPID 7.3.3 (`5baaaf4`), Community Shaders `57a360d`, xEdit/BSArch `cf35f0b`, Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0 (the helper binaries did not change in 6.19.0).
 
@@ -26,7 +27,7 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 - No in-game proof: SKSE load and save, FOMOD installs through a real MO2 or Vortex, dialogue audio in game.
 - Python 3.11 runs only in CI.
-- Live skill drift left by design: two edited Hermes `profiles/skyrim` copies (kept without `-ReplaceEdited`), the Claude `housecarl` folder holding houseCARL's own server copy, and one edited top-level Claude copy of a houseCARL skill (`spid-authoring`, also reachable as `housecarl:spid-authoring`; the installer keeps edited copies). Doctor names each as a warning with its fix.
+- Live skill drift left by design: two edited Hermes `profiles/skyrim` copies (kept without `-ReplaceEdited`), the Claude `housecarl` folder holding houseCARL's own server copy. Doctor names each as a warning with its fix. On Claude houseCARL's plugin owns its skill names; the old top-level `spid-authoring` was retired in 6.19.6 (kept under `.skyrim-forge-skill-work\retired-*`).
 - houseCARL's own installer (`houseCARL-Setup.exe`) is not run by Forge.
 - Performance evidence is frame-time arithmetic on external captures; there is no automatic profiler.
 - FOMOD `SelectAny`, `SelectAtLeastOne` and `SelectAll` receipts are partial by design.
