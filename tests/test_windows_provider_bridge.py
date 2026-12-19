@@ -128,7 +128,11 @@ class WindowsProviderBridgeTests(unittest.TestCase):
                 folder.mkdir(parents=True)
             (profile / ".codex" / "config.toml").write_text('[mcp_servers.toolbox]\ncommand = "t.exe"\n', encoding="utf-8")
             (profile / ".grok" / "config.toml").write_text('[mcp_servers.other]\ncommand = "o.exe"\n', encoding="utf-8")
-            (profile / ".claude.json").write_text(json.dumps({"mcpServers": {"toolbox": {}}, "projects": {}}), encoding="utf-8")
+            # Lesson 2026-12-18 (c086): ~/.claude.json keeps one project per path spelling, and
+            # ConvertFrom-Json refuses keys that differ only in case; that read as "no toolbox".
+            (profile / ".claude.json").write_text(
+                '{"mcpServers": {"toolbox": {}}, "projects": {"Z:/Ai Models/x": {}, "Z:/Ai models/x": {}}}', encoding="utf-8"
+            )
             (profile / ".kimi-code" / "mcp.json").write_text(json.dumps({"mcpServers": {"keep": {}}, "toolbox": {}}), encoding="utf-8")
             (local / "hermes" / "config.yaml").write_text(
                 "model:\n  default: x\nmcp_servers:\n  context7:\n    command: c\n\n  toolbox:\n    command: t\n", encoding="utf-8"
@@ -137,8 +141,7 @@ class WindowsProviderBridgeTests(unittest.TestCase):
             probe.write_text(
                 "param($Script)\n"
                 "$ast = [System.Management.Automation.Language.Parser]::ParseFile($Script, [ref]$null, [ref]$null)\n"
-                "$fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Test-BundleToolboxServesForge' }, $true)\n"
-                "Invoke-Expression $fn.Extent.Text\n"
+                "foreach ($fn in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) { Invoke-Expression $fn.Extent.Text }\n"
                 "(@('Codex','Grok','Claude','Kimi','Hermes') | ForEach-Object { $_ + '=' + (Test-BundleToolboxServesForge -Name $_) }) -join ','\n",
                 encoding="utf-8",
             )
@@ -159,6 +162,46 @@ class WindowsProviderBridgeTests(unittest.TestCase):
             self.assertEqual(detect(), "Codex=True,Grok=False,Claude=True,Kimi=False,Hermes=True")
             catalog.unlink()
             self.assertEqual(detect(), none)
+
+    def test_deferred_claude_removes_only_this_installs_machine_wide_entry(self):
+        # Lesson 2026-12-18 (c086): 6.19.4 left a user-scope skyrim-forge in ~/.claude.json beside the
+        # bundle toolbox. With the toolbox serving Forge, this install's own entry goes; others stay.
+        with tempfile.TemporaryDirectory() as td:
+            temp = Path(td)
+            profile = temp / "profile"; profile.mkdir()
+            python = temp / "Forge" / ".venv" / "Scripts" / "python.exe"
+            config = profile / ".claude.json"
+            fake = temp / "claude.cmd"
+            remover = temp / "remove.py"
+            remover.write_text(
+                "import json, sys\n"
+                "p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))\n"
+                "assert sys.argv[2:] == ['mcp', 'remove', 'skyrim-forge', '-s', 'user'], sys.argv\n"
+                "d['mcpServers'].pop('skyrim-forge', None)\n"
+                "json.dump(d, open(p, 'w', encoding='utf-8'))\n", encoding="utf-8")
+            fake.write_text(f'@"{sys.executable}" "{remover}" "{config}" %*\r\n', encoding="ascii")
+            probe = temp / "probe.ps1"
+            probe.write_text(
+                "param($Script, $Fake, $Python)\n"
+                "$ErrorActionPreference = 'Stop'; $Yes = $true\n"
+                "$ast = [System.Management.Automation.Language.Parser]::ParseFile($Script, [ref]$null, [ref]$null)\n"
+                "foreach ($fn in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) { Invoke-Expression $fn.Extent.Text }\n"
+                "'removed=' + (Remove-ClaudeUserForgeEntry -Executable $Fake)\n",
+                encoding="utf-8",
+            )
+            env = os.environ.copy()
+            env.update({"USERPROFILE": str(profile)})
+            projects = '"projects": {"Z:/Ai Models/x": {}, "Z:/Ai models/x": {}}'
+            for command, removed in ((str(temp / "Other" / "python.exe"), "False"), (str(python), "True")):
+                config.write_text(
+                    '{"mcpServers": {"toolbox": {"command": "t.exe"}, "skyrim-forge": {"command": ' + json.dumps(command) + '}}, ' + projects + '}',
+                    encoding="utf-8")
+                result = self.run_script(probe, "-Script", str(ROOT / "Register-MCP.ps1"), "-Fake", str(fake), "-Python", str(python), env=env)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("removed=" + removed, result.stdout)
+                servers = json.loads(config.read_text(encoding="utf-8"))["mcpServers"]
+                self.assertIn("toolbox", servers)
+                self.assertEqual("skyrim-forge" in servers, removed == "False")
 
     def test_housecarl_discovery_reads_uabs_tool_roots(self):
         # UABS_TOOL_ROOTS is the shared "extra tool folders" hint the bundle and

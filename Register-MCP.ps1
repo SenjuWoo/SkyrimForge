@@ -52,6 +52,69 @@ function Resolve-ProviderCommand {
     return $null
 }
 
+function Get-JsonMcpServerCommands {
+    # Top-level mcpServers of a provider JSON config, as a case-sensitive name -> command map.
+    # ConvertFrom-Json refuses keys that differ only in case, and ~/.claude.json keeps one project
+    # entry per path spelling ('Z:/Ai Models/x' beside 'Z:/Ai models/x'). Before 6.19.6 that error
+    # read as "no toolbox" and Forge registered itself machine-wide beside the bundle toolbox.
+    param([string]$Raw)
+    # Dictionary's default comparer is ordinal: 'toolbox' and 'Toolbox' stay distinct.
+    $Result = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    if ($PSVersionTable.PSVersion.Major -ge 6) {
+        $Doc = [System.Text.Json.JsonDocument]::Parse($Raw)
+        try {
+            if ([string]$Doc.RootElement.ValueKind -ne 'Object') { return ,$Result }
+            foreach ($Top in $Doc.RootElement.EnumerateObject()) {
+                if ($Top.Name -cne 'mcpServers' -or [string]$Top.Value.ValueKind -ne 'Object') { continue }
+                foreach ($Server in $Top.Value.EnumerateObject()) {
+                    $Command = ''
+                    if ([string]$Server.Value.ValueKind -eq 'Object') {
+                        foreach ($Field in $Server.Value.EnumerateObject()) {
+                            if ($Field.Name -ceq 'command' -and [string]$Field.Value.ValueKind -eq 'String') { $Command = $Field.Value.GetString() }
+                        }
+                    }
+                    $Result[$Server.Name] = $Command
+                }
+            }
+        } finally { $Doc.Dispose() }
+        return ,$Result
+    }
+    Add-Type -AssemblyName System.Web.Extensions
+    $Serializer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $Serializer.MaxJsonLength = [int]::MaxValue
+    $Serializer.RecursionLimit = 1000
+    $Doc = $Serializer.DeserializeObject($Raw)
+    if ($Doc -is [System.Collections.Generic.Dictionary[string,object]] -and $Doc.ContainsKey('mcpServers') -and $Doc['mcpServers'] -is [System.Collections.Generic.Dictionary[string,object]]) {
+        $Servers = $Doc['mcpServers']
+        foreach ($Key in @($Servers.Keys)) {
+            $Entry = $Servers[$Key]
+            $Command = ''
+            if ($Entry -is [System.Collections.Generic.Dictionary[string,object]] -and $Entry.ContainsKey('command') -and $Entry['command'] -is [string]) { $Command = $Entry['command'] }
+            $Result[[string]$Key] = $Command
+        }
+    }
+    return ,$Result
+}
+
+function Remove-ClaudeUserForgeEntry {
+    # Where the bundle toolbox serves Forge, a user-scope skyrim-forge entry that starts this
+    # install's Python is this Forge's own leftover (written by 6.19.5 and earlier). Remove it with
+    # the Claude CLI; an entry that starts anything else is not this install's and stays.
+    param([string]$Executable)
+    $UserHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { [Environment]::GetFolderPath('UserProfile') }
+    $ConfigPath = Join-Path $UserHome '.claude.json'
+    if (-not $Executable -or -not (Test-Path -LiteralPath $ConfigPath -PathType Leaf)) { return $false }
+    $Servers = Get-JsonMcpServerCommands ([IO.File]::ReadAllText($ConfigPath))
+    if (-not $Servers.ContainsKey('skyrim-forge') -or -not $Servers['skyrim-forge']) { return $false }
+    try { $Same = [IO.Path]::GetFullPath($Servers['skyrim-forge']) -ieq [IO.Path]::GetFullPath($Python) } catch { $Same = $false }
+    if (-not $Same) { return $false }
+    if (-not (Ask -Text 'Remove this Forge''s machine-wide Claude MCP entry (the bundle toolbox serves Forge)?')) { return $false }
+    $ErrorActionPreference = 'Continue'
+    & $Executable mcp remove skyrim-forge -s user 2>&1 | Out-Null
+    $ErrorActionPreference = 'Stop'
+    return -not (Get-JsonMcpServerCommands ([IO.File]::ReadAllText($ConfigPath))).ContainsKey('skyrim-forge')
+}
+
 function Test-BundleToolboxServesForge {
     # Ultimate AI Starter Bundle contract: its toolbox MCP starts skyrim-forge on
     # demand inside Skyrim projects (catalog %LOCALAPPDATA%\Ultimate-AI-Starter-Bundle\
@@ -78,8 +141,7 @@ function Test-BundleToolboxServesForge {
     try {
         if ($Check.Kind -eq 'toml') { return [regex]::IsMatch($Raw, '(?m)^\[mcp_servers\.(?:toolbox|"toolbox")\]') }
         if ($Check.Kind -eq 'yaml') { return [regex]::IsMatch($Raw, '(?m)^mcp_servers:[ \t]*\r?\n(?:[ \t]+.*\r?\n|[ \t]*\r?\n)*?[ \t]+toolbox:[ \t]*\r?$') }
-        $Servers = ($Raw | ConvertFrom-Json).mcpServers
-        return [bool]($Servers -and $Servers.PSObject.Properties['toolbox'])
+        return (Get-JsonMcpServerCommands $Raw).ContainsKey('toolbox')
     } catch {
         # Unreadable provider config: register as before rather than guess.
         return $false
@@ -160,12 +222,18 @@ function Invoke-Registration {
         }
     }
     if (-not $Global -and (Test-BundleToolboxServesForge -Name $Name)) {
+        $Detail = 'Ultimate AI Starter Bundle toolbox starts Skyrim Forge on demand in Skyrim projects, and its installer removes global Forge entries; global registration skipped so the two installers do not undo each other. Rerun with -Global to register machine-wide anyway.'
+        if ($Name -eq 'Claude') {
+            try {
+                if (Remove-ClaudeUserForgeEntry -Executable $Executable) { $Detail += ' Removed this install''s earlier machine-wide skyrim-forge entry from ~/.claude.json.' }
+            } catch { $Detail += " Earlier machine-wide skyrim-forge entry not checked: $($_.Exception.Message)" }
+        }
         return [ordered]@{
             provider = $Name
             mode = 'toolbox'
             status = 'DEFERRED'
             command = $Executable
-            detail = 'Ultimate AI Starter Bundle toolbox starts Skyrim Forge on demand in Skyrim projects, and its installer removes global Forge entries; global registration skipped so the two installers do not undo each other. Rerun with -Global to register machine-wide anyway.'
+            detail = $Detail
         }
     }
     if (-not (Ask -Text "Register Skyrim Forge MCP with ${Name}?")) {

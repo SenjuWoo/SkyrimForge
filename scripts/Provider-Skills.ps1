@@ -78,6 +78,21 @@ function Get-ForgeHouseCarlSkillsSource {
     return $best
 }
 
+# SKILL.md digests of every copy Forge shipped of a skill it no longer ships (6.0.1-6.14.x).
+$ForgeFormerSkillDigestsPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'integrations\skyrim-pack\former-skill-digests.json'
+
+# True when the folder's SKILL.md is byte-for-byte one Forge shipped under that name: the copy is
+# Forge-installed even if files beside it were edited later.
+function Test-ForgeFormerSkillCopy {
+    param([string]$Name, [string]$Folder)
+    $skill = Join-Path $Folder 'SKILL.md'
+    if (-not (Test-Path -LiteralPath $ForgeFormerSkillDigestsPath -PathType Leaf) -or -not (Test-Path -LiteralPath $skill -PathType Leaf)) { return $false }
+    $doc = [IO.File]::ReadAllText($ForgeFormerSkillDigestsPath) | ConvertFrom-Json
+    if (-not $doc.skills.PSObject.Properties[$Name]) { return $false }
+    $hash = (Get-FileHash -LiteralPath $skill -Algorithm SHA256).Hash.ToLowerInvariant()
+    return @($doc.skills.$Name) -contains $hash
+}
+
 # Every provider skills folder Forge has installed into, read from its own ledgers.
 function Get-ForgeSkillLedgerTargets {
     $stateDir = Join-Path $env:LOCALAPPDATA 'Skyrim-Forge\managed-skills'
@@ -143,7 +158,11 @@ function Remove-ForgeOldSkillBackups {
 
 function Sync-ForgeProviderSkills {
     param([string]$Provider, [string]$Source, [string]$Descriptor, [string[]]$Skills, [switch]$Check, [string]$SkillsRoot,
-        [string[]]$Retire, [string]$Label='Skyrim', [switch]$ReplaceEdited)
+        [string[]]$Retire, [string]$Label='Skyrim', [switch]$ReplaceEdited,
+        # Names another owner already provides on this provider (houseCARL's plugin on Claude lists
+        # them as housecarl:<name>). A Forge-shipped top-level copy of one is retired even if edited,
+        # into a retired-<name>-<guid> folder beside the skills root that no prune touches.
+        [string[]]$Duplicate)
     $skillsRoot = if ($SkillsRoot) { [IO.Path]::GetFullPath($SkillsRoot) } else { [IO.Path]::GetFullPath((Get-ForgeProviderSkillsRoot $Provider)) }
     $stateRoot = Join-Path $env:LOCALAPPDATA 'Skyrim-Forge'
     $stateDir = Join-Path $stateRoot 'managed-skills'
@@ -241,6 +260,14 @@ function Sync-ForgeProviderSkills {
                     $changes.Add($change)
                     [void]$owned.Remove($oldName); [void]$preserved.Remove($oldName)
                     Write-Host "Retired Forge skill $oldName moved to $backup."
+                } elseif ($Duplicate -contains $oldName -and (Test-ForgeFormerSkillCopy -Name $oldName -Folder $oldTarget)) {
+                    if ($Check) { throw "Forge-installed duplicate of housecarl:${oldName} needs retirement: $oldTarget" }
+                    $retired = Join-Path $work ('retired-' + $oldName + '-' + [guid]::NewGuid().ToString('N'))
+                    $change = [pscustomobject]@{ Target=$oldTarget; Backup=$retired; HadOriginal=$true; Swapped=$false }
+                    Move-Item -LiteralPath $oldTarget -Destination $retired
+                    $changes.Add($change)
+                    [void]$owned.Remove($oldName); [void]$preserved.Remove($oldName)
+                    Write-Host "Retired duplicate $oldName (an older Forge copy; houseCARL's plugin provides housecarl:$oldName). Its files, edits included, are kept at $retired."
                 } elseif (-not $Check) {
                     [void]$owned.Remove($oldName)
                     $preserved[$oldName] = $oldDigest

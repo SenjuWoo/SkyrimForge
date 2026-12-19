@@ -76,6 +76,55 @@ function Update-HouseCarlPluginPayload([string]$PayloadRoot,[string]$Root,[strin
         throw
     }
 }
+# Replaced houseCARL files are kept in Forge's state folder, never beside the server. houseCARL's root
+# is often a provider skills folder (~\.claude\skills\housecarl), and until 6.19.6 every update left a
+# full .housecarl-backup-* / .housecarl-plugin-backup-* copy there for the provider to index.
+function Get-HouseCarlBackupStore { return (Join-Path $env:LOCALAPPDATA 'Skyrim-Forge\backups\housecarl') }
+function Move-HouseCarlBackupsOut([string]$Root,[string]$Store) {
+    # Swaps still rename inside the root (same volume, so they stay atomic); afterwards every backup
+    # there moves to the store, stamped by the folder's own time so older content sorts older, and
+    # abandoned stage folders go. Only exact names this installer writes are touched; links are left.
+    $moved=@()
+    if (-not $Root -or -not (Test-Path -LiteralPath $Root -PathType Container)) { return $moved }
+    foreach ($dir in @(Get-ChildItem -LiteralPath $Root -Directory -Force -ErrorAction SilentlyContinue)) {
+        if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        if ($dir.Name -cmatch '^\.housecarl-stage-[0-9a-f]{32}$') { Remove-Item -LiteralPath $dir.FullName -Recurse -Force; continue }
+        if ($dir.Name -cmatch '^\.housecarl-backup-[0-9a-f]{32}$') { $kind='server' }
+        elseif ($dir.Name -cmatch '^\.housecarl-plugin-backup-[0-9a-f]{32}$') { $kind='plugin' }
+        else { continue }
+        New-Item -ItemType Directory -Force -Path $Store | Out-Null
+        $target=Join-Path $Store ($kind+'-'+$dir.LastWriteTimeUtc.ToString('yyyyMMddTHHmmss')+'-'+[guid]::NewGuid().ToString('N'))
+        if ([IO.Path]::GetPathRoot($dir.FullName) -ieq [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($Store))) {
+            Move-Item -LiteralPath $dir.FullName -Destination $target
+        } else {
+            # Across volumes a folder cannot be renamed: copy, then delete the original.
+            Copy-Item -LiteralPath $dir.FullName -Destination $target -Recurse
+            Remove-Item -LiteralPath $dir.FullName -Recurse -Force
+        }
+        $moved+=$target
+    }
+    return $moved
+}
+function Remove-HouseCarlOldBackups([string]$Store,[int]$Retain=1) {
+    # Keep the newest $Retain backups of each kind (server, plugin); one rollback, not one per update.
+    $removed=@()
+    if (-not $Store -or -not (Test-Path -LiteralPath $Store -PathType Container)) { return $removed }
+    $groups=@{}
+    foreach ($dir in @(Get-ChildItem -LiteralPath $Store -Directory -Force -ErrorAction SilentlyContinue)) {
+        if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        if ($dir.Name -cnotmatch '^(server|plugin)-(\d{8}T\d{6})-[0-9a-f]{32}$') { continue }
+        $kind=$Matches[1]
+        if (-not $groups.ContainsKey($kind)) { $groups[$kind]=New-Object 'System.Collections.Generic.List[object]' }
+        $groups[$kind].Add([pscustomobject]@{dir=$dir;stamp=$Matches[2]})
+    }
+    foreach ($kind in @($groups.Keys)) {
+        foreach ($old in @($groups[$kind] | Sort-Object stamp -Descending | Select-Object -Skip $Retain)) {
+            try { Remove-Item -LiteralPath $old.dir.FullName -Recurse -Force -ErrorAction Stop; $removed+=$old.dir.FullName }
+            catch { Write-Warning "Old houseCARL backup left in place: $($old.dir.FullName): $($_.Exception.Message)" }
+        }
+    }
+    return $removed
+}
 $candidatePaths=Get-HouseCarlCandidates -McpPaths @($env:HOUSECARL_MCP,[Environment]::GetEnvironmentVariable('HOUSECARL_MCP','User')) -Roots @($env:HOUSECARL_ROOT,[Environment]::GetEnvironmentVariable('HOUSECARL_ROOT','User'),(Join-Path $env:LOCALAPPDATA 'houseCARL'))
 $found=@(Get-HouseCarlCandidateVersions $candidatePaths)
 $existing=@($found | Sort-Object version -Descending) | Select-Object -First 1
@@ -96,6 +145,9 @@ if ($CheckOnly) {
     if ($stale.Count) {
         $names=($stale | ForEach-Object { "$($_.path) ($($_.version))" }) -join '; '
         throw "Stale houseCARL copies beside the verified $($existing.version) server: $names. A session resolving one of those first calls tools this server does not expose. Remove or upgrade each stale copy, then rerun."
+    }
+    foreach ($dir in @(Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -cmatch '^\.housecarl-(plugin-)?(backup|stage)-[0-9a-f]{32}$' })) {
+        Write-Warning "houseCARL backup copy inside the houseCARL folder: $($dir.FullName). Rerun Install-HouseCarl.ps1 to move it to $(Get-HouseCarlBackupStore)."
     }
     if ($stalePlugin) { throw "houseCARL plugin files $pluginVersion are older than server $($existing.version); their skills can name tools the server refuses. Rerun Install-HouseCarl.ps1." }
     $pluginNote=if ($pluginVersion) { "; plugin $pluginVersion" } else { '' }
@@ -141,13 +193,13 @@ try {
             }
             throw
         }
-        Write-Host "houseCARL $version installed; last good server retained at $backup"
+        Write-Host "houseCARL $version installed; the last good server moves to $(Get-HouseCarlBackupStore)"
     }
     if ($needPlugin) {
         $payloadRoot=Split-Path -Parent $payload[0].DirectoryName
         $pluginBackup=Join-Path $root ('.housecarl-plugin-backup-'+[guid]::NewGuid().ToString('N'))
         Update-HouseCarlPluginPayload -PayloadRoot $payloadRoot -Root $root -Backup $pluginBackup
-        Write-Host "houseCARL $version plugin files installed; previous files retained at $pluginBackup"
+        Write-Host "houseCARL $version plugin files installed; the previous files move to $(Get-HouseCarlBackupStore)"
     }
     if (-not ($needServer -or $needPlugin)) { Write-Host "houseCARL $($existing.version) kept: $root" }
     [Environment]::SetEnvironmentVariable('HOUSECARL_ROOT',$root,'User')
@@ -170,6 +222,14 @@ try {
     } catch { Write-Warning "houseCARL failure log unavailable: $($_.Exception.Message)" }
     throw $failure
 } finally {
+    # Runs after success and after a rolled-back failure alike; retention never fails the install.
+    try {
+        $store=Get-HouseCarlBackupStore
+        if (Test-Path -LiteralPath $root -PathType Container) { $null=Initialize-ForgeRealAppDataDir -Path $store }
+        $movedOut=@(Move-HouseCarlBackupsOut -Root $root -Store $store)
+        $prunedOld=@(Remove-HouseCarlOldBackups -Store $store -Retain 1)
+        if ($movedOut.Count -or $prunedOld.Count) { Write-Host "houseCARL backups: $($movedOut.Count) moved out of $root to $store; $($prunedOld.Count) older removed (newest of each kind kept)." }
+    } catch { Write-Warning "houseCARL backup retention skipped: $($_.Exception.Message)" }
     $workRoot=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Skyrim-Forge\housecarl-work'))+'\'
     if ([IO.Path]::GetFullPath($work).StartsWith($workRoot,[StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $work)) { Remove-Item -LiteralPath $work -Recurse -Force }
 }

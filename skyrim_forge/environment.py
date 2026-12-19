@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -308,6 +309,33 @@ def skill_digest(folder: Path) -> str:
     return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()
 
 
+_HOUSECARL_BACKUP = re.compile(r"\.housecarl-(?:plugin-)?(?:backup|stage)-[0-9a-f]{32}")
+
+
+def _child_dirs(folder: Path) -> list[Path]:
+    try:
+        return [child for child in folder.iterdir() if child.is_dir() and not child.is_symlink()]
+    except OSError:
+        return []
+
+
+def _file_sha256(path: Path) -> str:
+    import hashlib
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def _former_skill_digests(pack: Path) -> dict[str, frozenset[str]]:
+    """SKILL.md digests of every copy Forge shipped of a skill it no longer ships (former-skill-digests.json)."""
+    try:
+        doc = json.loads((pack.parent / "former-skill-digests.json").read_text(encoding="utf-8"))
+        return {str(name): frozenset(str(item).lower() for item in values) for name, values in doc.get("skills", {}).items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
 def _skill_ledgers() -> list[dict[str, Any]]:
     """The installer's ownership ledgers (scripts/Provider-Skills.ps1): one per provider skills folder."""
     local = os.environ.get("LOCALAPPDATA")
@@ -358,9 +386,29 @@ def _skill_checks(pack: Path | None = None, ledgers: list[dict[str, Any]] | None
         twice = sorted(folder.name for folder in nested.iterdir()
                        if (folder / "SKILL.md").is_file() and (root / folder.name / "SKILL.md").is_file()) if nested.is_dir() else []
         if twice:
+            # houseCARL's plugin owns these names; a top-level copy Forge once shipped is retired by
+            # the installer (edited or not, kept recoverable), anything else is the user's to remove.
+            former = _former_skill_digests(pack)
+            ours = [skill for skill in twice if _file_sha256(root / skill / "SKILL.md") in former.get(skill, ())]
+            theirs = [skill for skill in twice if skill not in ours]
+            fixes = []
+            if ours:
+                fixes.append(f"Run Install-Skyrim-Pack.ps1 -Provider {provider} from the Forge install folder: it moves the "
+                             f"Forge-shipped top-level cop{'y' if len(ours) == 1 else 'ies'} ({', '.join(ours[:5])}) to "
+                             f"{root.parent / '.skyrim-forge-skill-work'}\\retired-<name>-*, edits included")
+            if theirs:
+                fixes.append(f"remove or rename the top-level {', '.join(theirs[:5])} by hand (Forge never shipped "
+                             f"{'it' if len(theirs) == 1 else 'them'}); housecarl:<name> is the current copy")
             checks.append(_check(f"{name}:housecarl", "WARN",
                                  f"{len(twice)} houseCARL skill(s) listed twice, top-level and as housecarl:<name>: " + ", ".join(twice[:5]),
-                                 f"Run Install-Skyrim-Pack.ps1 -Provider {provider} (it retires unedited Forge-installed top-level copies); remove edited ones by hand"))
+                                 "; ".join(fixes)))
+        leftovers = sorted(str(folder) for owner in _child_dirs(root) for folder in _child_dirs(owner)
+                           if _HOUSECARL_BACKUP.fullmatch(folder.name))
+        if leftovers:
+            checks.append(_check(f"{name}:housecarl-backups", "WARN",
+                                 f"{len(leftovers)} houseCARL backup or stage folder(s) inside the skills folder: " + ", ".join(leftovers[:3]),
+                                 "Run Install-HouseCarl.ps1 from the Forge install folder: it moves them to "
+                                 "%LOCALAPPDATA%\\Skyrim-Forge\\backups\\housecarl and keeps the newest of each kind"))
         drifted, missing = [], []
         for skill, digest in source.items():
             target = root / skill
