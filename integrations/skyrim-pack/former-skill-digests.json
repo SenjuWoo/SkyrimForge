@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "purpose": "SHA-256 of every SKILL.md Forge shipped for a skill it no longer ships (LF and CRLF forms). A provider copy whose SKILL.md matches is a Forge-installed copy even when other files in it were edited; the pack installer uses this to retire top-level duplicates of houseCARL's own plugin skills.",
+  "source": "git history of integrations/skyrim-pack/skills/<name>/SKILL.md up to 6.15.0, when these skills moved to houseCARL's release",
+  "skills": {
+    "kid-authoring": [
+      "9956690d07d60d900c26191e44cb75e827bcdcb3daea0119c85cccf90353d59c",
+      "f67ece6f55153b03cf561d1f80774a50bf1f34fb7a1ef04ddc2cec02f23b6257"
+    ],
+    "mutagen-reference": [
+      "127bad9754357ac68ad1c079348fa03f1c9500e8fab11d92676021850a2bb62e",
+      "6500599d99fdd5116661066f77c39265d82c2b6aa2547e0dbf497f7f1d35eb32",
+      "88af0eb41786a3f5a574e1817a9c6942229073fbf882d7b8ca61a90eb2122288",
+      "afdeb80633159dd672a4bce3d99ca083b5db6f6e565b0a1510924209f739e4c7"
+    ],
+    "oar-authoring": [
+      "86e2f9e64cb96876aa6dbf5731703d99899ec852d1e68f93687890859efe081c",
+      "ebbff768560f00cf755728e7c0387dcb5168d1937bf5a882934f675e69c9a438"
+    ],
+    "papyrus-reference": [
+      "1e613ae430dbc6733cc920ad9674ce3262267624462321039690d32d3918111e",
+      "e13bf4aa4cc8e59320862155dc4ae9cd4caa591c24d82ff49669c09eb8a4714c"
+    ],
+    "skse-plugin-authoring": [
+      "27b0a07c1516c01ed4bd3eaba3e3332ae848613b7d245f594c6baf11336a25e6",
+      "bfb6527b3e590cc6749f5da758c94ee930bf581abdbf86364806d6b7e04e3591"
+    ],
+    "skypatcher-authoring": [
+      "11fc80a9f7642f1ae72ecde0d521dbf794c76a260395649a852a2a9693f67669",
+      "481a11c22cfa67b3d7ccd3644692f4f91a5bf0ded0c0df171cebe26321943189",
+      "9b429430d69f22b6f5dbc15805b64b486053a28adccb308030e450c73f67edcd",
+      "c8b4bf1506e4ef7429dbdcffc20459850ff2f70417b68569c3b5eabd618d0c87"
+    ],
+    "spid-authoring": [
+      "db59deb6d288fbd29cc844eaf0509fc770900ffc39146715a2b26073551b4352",
+      "ef174b639239f947622eaf189ad03c09e86271f2a5fb25d19cf87c231917a816"
+    ]
+  }
+}

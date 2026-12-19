@@ -165,8 +165,38 @@ class DoctorGroupTests(unittest.TestCase):
         self.assertIn("1 houseCARL skill(s) listed twice", twice["detail"])
         self.assertIn("kid-authoring", twice["detail"])
         self.assertNotIn("spid-authoring", twice["detail"])
-        self.assertIn("Install-Skyrim-Pack.ps1 -Provider Claude", twice["fix"])
+        # Forge never shipped this SKILL.md: removing it is the user's call.
+        self.assertIn("remove or rename the top-level kid-authoring by hand", twice["fix"])
         self.assertEqual(next(row for row in rows if row["check"] == "skills:claude")["status"], "PASS")
+        # Lesson 2026-12-18 (7065): a copy whose SKILL.md Forge shipped is the installer's to retire.
+        import hashlib
+        (self.base / "former-skill-digests.json").write_text(json.dumps(
+            {"schema": 1, "skills": {"spid-authoring": [hashlib.sha256(b"forge 6.0.1\n").hexdigest()]}}), encoding="utf-8")
+        old = self._skill(home, "spid-authoring", "x")
+        (old / "SKILL.md").write_bytes(b"forge 6.0.1\n")
+        (old / "edited.py").write_text("# edited later\n", encoding="utf-8")
+        rows = _skill_checks(pack, [{"schema": 1, "provider": "Claude", "skills_dir": str(home)}])
+        twice = next(row for row in rows if row["check"] == "skills:claude:housecarl")
+        self.assertIn("2 houseCARL skill(s) listed twice", twice["detail"])
+        self.assertIn("Install-Skyrim-Pack.ps1 -Provider Claude", twice["fix"])
+        self.assertIn("(spid-authoring)", twice["fix"])
+        self.assertIn("retired-<name>", twice["fix"])
+        self.assertNotIn("housecarl-backups", {row["check"].split(":")[-1] for row in rows})
+
+    def test_housecarl_backups_inside_a_skills_folder_are_reported(self) -> None:
+        # Lesson 2026-12-18 (4310): update backups sat in ~/.claude/skills/housecarl.
+        pack = self.base / "pack"
+        self._skill(pack, "alpha", "x\n")
+        home = self.base / "claude" / "skills"
+        self._skill(home, "alpha", "x\n")
+        (home / "housecarl" / (".housecarl-backup-" + "a" * 32)).mkdir(parents=True)
+        (home / "housecarl" / (".housecarl-plugin-backup-" + "b" * 32)).mkdir()
+        (home / "housecarl" / ".housecarl-backup-notours").mkdir()
+        rows = _skill_checks(pack, [{"schema": 1, "provider": "Claude", "skills_dir": str(home)}])
+        row = next(row for row in rows if row["check"] == "skills:claude:housecarl-backups")
+        self.assertEqual(row["status"], "WARN")
+        self.assertIn("2 houseCARL backup or stage folder(s)", row["detail"])
+        self.assertIn("Install-HouseCarl.ps1", row["fix"])
 
     def test_matching_skills_pass_and_no_ledger_is_optional(self) -> None:
         pack = self.base / "pack"

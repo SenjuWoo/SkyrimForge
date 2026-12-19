@@ -303,6 +303,39 @@ function Move-Item {
         self.good(self.run_install('Codex'))
         self.assertTrue((self.user / '.agents/skills/kid-authoring/SKILL.md').is_file())
 
+    def test_edited_forge_copy_beside_the_claude_plugin_is_retired_recoverably(self):
+        # Lesson 2026-12-18 (7065): Claude listed spid-authoring twice, the old top-level Forge copy
+        # (its validator edited later) and housecarl:spid-authoring. houseCARL's plugin owns the name.
+        import hashlib
+        shipped = b'Forge 6.0.1 spid-authoring\n'
+        digests = self.root / 'integrations/skyrim-pack/former-skill-digests.json'
+        digests.write_text(json.dumps({'schema': 1, 'skills': {'spid-authoring': [hashlib.sha256(shipped).hexdigest()]}}), encoding='utf-8')
+        old = self.claude / 'skills/spid-authoring'
+        (old / 'scripts').mkdir(parents=True)
+        (old / 'SKILL.md').write_bytes(shipped)
+        (old / 'scripts/validate_spid.py').write_text('# edited later\n', encoding='utf-8')
+        mine = self.claude / 'skills/kid-authoring'
+        mine.mkdir(parents=True)
+        (mine / 'SKILL.md').write_text('my own kid notes\n', encoding='utf-8')
+        for name in ('spid-authoring', 'kid-authoring'):
+            self.housecarl_skill(name, 'houseCARL 2.2.3 skill\n')
+            nested = self.claude / 'skills/housecarl/skills' / name
+            nested.mkdir(parents=True)
+            (nested / 'SKILL.md').write_text('houseCARL 2.2.3 skill\n', encoding='utf-8')
+        result = self.run_install()
+        self.good(result)
+        self.assertFalse(old.exists(), result.stdout)
+        self.assertIn('Retired duplicate spid-authoring', result.stdout)
+        retired = list((self.claude / '.skyrim-forge-skill-work').glob('retired-spid-authoring-*'))
+        self.assertEqual(len(retired), 1)
+        self.assertEqual((retired[0] / 'scripts/validate_spid.py').read_text(encoding='utf-8'), '# edited later\n')
+        # A copy Forge never shipped is the user's: it stays (doctor names it).
+        self.assertEqual((mine / 'SKILL.md').read_text(encoding='utf-8'), 'my own kid notes\n')
+        ledger = json.loads(next((self.local / 'Skyrim-Forge/managed-skills').glob('claude-*.json')).read_text(encoding='utf-8'))
+        self.assertNotIn('spid-authoring', [row['name'] for row in ledger['skills'] + ledger['preserved']])
+        self.good(self.run_install())
+        self.assertEqual(len(list((self.claude / '.skyrim-forge-skill-work').glob('retired-spid-authoring-*'))), 1)
+
     def test_single_skill_install_leaves_housecarl_skills_alone(self):
         self.housecarl_skill('kid-authoring', 'houseCARL 2.2.1 skill\n')
         self.good(self.run_install(script='Install-Forge-Skill.ps1'))

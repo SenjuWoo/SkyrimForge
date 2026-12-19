@@ -364,6 +364,33 @@ Write-Host 'SURVIVED'
         result=self.run_ps(script); self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         self.assertIn('SURVIVED',result.stdout); self.assertIn('patch update skipped',result.stdout)
 
+    def test_update_started_from_inside_the_install_folder_moves_out_and_succeeds(self):
+        # Lesson 2026-12-18 (2a17): powershell -File .\Update-Forge.ps1 with the working directory
+        # inside the install folder held it open and the swap failed 'item is in use' after the download.
+        nested=self.owner/'owned'
+        result=subprocess.run([str(PS),'-NoProfile','-ExecutionPolicy','Bypass','-File',str(ROOT/'Update-Forge.ps1'),
+                               '-Root',str(self.owner),'-Archive',str(self.archive),'-ReleaseVersion','9.0.0','-Sha256',self.sha,'-SkipSetup'],
+                              cwd=str(nested),env=self.env,capture_output=True,text=True,timeout=45)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertIn('Working directory moved out of the install folder',result.stdout)
+        self.assertEqual((self.owner/'owner.txt').read_text(),'9.0.0')
+
+    def test_another_process_holding_the_install_folder_fails_fast_with_the_fix(self):
+        holder=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)'],cwd=str(self.owner/'owned'))
+        self.addCleanup(holder.wait)
+        self.addCleanup(holder.kill)
+        time.sleep(0.5)
+        result=self.update()
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('in use by another process',result.stderr)
+        self.assertIn('change directory to a folder outside it',result.stderr)
+        self.assertIn('Nothing was changed',result.stderr)
+        self.assertNotIn('Cannot move item',result.stderr)
+        self.assertEqual((self.owner/'owner.txt').read_text(),'8.0.0')
+        self.assertFalse(list(self.base.glob('.forge-backup-*')))
+        self.assertFalse(list(self.base.glob('*.forge-probe-*')))
+        self.assertFalse(list(self.base.glob('.forge-stage-*')))
+
     def test_owner_swap_failure_restores_the_complete_previous_root(self):
         script=self.base/'fault.ps1'
         script.write_text(r'''$ErrorActionPreference='Stop'

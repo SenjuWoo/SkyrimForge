@@ -107,6 +107,55 @@ if($stale.Count -ne 1 -or $stale[0].path -ne 'C:\hc\old\server\housecarl-mcp.exe
                                     env=env, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows path fixture')
+    def test_housecarl_backups_leave_the_skills_folder_and_only_the_newest_stays(self):
+        # Lesson 2026-12-18 (4310): ~/.claude/skills/housecarl held 3 x 46 MB server and 3 x 6 MB
+        # plugin backups, all indexed by the provider. They move to Forge's state folder; one of each stays.
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            root = base / 'skills' / 'housecarl'
+            (root / 'server').mkdir(parents=True)
+            (root / 'server/housecarl-mcp.exe').write_bytes(b'live')
+            (root / 'skills/a').mkdir(parents=True)
+            (root / 'notes').mkdir()
+            ages = {}
+            for index, (prefix, label) in enumerate((('.housecarl-backup-', 'server1'), ('.housecarl-backup-', 'server2'),
+                                                     ('.housecarl-plugin-backup-', 'plugin1'), ('.housecarl-plugin-backup-', 'plugin2'),
+                                                     ('.housecarl-stage-', 'stage'))):
+                folder = root / (prefix + f'{index:032x}')
+                folder.mkdir()
+                (folder / 'payload.txt').write_text(label, encoding='utf-8')
+                stamp = 1_700_000_000 + index * 86400 * (1 if label.endswith('2') else -1)
+                os.utime(folder, (stamp, stamp))
+                ages[label] = stamp
+            # Pre-existing store entries: an older server backup the prune must remove.
+            store = base / 'local' / 'Skyrim-Forge' / 'backups' / 'housecarl'
+            (store / ('server-20200101T000000-' + 'f' * 32)).mkdir(parents=True)
+            (store / 'unrelated').mkdir()
+            script = base / 'test.ps1'
+            script.write_text(r"""$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile($env:HC_SOURCE,[ref]$tokens,[ref]$errors)
+if($errors.Count){throw ($errors|Out-String)}
+foreach($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$false)){Invoke-Expression $fn.Extent.Text}
+$store=Get-HouseCarlBackupStore
+if($store -ne (Join-Path $env:LOCALAPPDATA 'Skyrim-Forge\backups\housecarl')){throw "store is $store"}
+$moved=@(Move-HouseCarlBackupsOut -Root $env:HC_ROOT -Store $store)
+if($moved.Count -ne 4){throw "moved $($moved.Count)"}
+$removed=@(Remove-HouseCarlOldBackups -Store $store -Retain 1)
+if($removed.Count -ne 3){throw "removed $($removed.Count)"}
+""", encoding='utf-8')
+            env = dict(os.environ, HC_SOURCE=str(ROOT / 'Install-HouseCarl.ps1'), HC_ROOT=str(root), LOCALAPPDATA=str(base / 'local'))
+            result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)],
+                                    env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(sorted(p.name for p in root.iterdir()), ['notes', 'server', 'skills'])
+            self.assertEqual((root / 'server/housecarl-mcp.exe').read_bytes(), b'live')
+            kept = sorted(p for p in store.iterdir() if p.name != 'unrelated')
+            self.assertEqual([p.name.split('-')[0] for p in kept], ['plugin', 'server'])
+            self.assertEqual(sorted((p / 'payload.txt').read_text(encoding='utf-8') for p in kept), ['plugin2', 'server2'])
+            self.assertTrue((store / 'unrelated').is_dir(), 'only names this installer writes are pruned')
+
     @unittest.skipUnless(os.name == 'nt', 'Windows file locking fixture')
     def test_housecarl_plugin_rollback_removes_added_items_and_bad_manifest_is_stale(self):
         with tempfile.TemporaryDirectory() as td:

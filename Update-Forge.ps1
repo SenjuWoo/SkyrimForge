@@ -17,6 +17,41 @@ if (-not (Test-Path -LiteralPath $ForgeAppDataHelper -PathType Leaf)) { throw "F
 if (-not $Root) { $Root=if($env:SKYRIM_FORGE_ROOT) {$env:SKYRIM_FORGE_ROOT} else {$PSScriptRoot} }
 $Root=[IO.Path]::GetFullPath($Root).TrimEnd('\')
 if ($Root -eq [IO.Path]::GetPathRoot($Root).TrimEnd('\')) { throw 'Refusing drive-root update.' }
+# A process whose working directory is inside the install folder holds it open, and the swap below
+# then fails with a raw 'item is in use' after the whole download. This process leaves the folder
+# itself; another process holding it is found before any download by Assert-ForgeRootMovable.
+function Test-ForgePathInside([string]$Path,[string]$Folder) {
+    if (-not $Path) { return $false }
+    try { $full=[IO.Path]::GetFullPath($Path).TrimEnd('\') } catch { return $false }
+    return ($full -ieq $Folder) -or $full.StartsWith($Folder+'\',[StringComparison]::OrdinalIgnoreCase)
+}
+function Get-ForgeRootInUseMessage([string]$Root) {
+    $holders=@()
+    try {
+        $holders=@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID -and $_.Path -and (Test-ForgePathInside $_.Path $Root) } |
+            ForEach-Object { "$($_.ProcessName) (pid $($_.Id))" } | Select-Object -First 8)
+    } catch { $holders=@() }
+    $running=if ($holders.Count) { ' Programs running from it: '+($holders -join ', ')+'.' } else { '' }
+    return "The Forge install folder is in use by another process, so the update cannot swap it: $Root. The usual cause is a shell or terminal whose working directory is inside that folder.$running Fix: change directory to a folder outside it (for example: cd `"$env:TEMP`"), close Explorer windows and programs started from it (a running forge MCP server included), then rerun Update-Forge.ps1. Nothing was changed."
+}
+function Assert-ForgeRootMovable([string]$Root) {
+    # The swap is a directory rename; a rename there and back proves it can happen now, in milliseconds.
+    $probe=$Root+'.forge-probe-'+[guid]::NewGuid().ToString('N')
+    try { [IO.Directory]::Move($Root,$probe) }
+    catch [IO.IOException] { throw (Get-ForgeRootInUseMessage $Root) }
+    catch [UnauthorizedAccessException] { throw (Get-ForgeRootInUseMessage $Root) }
+    for ($attempt=0; ; $attempt++) {
+        try { [IO.Directory]::Move($probe,$Root); return }
+        catch { if ($attempt -ge 20) { throw "Forge install folder probe could not be renamed back: rename $probe to $Root by hand. $($_.Exception.Message)" }; Start-Sleep -Milliseconds 250 }
+    }
+}
+$rootParent=Split-Path -Parent $Root
+if (Test-ForgePathInside ([Environment]::CurrentDirectory) $Root) { [Environment]::CurrentDirectory=$rootParent }
+$location=Get-Location
+if ($location.Provider.Name -eq 'FileSystem' -and (Test-ForgePathInside $location.ProviderPath $Root)) {
+    Set-Location -LiteralPath $rootParent
+    Write-Host "Working directory moved out of the install folder to $rootParent for the update."
+}
 # Reject linked/game paths before even creating the sibling lock.
 $ancestor=Get-Item -LiteralPath $Root
 while($ancestor) {
@@ -111,6 +146,8 @@ try {
             Write-Host "Forge $current already matches the verified owner payload."
             return
         }
+        # Before any download: a folder held open fails here in milliseconds with the fix, not at the swap.
+        Assert-ForgeRootMovable $Root
         New-Item -ItemType Directory -Force -Path $work | Out-Null
         $null=Initialize-ForgeRealAppDataDir -Path $logs
         if ($SourceDir) { $payload=$SourceDir } else {
@@ -204,7 +241,9 @@ try {
         foreach($file in @($manifest.files)) {
             if ((Get-FileHash -LiteralPath (Join-Path $stage $file.path) -Algorithm SHA256).Hash -ine $file.sha256) { throw "Staged release verification failed: $($file.path)" }
         }
-        Move-Item -LiteralPath $Root -Destination $backup; $originalMoved=$true
+        try { Move-Item -LiteralPath $Root -Destination $backup }
+        catch { if ((Test-Path -LiteralPath $Root) -and ($_.Exception -is [IO.IOException] -or $_.Exception -is [UnauthorizedAccessException])) { throw (Get-ForgeRootInUseMessage $Root) }; throw }
+        $originalMoved=$true
         Move-Item -LiteralPath $stage -Destination $Root; $swapped=$true
         foreach($relative in $private) {
             $destination=Join-Path $Root $relative

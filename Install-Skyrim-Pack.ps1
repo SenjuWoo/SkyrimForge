@@ -32,7 +32,7 @@ foreach($name in $selected) {
     foreach($skillsRoot in $roots) {
         # Claude already lists houseCARL's plugin skills as housecarl:<name>; never add a second copy.
         $plugin=if($whole) { @(Get-ForgeHouseCarlPluginSkillNames -Provider $name -SkillsRoot $skillsRoot) } else { @() }
-        Sync-ForgeProviderSkills -Provider $name -Source $source -Descriptor $descriptor -Skills $Skills -SkillsRoot $skillsRoot -Retire (@($retire) + $plugin) -Check:$Check -ReplaceEdited:$ReplaceEdited
+        Sync-ForgeProviderSkills -Provider $name -Source $source -Descriptor $descriptor -Skills $Skills -SkillsRoot $skillsRoot -Retire (@($retire) + $plugin) -Duplicate $plugin -Check:$Check -ReplaceEdited:$ReplaceEdited
         if ($whole) { $null = Sync-ForgeHouseCarlSkills -Provider $name -SkillsRoot $skillsRoot -Check:$Check -ReplaceEdited:$ReplaceEdited -Exclude $plugin }
     }
 }
