@@ -99,14 +99,17 @@ def release_state(version: str, root: Path = ROOT) -> tuple[str, str]:
         return "UNRELEASED", tag
     tag_sha = tagged.stdout.strip()
     head = _git(root, "rev-parse", "HEAD").stdout.strip()
-    if tag_sha == head:
-        return "TAGGED", tag_sha
     if _git(root, "merge-base", "--is-ancestor", tag_sha, head).returncode != 0:
         return "FOREIGN_TAG", f"{tag} -> {tag_sha[:12]} is not in HEAD's history"
-    changed = _git(root, "diff", "--name-only", f"{tag_sha}..{head}").stdout.splitlines()
+    # Against the working tree, not HEAD: a run before the commit gives the verdict CI gives after it
+    # (6.20.0: a local PASS on uncommitted edits, then a red preflight job on the pushed commit).
+    changed = sorted({*_git(root, "diff", "--name-only", tag_sha).stdout.splitlines(),
+                      *_git(root, "ls-files", "--others", "--exclude-standard").stdout.splitlines()})
+    if tag_sha == head and not changed:
+        return "TAGGED", tag_sha
     product = [name for name in changed if name not in EVIDENCE and not name.startswith("docs/")]
     if product:
-        return "STALE_VERSION", f"{len(product)} product file(s) after {tag}: {', '.join(product[:5])}"
+        return "STALE_VERSION", f"{len(product)} product file(s) after {tag}: {', '.join(product[:5])}; bump first: scripts/bump_version.py X.Y.Z"
     return "POST_RELEASE", f"{len(changed)} documentation/evidence file(s) after {tag}"
 
 

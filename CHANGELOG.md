@@ -1,3 +1,9 @@
+## 6.20.1 (2026-12-22)
+
+- Fixed: `scripts/preflight.py` said PASS on uncommitted changes to an already released version, and CI then failed the pushed commit. It now gives the same answer before the commit and names the bump command.
+- Fixed: the test that holds the install folder open could fail while deleting its temp folder, because Python's launcher ends before the process that holds the folder. The holder now leaves by itself and the test waits for it.
+- Changed: `RELEASING.md` names the manifest refresh that follows the release record.
+
 ## 6.20.0 (2026-12-22)
 
 - Fixed: configs for the current frameworks land where the game reads them. KID 5, Base Object Swapper 4, Anim Object Swapper 3 and Crafting Recipe Distributor 5 load only from their own folder under `Data` (`KeywordItemDistributor`, `BaseObjectSwapper`, ...). `framework-build` has new `kid-5.0` and `bos-4.0` profiles that write there, `lint` and `check` warn about a config left in the old place, and the skills say the same. The older profiles stay for older versions.

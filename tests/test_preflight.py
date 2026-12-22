@@ -62,6 +62,16 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(state, "STALE_VERSION")
         self.assertIn("skyrim_forge/code.py", detail)
 
+    def test_uncommitted_product_change_gets_the_verdict_ci_gives_after_the_commit(self) -> None:
+        self.tag("v1.0.0", "HEAD")
+        (self.repo / "STATE.md").write_text("notes\n", encoding="utf-8")
+        self.assertEqual(preflight.release_state("1.0.0", self.repo)[0], "POST_RELEASE")
+        (self.repo / "a.txt").write_text("two\n", encoding="utf-8")
+        (self.repo / "new.py").write_text("x = 1\n", encoding="utf-8")
+        state, detail = preflight.release_state("1.0.0", self.repo)
+        self.assertEqual(state, "STALE_VERSION")
+        self.assertIn("a.txt, new.py", detail)
+
     def test_tag_outside_history_is_foreign(self) -> None:
         base = git(self.repo, "rev-parse", "HEAD").stdout.strip()
         git(self.repo, "checkout", "-q", "-b", "side")
