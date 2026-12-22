@@ -31,17 +31,24 @@ metadata:
 7. Check seams, tiling, tangent-space normals, alpha artifacts, wetness/snow interactions, and fallback behavior.
 8. Package only assets the mod owns or has permission to redistribute.
 
-## Generation when the asset does not exist
-
-If a NIF or plugin points at a texture nobody has, do not invent a binary DDS by hand and do not reach for a paid converter. Forge writes a deterministic placeholder with a full mip chain:
+## PNG to DDS, and patterns when nothing exists yet
 
 ```powershell
-forge texture-generate bricks Textures/Stone.dds --size 512 --format bc1 --preview Stone.png --approve
-forge texture-generate normal Textures/Stone_n.dds --strength 0.12 --flip-green --approve
-forge texture-inspect Textures/Stone.dds
+forge texture-generate image Textures/Dress.dds --source Dress.png --approve
+forge texture-generate image Textures/Dress_n.dds --source Dress_n.png --approve
+forge texture-generate bricks Textures/Stone.dds --preview Stone.png --approve
+forge texture-generate normal Textures/Stone_n.dds --strength 0.12 --flip-green --primary "#80808040" --approve
+forge texture-inspect Textures/Dress.dds
 ```
 
-`normal` produces a tangent-space map from a seeded height field; `--flip-green` matches DirectX-style green channels, and whichever convention is chosen must be recorded in the mod notes. Generated maps are approximations: never present them as physically derived PBR channels. Meshes, rigs and hand art stay with the free tools listed in `docs/ASSET-GENERATION.md` (Blender, GIMP/Krita, Materialize), and a texture that loads is not proof it looks right in game.
+BC7 with a full mip chain is the default and loads in SE and AE; `--format bc3` for Skyrim LE. Paint, render or
+generate the art as a PNG at the size it deserves and convert it: the patterns are material bases, not finished art.
+
+Facts that decide how it looks:
+
+- Skyrim reads DirectX normals (green down). `--flip-green` gives that for the `normal` kind; an OpenGL PNG needs its green channel inverted before `image`.
+- The alpha of `_n.dds` is the specular mask. Full white looks wet; the `normal` kind takes it from the last two digits of `--primary`.
+- Generated normals are approximations, never physically derived PBR channels.
 
 ## Boundaries
 

@@ -86,7 +86,7 @@ COMMANDS: dict[str, tuple[str, list[str]]] = {
     "bsarch-pack": ("Pack a workspace folder into a Skyrim SE BSA with BSArch and reopen it to check.", ["bsarch-pack", MOD + r"\Data", MOD + r"\Build\My Mod.bsa", "--approve"]),
     "synthesis-run": ("Run a Synthesis pipeline through Synthesis.Bethesda.CLI into the workspace (the GUI exe is refused).", ["synthesis-run", r"C:\Modding\Synthesis\PipelineSettings.json", WS + r"\Synthesis Output", "--data-folder", DATA, "--approve"]),
     "deadmesh-scan": ("Run the hash-pinned DeadMesh dmscan over a mod and keep its report in the workspace.", ["deadmesh-scan", MOD, MOD + r"\Reports\deadmesh.txt", "--approve"]),
-    "texture-generate": ("Generate a procedural DDS (solid, checker, gradient, noise, bricks, normal) with a full mip chain.", ["texture-generate", "noise", MOD + r"\Data\textures\my mod\rock.dds", "--size", "1024", "--format", "bc1", "--approve"]),
+    "texture-generate": ("Write a DDS with a full mip chain: from a PNG (image --source art.png) or a tileable pattern (solid, checker, gradient, noise, bricks, normal).", ["texture-generate", "noise", MOD + r"\Data\textures\my mod\rock.dds", "--size", "1024", "--format", "bc7", "--approve"]),
     "texture-inspect": ("Read a DDS header: format, size, mip chain and payload consistency.", ["texture-inspect", MOD + r"\Data\textures\my mod\rock.dds"]),
     "nif-info": ("Read a NIF: header, block types and string table.", ["nif-info", MOD + r"\Data\meshes\my mod\rock.nif"]),
     "nif-refs": ("List the textures a NIF names and whether each exists in the given folders or BSAs.", ["nif-refs", MOD + r"\Data\meshes\my mod\rock.nif", "--data", MOD + r"\Data", "--archive", DATA + r"\Skyrim - Textures0.bsa"]),

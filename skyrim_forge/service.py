@@ -460,9 +460,9 @@ class ForgeService:
     def texture_inspect(self, path: str) -> dict[str, Any]:
         return texture_inspect(self._read(path))
 
-    def texture_generate(self, kind: str, output: str, **options: Any) -> dict[str, Any]:
+    def texture_generate(self, kind: str, output: str, *, source: str | None = None, **options: Any) -> dict[str, Any]:
         # Writes are confined to the workspace by textures.generate; approval is enforced there too.
-        return texture_generate(kind, Path(output), workspace_root=self.config.workspace_root, **options)
+        return texture_generate(kind, Path(output), workspace_root=self.config.workspace_root, source=self._read(source) if source else None, **options)
 
     def skse_inspect_pe(self, dll: str) -> dict[str, Any]:
         return pe_inspect(self._read(dll))

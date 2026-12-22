@@ -1,31 +1,37 @@
-"""Generate deterministic, dependency-free DDS textures and PNG previews.
+"""Write DDS textures the game can load: from a PNG, or from a seeded procedural pattern.
 
-Skyrim needs real DDS files, and an agent that has no art pipeline otherwise
-stops at "make a texture". This module closes that gap with the standard
-library only: procedural patterns, tangent-space normal maps from a height
-field, mip chains, BC1/BC3 block compression, A8R8G8B8 fallback, and a PNG
-preview for humans and vision models.
+Skyrim needs block-compressed DDS files with a full mip chain, which an image editor or an image model does not
+produce. This module closes that gap with the standard library only: PNG in, BC1/BC3/BC7 or A8R8G8B8 out, tileable
+procedural patterns, tangent-space normal maps from a height field, and a PNG preview for people and vision models.
 
-Everything is seeded and deterministic, writes only inside the Forge
-workspace, and never pretends to be art direction: these are placeholders and
-utility maps, not a replacement for Blender, GIMP or a human artist.
+Everything is deterministic and written only inside the Forge workspace. The patterns are utility maps and material
+bases; painted art comes in through the `image` kind.
 """
 from __future__ import annotations
 
 import math
 import struct
 import zlib
+from array import array
 from pathlib import Path
 from typing import Any
 
+from . import bcn
 from .errors import ValidationError
 from .safety import require_approval, require_within
 from .util import atomic_write_bytes, sha256_bytes
 
 DDS_MAGIC = b"DDS "
-KINDS = ("solid", "checker", "gradient", "noise", "bricks", "normal")
-FORMATS = ("bc1", "bc3", "rgba")
-MAX_SIZE = 2048
+KINDS = ("solid", "checker", "gradient", "noise", "bricks", "normal", "image")
+FORMATS = ("bc7", "bc3", "bc1", "rgba")
+MAX_SIZE = 16384  # Direct3D 11 limit for a 2D texture (D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION)
+# DXGI format number -> name and bytes per 4x4 block, or bytes per pixel for the uncompressed ones.
+DXGI = {28: ("rgba8", 0, 4), 29: ("rgba8-srgb", 0, 4), 61: ("r8", 0, 1), 71: ("bc1", 8, 0), 72: ("bc1-srgb", 8, 0),
+        74: ("bc2", 16, 0), 75: ("bc2-srgb", 16, 0), 77: ("bc3", 16, 0), 78: ("bc3-srgb", 16, 0), 80: ("bc4", 8, 0),
+        81: ("bc4-snorm", 8, 0), 83: ("bc5", 16, 0), 84: ("bc5-snorm", 16, 0), 87: ("rgba", 0, 4), 91: ("rgba-srgb", 0, 4),
+        95: ("bc6h", 16, 0), 96: ("bc6h-signed", 16, 0), 98: ("bc7", 16, 0), 99: ("bc7-srgb", 16, 0)}
+FOURCC = {b"DXT1": ("bc1", 8, 0), b"DXT2": ("bc2", 16, 0), b"DXT3": ("bc2", 16, 0), b"DXT4": ("bc3", 16, 0), b"DXT5": ("bc3", 16, 0),
+          b"ATI1": ("bc4", 8, 0), b"BC4U": ("bc4", 8, 0), b"ATI2": ("bc5", 16, 0), b"BC5U": ("bc5", 16, 0)}
 DDSD_CAPS, DDSD_HEIGHT, DDSD_WIDTH = 0x1, 0x2, 0x4
 DDSD_PITCH, DDSD_PIXELFORMAT, DDSD_LINEARSIZE = 0x8, 0x1000, 0x80000
 DDPF_ALPHAPIXELS, DDPF_FOURCC, DDPF_RGB = 0x1, 0x4, 0x40
@@ -35,7 +41,7 @@ DDSCAPS_COMPLEX, DDSCAPS_TEXTURE, DDSCAPS_MIPMAP = 0x8, 0x1000, 0x400000
 # --------------------------------------------------------------------------- header
 
 def _dds_header(width: int, height: int, mips: int, fmt: str) -> bytes:
-    """Build a 128-byte legacy DDS header for one format."""
+    """Build the DDS header: 128 bytes, plus the 20-byte DX10 block that BC7 needs."""
     flags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PIXELFORMAT
     caps = DDSCAPS_TEXTURE | ((DDSCAPS_COMPLEX | DDSCAPS_MIPMAP) if mips > 1 else 0)
     if fmt == "rgba":
@@ -47,24 +53,24 @@ def _dds_header(width: int, height: int, mips: int, fmt: str) -> bytes:
         flags |= DDSD_LINEARSIZE
         block = 8 if fmt == "bc1" else 16
         pitch = max(1, (width + 3) // 4) * max(1, (height + 3) // 4) * block
-        pf_flags, fourcc, bits = DDPF_FOURCC, int.from_bytes(b"DXT1" if fmt == "bc1" else b"DXT5", "little"), 0
+        pf_flags, bits = DDPF_FOURCC, 0
+        fourcc = int.from_bytes({"bc1": b"DXT1", "bc3": b"DXT5", "bc7": b"DX10"}[fmt], "little")
         masks = (0, 0, 0, 0)
     head = struct.pack("<7I", 124, flags, height, width, pitch, 0, mips)
     head += b"\0" * 44  # reserved1[11]
     head += struct.pack("<8I", 32, pf_flags, fourcc, bits, *masks)
     head += struct.pack("<5I", caps, 0, 0, 0, 0)
+    if fmt == "bc7":
+        head += struct.pack("<5I", 98, 3, 0, 1, 0)  # BC7_UNORM; 2D; one slice
     return DDS_MAGIC + head
 
 
-def _payload_sizes(width: int, height: int, mips: int, fmt: str) -> list[int]:
-    sizes, w, h = [], width, height
+def _payload_bytes(width: int, height: int, mips: int, block: int, pixel: int) -> int:
+    total = 0
     for _ in range(mips):
-        if fmt == "rgba":
-            sizes.append(w * h * 4)
-        else:
-            sizes.append(max(1, (w + 3) // 4) * max(1, (h + 3) // 4) * (8 if fmt == "bc1" else 16))
-        w, h = max(1, w // 2), max(1, h // 2)
-    return sizes
+        total += max(1, (width + 3) // 4) * max(1, (height + 3) // 4) * block if block else width * height * pixel
+        width, height = max(1, width // 2), max(1, height // 2)
+    return total
 
 
 # --------------------------------------------------------------------------- PNG preview
@@ -115,68 +121,72 @@ def _hash2(x: int, y: int, seed: int) -> float:
     return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
 
 
-def _value_noise(x: float, y: float, seed: int) -> float:
-    xi, yi = math.floor(x), math.floor(y)
-    fx, fy = x - xi, y - yi
-    u, v = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    a, b = _hash2(xi, yi, seed), _hash2(xi + 1, yi, seed)
-    c, d = _hash2(xi, yi + 1, seed), _hash2(xi + 1, yi + 1, seed)
-    return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v
-
-
-def _fbm(x: float, y: float, seed: int, octaves: int) -> float:
-    total = norm = 0.0
-    amp, freq = 0.5, 1.0
+def _fbm_rows(size: int, seed: int, octaves: int, frequency: int):
+    """Yield rows of fractal value noise that repeats exactly after `size` pixels in both directions."""
+    layers, norm = [], sum(0.5 ** (octave + 1) for octave in range(octaves))
     for octave in range(octaves):
-        total += amp * _value_noise(x * freq, y * freq, seed + octave * 101)
-        norm += amp
-        amp *= 0.5
-        freq *= 2.0
-    return total / norm if norm else 0.0
+        cells = frequency << octave
+        if cells > size:  # finer than one pixel: no detail left to add
+            break
+        columns = []
+        for x in range(size):
+            position = x * cells / size
+            cell = int(position)
+            f = position - cell
+            columns.append((cell, (cell + 1) % cells, f * f * (3 - 2 * f)))
+        lattice = [[_hash2(x, y, seed + octave * 101) for x in range(cells)] for y in range(cells)]
+        layers.append((cells, 0.5 ** (octave + 1) / norm, columns, lattice))
+    for y in range(size):
+        row = [0.0] * size
+        for cells, gain, columns, lattice in layers:
+            position = y * cells / size
+            cell = int(position)
+            f = position - cell
+            v = f * f * (3 - 2 * f)
+            blend = [gain * (a + (b - a) * v) for a, b in zip(lattice[cell], lattice[(cell + 1) % cells])]
+            row = [total + blend[i] + (blend[j] - blend[i]) * u for total, (i, j, u) in zip(row, columns)]
+        yield array("f", row)
 
 
 def _pixels(kind: str, size: int, primary: tuple[int, int, int, int], secondary: tuple[int, int, int, int],
-            seed: int, octaves: int, frequency: float, cells: int, strength: float, flip_green: bool) -> bytes:
+            seed: int, octaves: int, frequency: int, cells: int, strength: float, flip_green: bool) -> bytes:
     """Return one RGBA level for the requested pattern."""
     out = bytearray(size * size * 4)
     if kind == "normal":
-        heights = [[_fbm(x / size * frequency, y / size * frequency, seed, octaves) for x in range(size)]
-                   for y in range(size)]
-        for y in range(size):
+        heights = list(_fbm_rows(size, seed, octaves, frequency))
+        scale = 0.5 * size * strength  # slope per texture unit, so one strength looks the same at every size
+        alpha = primary[3]
+        for y, row in enumerate(heights):
+            above, below, line = heights[y - 1], heights[(y + 1) % size], bytearray(size * 4)
             for x in range(size):
-                # Slope per texture unit (not per pixel) so the same strength looks the same at any size.
-                dx = (heights[y][(x + 1) % size] - heights[y][(x - 1) % size]) * 0.5 * size
-                dy = (heights[(y + 1) % size][x] - heights[(y - 1) % size][x]) * 0.5 * size
-                nx, ny, nz = -dx * strength, (dy if not flip_green else -dy) * strength, 1.0
-                inv = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
-                offset = (y * size + x) * 4
-                out[offset] = int((nx * inv * 0.5 + 0.5) * 255)
-                out[offset + 1] = int((ny * inv * 0.5 + 0.5) * 255)
-                out[offset + 2] = int((nz * inv * 0.5 + 0.5) * 255)
-                out[offset + 3] = 255
+                nx = (row[x - 1] - row[(x + 1) % size]) * scale
+                ny = (below[x] - above[x]) * scale
+                if flip_green:
+                    ny = -ny
+                inv = 127.5 / math.sqrt(nx * nx + ny * ny + 1.0)
+                line[x * 4:x * 4 + 4] = (int(nx * inv + 128), int(ny * inv + 128), min(255, int(inv + 128)), alpha)
+            out[y * size * 4:(y + 1) * size * 4] = line
         return bytes(out)
+    if kind == "solid":
+        return bytes(primary) * (size * size)
+    if kind == "noise":
+        shades = [bytes(_mix(primary, secondary, step / 1023)) for step in range(1024)]
+        return b"".join(b"".join([shades[int(value * 1023 + 0.5)] for value in row]) for row in _fbm_rows(size, seed, octaves, frequency))
+    if kind == "gradient":
+        return b"".join(bytes(_mix(primary, secondary, y / max(1, size - 1))) * size for y in range(size))
+    rows = max(2, cells + cells % 2)  # an even number of courses, so the running bond meets itself at the edge
+    joint = max(1.0, size / 256)
     for y in range(size):
         for x in range(size):
-            if kind == "solid":
-                colour = primary
-            elif kind == "checker":
-                cell = max(1, size // max(1, cells))
-                colour = primary if ((x // cell) + (y // cell)) % 2 == 0 else secondary
-            elif kind == "gradient":
-                colour = _mix(primary, secondary, y / max(1, size - 1))
-            elif kind == "noise":
-                colour = _mix(primary, secondary, _fbm(x / size * frequency, y / size * frequency, seed, octaves))
+            if kind == "checker":
+                colour = primary if (x * cells // size + y * cells // size) % 2 == 0 else secondary
             elif kind == "bricks":
-                rows = max(1, cells)
-                row = y * rows // size
-                brick_h = max(1, size // rows)
-                brick_w = brick_h * 2
-                shift = (brick_w // 2) if row % 2 else 0
-                bx = (x + shift) % brick_w
-                mortar = bx < 2 or (y % brick_h) < 2
-                tint = 0.92 + 0.16 * _hash2(row, (x + shift) // brick_w, seed)
+                course = y * rows // size
+                along = (x / size * (rows // 2) + (0.5 if course % 2 else 0)) % (rows // 2)
+                mortar = (y - course * size / rows) < joint or (along % 1) * size / (rows // 2) < joint
+                tint = 0.84 + 0.16 * _hash2(course, int(along), seed)
                 colour = (secondary if mortar else
-                          (_lerp(0, primary[0], tint), _lerp(0, primary[1], tint), _lerp(0, primary[2], tint), 255))
+                          (_lerp(0, primary[0], tint), _lerp(0, primary[1], tint), _lerp(0, primary[2], tint), primary[3]))
             else:  # pragma: no cover - guarded by KINDS
                 raise ValidationError(f"Unsupported texture kind: {kind}")
             offset = (y * size + x) * 4
@@ -184,140 +194,71 @@ def _pixels(kind: str, size: int, primary: tuple[int, int, int, int], secondary:
     return bytes(out)
 
 
-def _downsample(width: int, height: int, rgba: bytes) -> tuple[int, int, bytes]:
-    """Box-filter one mip level, clamping at the edge for odd sizes."""
-    nw, nh = max(1, width // 2), max(1, height // 2)
-    out = bytearray(nw * nh * 4)
-    for y in range(nh):
-        y0, y1 = min(height - 1, y * 2), min(height - 1, y * 2 + 1)
-        for x in range(nw):
-            x0, x1 = min(width - 1, x * 2), min(width - 1, x * 2 + 1)
-            acc = [0, 0, 0, 0]
-            for sy in (y0, y1):
-                base = (sy * width + x0) * 4
-                for step in (0, (x1 - x0) * 4):
-                    acc[0] += rgba[base + step]
-                    acc[1] += rgba[base + step + 1]
-                    acc[2] += rgba[base + step + 2]
-                    acc[3] += rgba[base + step + 3]
-            offset = (y * nw + x) * 4
-            out[offset:offset + 4] = bytes(channel // 4 for channel in acc)
-    return nw, nh, bytes(out)
+# --------------------------------------------------------------------------- public API
 
-
-# --------------------------------------------------------------------------- BC1/BC3
-
-def _rgb565(r: int, g: int, b: int) -> int:
-    return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-
-
-def _from565(value: int) -> tuple[int, int, int]:
-    return (((value >> 11) & 31) * 255 // 31, ((value >> 5) & 63) * 255 // 63, (value & 31) * 255 // 31)
-
-
-def _bc1_colour_block(rgba: bytes, width: int, height: int, x0: int, y0: int) -> bytes:
-    pixels = []
-    for y in range(4):
-        for x in range(4):
-            sx, sy = min(width - 1, x0 + x), min(height - 1, y0 + y)
-            offset = (sy * width + sx) * 4
-            pixels.append((rgba[offset], rgba[offset + 1], rgba[offset + 2]))
-    hi = tuple(max(p[i] for p in pixels) for i in range(3))
-    lo = tuple(min(p[i] for p in pixels) for i in range(3))
-    c0, c1 = _rgb565(*hi), _rgb565(*lo)
-    if c0 < c1 or (c0 == c1 and c0 != 0xFFFF):
-        c0, c1 = c1, c0
-    if c0 == c1:
-        c1 = max(0, c0 - 1)
-    palette = [_from565(c0), _from565(c1),
-               tuple((2 * a + b) // 3 for a, b in zip(_from565(c0), _from565(c1))),
-               tuple((a + 2 * b) // 3 for a, b in zip(_from565(c0), _from565(c1)))]
-    indices = 0
-    for index, pixel in enumerate(pixels):
-        best = min(range(4), key=lambda i: sum((pixel[c] - palette[i][c]) ** 2 for c in range(3)))
-        indices |= best << (index * 2)
-    return struct.pack("<HHI", c0, c1, indices)
-
-
-def _bc3_alpha_block(rgba: bytes, width: int, height: int, x0: int, y0: int) -> bytes:
-    alphas = []
-    for y in range(4):
-        for x in range(4):
-            sx, sy = min(width - 1, x0 + x), min(height - 1, y0 + y)
-            alphas.append(rgba[(sy * width + sx) * 4 + 3])
-    a0, a1 = max(alphas), min(alphas)
-    if a0 == a1:
-        palette = [a0] * 8
-    else:
-        palette = [a0, a1] + [((7 - i) * a0 + i * a1) // 7 for i in range(1, 7)]
-    bits = 0
-    for index, alpha in enumerate(alphas):
-        best = min(range(8), key=lambda i: abs(alpha - palette[i]))
-        bits |= best << (index * 3)
-    return bytes([a0, a1]) + bits.to_bytes(6, "little")
-
-
-def _compress_level(rgba: bytes, width: int, height: int, fmt: str) -> bytes:
-    out = bytearray()
-    for y0 in range(0, height, 4):
-        for x0 in range(0, width, 4):
-            if fmt == "bc3":
-                out += _bc3_alpha_block(rgba, width, height, x0, y0)
-            out += _bc1_colour_block(rgba, width, height, x0, y0)
+def _bgra(rgba: bytes) -> bytes:
+    """A8R8G8B8 keeps blue in the first byte (the header's masks say so)."""
+    out = bytearray(rgba)
+    out[0::4], out[2::4] = rgba[2::4], rgba[0::4]
     return bytes(out)
 
 
-def _decode_bc1_colour(block: bytes) -> list[tuple[int, int, int]]:
-    """Decode one BC1 colour block; exported for tests and sanity checks."""
-    c0, c1, indices = struct.unpack("<HHI", block[:8])
-    p0, p1 = _from565(c0), _from565(c1)
-    if c0 > c1:
-        palette = [p0, p1, tuple((2 * a + b) // 3 for a, b in zip(p0, p1)),
-                   tuple((a + 2 * b) // 3 for a, b in zip(p0, p1))]
-    else:
-        palette = [p0, p1, tuple((a + b) // 2 for a, b in zip(p0, p1)), (0, 0, 0)]
-    return [palette[(indices >> (i * 2)) & 3] for i in range(16)]
-
-
-# --------------------------------------------------------------------------- public API
-
-def generate(kind: str, output: Path | str, *, workspace_root: Path, size: int = 512, fmt: str = "bc1",
+def generate(kind: str, output: Path | str, *, workspace_root: Path, size: int = 1024, fmt: str = "bc7",
              seed: int = 0, primary: str = "#808080", secondary: str = "#303030", octaves: int = 5,
              frequency: float = 4.0, cells: int = 8, strength: float = 0.12, flip_green: bool = False,
-             preview: Path | str | None = None, approved: bool = False) -> dict[str, Any]:
-    """Write one procedural DDS (and optional PNG preview) inside the workspace."""
+             preview: Path | str | None = None, source: Path | None = None, approved: bool = False) -> dict[str, Any]:
+    """Write one DDS with every mip level (and optionally a PNG preview) inside the workspace."""
     if kind not in KINDS:
         raise ValidationError(f"Unsupported texture kind {kind!r}; choose from {', '.join(KINDS)}")
     if fmt not in FORMATS:
         raise ValidationError(f"Unsupported format {fmt!r}; choose from {', '.join(FORMATS)}")
-    if size < 8 or size > MAX_SIZE or size & (size - 1):
+    if (kind == "image") != (source is not None):
+        raise ValidationError("kind image needs --source <art.png>, and no other kind takes one")
+    if kind != "image" and (size < 8 or size > MAX_SIZE or size & (size - 1)):
         raise ValidationError(f"Size must be a power of two between 8 and {MAX_SIZE}")
-    if not 1 <= octaves <= 8:
-        raise ValidationError("octaves must be between 1 and 8")
+    if not 1 <= octaves <= 16:
+        raise ValidationError("octaves must be between 1 and 16")
+    if cells < 1 or not 1 <= frequency <= size:
+        raise ValidationError("cells must be at least 1, and frequency between 1 and the size")
     require_approval(approved, f"generate {kind} texture at {output}")
     target = require_within(Path(output), workspace_root)
     preview_path = require_within(Path(preview), workspace_root) if preview else None
-    mips = int(math.log2(size)) + 1
-    pixels = _pixels(kind, size, _parse_color(primary, "#808080"), _parse_color(secondary, "#303030"),
-                     seed, octaves, frequency, cells, strength, flip_green)
-    levels: list[bytes] = []
-    width, height, level = size, size, pixels
-    for _ in range(mips):
-        levels.append(level if fmt == "rgba" else _compress_level(level, width, height, fmt))
-        if width == 1 and height == 1:
-            break
-        width, height, level = _downsample(width, height, level)
-    payload = b"".join(levels)
-    data = _dds_header(size, size, mips, fmt) + payload
+    notes = []
+    if source is not None:
+        width, height, pixels = bcn.read_png(source.read_bytes())
+        if max(width, height) > MAX_SIZE:
+            raise ValidationError(f"{width}x{height} is larger than the {MAX_SIZE} pixels Direct3D 11 allows")
+        if fmt != "rgba" and (width % 4 or height % 4):
+            raise ValidationError(f"{width}x{height}: a compressed texture needs both sides divisible by 4; resize the PNG first")
+        if width & (width - 1) or height & (height - 1):
+            notes.append(f"{width}x{height} is not a power of two; world and armor textures should be")
+        if fmt == "bc1" and min(pixels[3::4]) < 255:
+            notes.append("bc1 stores no alpha: the transparency of the PNG is lost; use bc7 or bc3")
+        normals = target.stem.casefold().endswith(("_n", "_msn"))
+    else:
+        width = height = size
+        pixels = _pixels(kind, size, _parse_color(primary, "#808080"), _parse_color(secondary, "#303030"),
+                         seed, octaves, max(1, round(frequency)), cells, strength, flip_green)
+        normals = kind == "normal"
+        if normals and not flip_green:
+            notes.append("green points up (OpenGL); Skyrim reads DirectX normals, so add --flip-green for the game")
+        if normals and fmt != "bc1" and pixels[3] == 255:
+            notes.append("alpha is the specular mask and is full white, which looks wet; set it with --primary #808080AA (AA = strength)")
+    levels = bcn.mip_chain(width, height, pixels, normals)
+    if fmt == "rgba":
+        payload = b"".join(_bgra(level) for _, _, level in levels)
+    else:
+        payload = bcn.encode(levels, fmt)
+    data = _dds_header(width, height, len(levels), fmt) + payload
     atomic_write_bytes(target, data)
     report: dict[str, Any] = {
-        "result": "PASS", "kind": kind, "format": fmt, "size": [size, size], "mips": mips,
+        "result": "PASS", "kind": kind, "format": fmt, "size": [width, height], "mips": len(levels),
         "path": str(target), "bytes": len(data), "sha256": sha256_bytes(data),
-        "seed": seed, "deterministic": True,
+        "seed": seed, "deterministic": True, "notes": notes,
         "preview": None,
     }
     if preview_path is not None:
-        png = _png(size, size, pixels)
+        png = _png(width, height, pixels)
         atomic_write_bytes(preview_path, png)
         report["preview"] = {"path": str(preview_path), "sha256": sha256_bytes(png)}
     return report
@@ -333,24 +274,40 @@ def inspect(path: Path | str) -> dict[str, Any]:
     if size != 124:
         raise ValidationError(f"Unexpected DDS header size {size}; Forge models 124")
     pf_flags, fourcc, bits, rmask, gmask, bmask, amask = struct.unpack_from("<8I", data, 76)[1:]
-    if fourcc == int.from_bytes(b"DXT1", "little"):
-        fmt = "bc1"
-    elif fourcc == int.from_bytes(b"DXT5", "little"):
-        fmt = "bc3"
-    elif pf_flags & DDPF_RGB and bits == 32:
-        fmt = "rgba"
+    caps2 = struct.unpack_from("<I", data, 112)[0]
+    code, start, slices, dxgi = struct.pack("<I", fourcc), 128, 1, None
+    if code == b"DX10":
+        if len(data) < 148:
+            raise ValidationError("The DDS ends inside its DX10 header")
+        dxgi, _, misc, slices, _ = struct.unpack_from("<5I", data, 128)
+        start, slices = 148, max(1, slices) * (6 if misc & 4 else 1)
+        layout = DXGI.get(dxgi)
     else:
-        fmt = f"other(fourcc={fourcc},bits={bits},pf=0x{pf_flags:X})"
+        layout = FOURCC.get(code) if pf_flags & DDPF_FOURCC else None
+        if caps2 & 0x200:  # cube map: six faces
+            slices = 6
+        if not pf_flags & DDPF_FOURCC and bits and bits % 8 == 0:
+            layout = ("rgba" if bits == 32 and pf_flags & DDPF_RGB else f"uncompressed-{bits}bit", 0, bits // 8)
+    fmt = layout[0] if layout else f"other(fourcc={fourcc},bits={bits},pf=0x{pf_flags:X},dxgi={dxgi})"
     mips = max(1, mips)
-    expected = sum(_payload_sizes(width, height, mips, fmt)) if fmt in FORMATS else None
-    actual = len(data) - 128
+    volume = bool(caps2 & 0x200000)
+    expected = slices * _payload_bytes(width, height, mips, *layout[1:]) if layout and not volume else None
+    actual = len(data) - start
+    warnings = []
+    if expected is not None and actual < expected:
+        warnings.append("the file is cut short: it holds less than its header promises")
+    full = max(width, height).bit_length()
+    if mips < full and max(width, height) > 4 and not volume:
+        warnings.append(f"{mips} of {full} mip levels: a world or armor texture without them shimmers at a distance (interface art needs none)")
+    if layout and layout[1] and (width % 4 or height % 4):
+        warnings.append("a compressed texture needs both sides divisible by 4")
     return {
         "path": str(target), "size_bytes": len(data), "width": width, "height": height, "depth": depth,
-        "mips": mips, "format": fmt, "fourcc": fourcc, "rgb_bits": bits,
-        "masks": {"r": rmask, "g": gmask, "b": bmask, "a": amask},
+        "mips": mips, "format": fmt, "fourcc": fourcc, "dxgi_format": dxgi, "rgb_bits": bits,
+        "cubemap": slices == 6, "masks": {"r": rmask, "g": gmask, "b": bmask, "a": amask},
         "linear_size": pitch if flags & DDSD_LINEARSIZE else None, "pitch": pitch if flags & DDSD_PITCH else None,
         "payload_bytes": actual, "expected_payload_bytes": expected,
-        "payload_matches": expected is None or expected == actual,
+        "payload_matches": expected is None or expected == actual, "warnings": warnings,
         "sha256": sha256_bytes(data),
     }
 
@@ -365,12 +322,12 @@ def self_test() -> dict[str, Any]:
         second = generate("checker", root / "b.dds", workspace_root=root, size=32, fmt="bc1", approved=True)
         same = first["sha256"] == second["sha256"]
         info = inspect(root / "a.dds")
-        generate("solid", root / "s.dds", workspace_root=root, size=32, fmt="bc1", approved=True)
+        generate("solid", root / "s.dds", workspace_root=root, size=32, approved=True)
         normal = generate("normal", root / "n.dds", workspace_root=root, size=16, fmt="rgba",
                           preview=root / "n.png", approved=True)
         png = (root / "n.png").read_bytes()
-        block = _decode_bc1_colour((root / "s.dds").read_bytes()[128:136])
-        solid_ok = len(set(block)) == 1 and all(abs(c - 131) <= 3 for c in block[0])
+        block = bcn.decode_block("bc7", (root / "s.dds").read_bytes()[148:164])
+        solid_ok = len(set(block)) == 1 and all(abs(a - b) <= 1 for a, b in zip(block[0], (128, 128, 128, 255)))
         checks = {
             "deterministic": same,
             "header": info["format"] == "bc1" and info["mips"] == 6 and info["payload_matches"],

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from skyrim_forge import textures
+from skyrim_forge import bcn, textures
 from skyrim_forge.errors import SafetyError, ValidationError
 from skyrim_forge.util import sha256_bytes
 
@@ -50,10 +50,10 @@ class TextureTests(unittest.TestCase):
         self.assertNotEqual(first["sha256"], other["sha256"])
 
     def test_checker_has_two_colours(self):
-        self.make("check.dds", size=64, cells=8, primary="#FF0000", secondary="#0000FF")
+        self.make("check.dds", fmt="bc1", size=64, cells=8, primary="#FF0000", secondary="#0000FF")
         data = (self.root / "check.dds").read_bytes()
-        first = textures._decode_bc1_colour(data[128:136])
-        second = textures._decode_bc1_colour(data[128 + 2 * 8:128 + 3 * 8])
+        first = bcn.decode_block("bc1", data[128:136])
+        second = bcn.decode_block("bc1", data[128 + 2 * 8:128 + 3 * 8])
         self.assertGreater(first[0][0], 200)      # red cell
         self.assertGreater(second[0][2], 200)     # blue cell, two blocks to the right
 
@@ -61,8 +61,8 @@ class TextureTests(unittest.TestCase):
         self.make("n.dds", kind="normal", size=8, fmt="rgba", strength=0.0)
         data = (self.root / "n.dds").read_bytes()[128:]
         for offset in range(0, 8 * 8 * 4, 4):
-            self.assertEqual(data[offset + 2], 255)
-            self.assertIn(data[offset], (127, 128))
+            self.assertEqual(data[offset], 255)
+            self.assertIn(data[offset + 2], (127, 128))
             self.assertIn(data[offset + 1], (127, 128))
 
     def test_preview_is_a_real_png(self):
@@ -91,6 +91,61 @@ class TextureTests(unittest.TestCase):
         for kind, size, fmt in (("plasma", 64, "bc1"), ("solid", 63, "bc1"), ("solid", 64, "dxt9")):
             with self.assertRaises(ValidationError):
                 textures.generate(kind, self.root / "x.dds", workspace_root=self.root, size=size, fmt=fmt, approved=True)
+
+    def pixels(self, name: str, fmt: str) -> list[tuple[int, int, int, int]]:
+        """Top mip of a square texture, decoded, row by row."""
+        info, data = textures.inspect(self.root / name), (self.root / name).read_bytes()
+        side, step, start = info["width"], bcn.BLOCK_BYTES[fmt], len(data) - info["payload_bytes"]
+        rows = [[None] * side for _ in range(side)]
+        for index in range((side // 4) ** 2):
+            for pixel, value in enumerate(bcn.decode_block(fmt, data[start + index * step:start + (index + 1) * step])):
+                rows[index // (side // 4) * 4 + pixel // 4][index % (side // 4) * 4 + pixel % 4] = value
+        return [value for row in rows for value in row]
+
+    def test_a_png_survives_the_trip_to_every_format(self):
+        side = 64
+        art = bytes(v for y in range(side) for x in range(side) for v in (x * 4, 255 - y * 4, (x + y) * 2, 255 - x * 3))
+        (self.root / "art.png").write_bytes(textures._png(side, side, art))
+        for fmt, colour_limit in (("bc7", 9), ("bc3", 12), ("bc1", 12), ("rgba", 0)):
+            with self.subTest(fmt=fmt):
+                report = self.make(f"{fmt}.dds", kind="image", source=self.root / "art.png", fmt=fmt)
+                info = textures.inspect(self.root / f"{fmt}.dds")
+                self.assertEqual((fmt, 7, True), (info["format"], info["mips"], info["payload_matches"]))
+                self.assertEqual(fmt == "bc1", any("alpha" in note for note in report["notes"]))
+                if fmt == "rgba":  # stored blue first, as its header masks say
+                    self.assertEqual(bytes((art[2], art[1], art[0], art[3])), (self.root / "rgba.dds").read_bytes()[128:132])
+                    continue
+                for index, value in enumerate(self.pixels(f"{fmt}.dds", fmt)):
+                    expected = art[index * 4:index * 4 + 4]
+                    self.assertLessEqual(max(abs(a - b) for a, b in zip(value[:3], expected)), colour_limit)
+                    if fmt != "bc1":
+                        self.assertLessEqual(abs(value[3] - expected[3]), 3)
+
+    def test_patterns_tile_without_a_seam(self):
+        for kind in ("noise", "normal"):
+            with self.subTest(kind=kind):
+                self.make("tile.dds", kind=kind, fmt="bc7", size=128)
+                rows, side = self.pixels("tile.dds", "bc7"), 128
+                inside = max(abs(rows[y * side + x][0] - rows[y * side + x + 1][0]) for y in range(side) for x in range(side - 1))
+                across = max(abs(rows[y * side + side - 1][0] - rows[y * side][0]) for y in range(side))
+                self.assertLessEqual(across, inside + 4)
+
+    def test_several_processes_write_the_same_bytes_as_one(self):
+        level = textures._pixels("noise", 256, (200, 90, 40, 255), (20, 60, 90, 255), 3, 5, 4, 8, 0.1, False)
+        alone = bcn.encode([(256, 256, level)], "bc7")
+        limit, bcn._POOL_BLOCKS = bcn._POOL_BLOCKS, 1
+        self.addCleanup(setattr, bcn, "_POOL_BLOCKS", limit)
+        self.assertEqual(alone, bcn.encode([(256, 256, level)], "bc7"))
+
+    def test_inspect_names_game_formats_and_a_missing_mip_chain(self):
+        self.make("full.dds", fmt="bc7")
+        data = bytearray((self.root / "full.dds").read_bytes())
+        self.assertEqual([], textures.inspect(self.root / "full.dds")["warnings"])
+        struct.pack_into("<I", data, 28, 1)          # one level
+        struct.pack_into("<I", data, 128, 83)        # BC5
+        (self.root / "one.dds").write_bytes(data[:148 + 64 * 64])
+        info = textures.inspect(self.root / "one.dds")
+        self.assertEqual(("bc5", True, 1), (info["format"], info["payload_matches"], len(info["warnings"])))
 
 
 if __name__ == "__main__":

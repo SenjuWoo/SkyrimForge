@@ -113,14 +113,15 @@ cannot verify unrelated dimensions. See [docs/MOD-INTELLIGENCE.md](docs/MOD-INTE
 
 ## Free assets
 
-`texture-generate` writes deterministic DDS files (BC1, BC3 or A8R8G8B8, full mip chains) from solid, checker, gradient, seeded-noise, brick and tangent-space-normal patterns, with an optional PNG preview. No paid tool, no network, no new dependency.
+`texture-generate` turns a PNG into a game-ready DDS (BC7, BC3, BC1 or A8R8G8B8, full mip chain) and generates tileable solid, checker, gradient, noise, brick and normal-map patterns, with an optional PNG preview. No paid tool, no network, no new dependency.
 
 ```powershell
-.\forge texture-generate bricks mod/Textures/Stone.dds --size 512 --preview mod/Stone.png --approve
+.\forge texture-generate image mod/Textures/Dress.dds --source art/Dress.png --approve
+.\forge texture-generate bricks mod/Textures/Stone.dds --preview mod/Stone.png --approve
 .\forge texture-generate normal mod/Textures/Stone_n.dds --strength 0.12 --flip-green --approve
 ```
 
-Meshes stay with Blender, hand art with GIMP or Krita, BC7 with `texconv`. [docs/ASSET-GENERATION.md](docs/ASSET-GENERATION.md) maps every remaining gap to a free tool and its licence.
+Meshes stay with Blender, painting with your image editor. [docs/ASSET-GENERATION.md](docs/ASSET-GENERATION.md) maps every remaining gap to a free tool and its licence.
 
 ## Skill pack
 
