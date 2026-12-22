@@ -10,7 +10,7 @@ from .errors import SafetyError, ValidationError
 from .frameworks import CONFIG_FOLDERS, KID_TYPES, SPID_TRAITS, SPID_TYPES, lint_file
 from .safety import require_approval, require_within
 from .strictjson import load
-from .util import atomic_write_text
+from .util import atomic_write_text, promote
 
 SCHEMA = "skyrim-forge-framework-plan/1"
 PROFILES = {
@@ -214,13 +214,13 @@ def build(plan_path: Path, output_root: Path, workspace_root: Path, *, approved:
             # Placement is part of the SkyPatcher contract, so validate through a staged canonical tree.
             canonical=transaction/"SKSE"/"Plugins"/"SkyPatcher"/plan["category"]/target.name
             canonical.parent.mkdir(parents=True,exist_ok=True)
-            os.replace(staged,canonical)
+            promote(staged,canonical)
             staged=canonical
             issues=lint_file(staged)
         errors=[item for item in issues if item["severity"]=="error"]
         if errors: raise ValidationError(f"Generated framework file failed profile lint: {errors}")
         target.parent.mkdir(parents=True,exist_ok=True)
-        os.replace(staged,target)
+        promote(staged,target)
     finally:
         import shutil
         shutil.rmtree(transaction,ignore_errors=True)

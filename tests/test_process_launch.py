@@ -3,11 +3,13 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
 from skyrim_forge.errors import ToolError
 from skyrim_forge.tools import build_process_command, run_process
+from skyrim_forge.util import promote
 
 
 class ProcessLaunchTests(unittest.TestCase):
@@ -31,6 +33,20 @@ class ProcessLaunchTests(unittest.TestCase):
             fake.write_text("not a PE executable", encoding="utf-8")
             with self.assertRaisesRegex(ToolError, "not a Windows PE executable"):
                 run_process(fake, [], cwd=root, timeout_seconds=10)
+
+
+class PromotionTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "Windows refuses to rename a folder with an open file")
+    def test_a_finished_folder_a_scanner_still_holds_is_moved_once_it_lets_go(self):
+        with tempfile.TemporaryDirectory() as folder:
+            staged, target = Path(folder) / "staged", Path(folder) / "project"
+            staged.mkdir()
+            held = open(staged / "fresh.txt", "w")
+            release = threading.Timer(0.3, held.close)
+            release.start()
+            self.addCleanup(release.join)
+            promote(staged, target)
+            self.assertTrue((target / "fresh.txt").is_file())
 
 
 if __name__ == "__main__":

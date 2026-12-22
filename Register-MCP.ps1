@@ -154,7 +154,8 @@ function Test-GrokForgeRegistrationAllowed {
     # configured once claude-mem's mcp-search plugin is disabled for Grok,
     # else 6 while that plugin still loads. Replacing an existing Forge
     # entry does not consume a new slot.
-    $CfgPath = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.grok\config.toml'
+    $UserHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { [Environment]::GetFolderPath('UserProfile') }
+    $CfgPath = Join-Path $UserHome '.grok\config.toml'
     if (-not (Test-Path -LiteralPath $CfgPath -PathType Leaf)) { return $true }
     $Raw = [IO.File]::ReadAllText($CfgPath)
     if ([regex]::IsMatch($Raw, '(?m)^\[mcp_servers\.skyrim-forge\]')) { return $true }

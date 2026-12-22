@@ -14,7 +14,7 @@ from typing import Any
 from .config import ForgeConfig
 from .errors import SafetyError, ToolError, ValidationError
 from .safety import require_approval
-from .util import sha256_file, truncate
+from .util import promote, sha256_file, truncate
 
 SCHEMA = "skyrim-forge-sdk-lock/1"
 ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
@@ -182,7 +182,7 @@ def _fetch(entry: dict[str, Any], dest: Path) -> None:
             raise ValidationError(f"{entry['id']}: fetched {head}, expected {entry['commit']}")
         if dest.exists():
             raise ToolError(f"{entry['id']}: destination appeared during fetch; preserved it without replacement")
-        partial.rename(dest)
+        promote(partial, dest, os.rename)
     except BaseException:
         _rmtree(partial)
         raise
@@ -230,12 +230,12 @@ def sdk_install(config: ForgeConfig, ids: list[str], *, approved: bool, everythi
             elif state == "mismatch" and _clean_checkout(dest) and not (retained := dest.with_name(f"{dest.name}.pin-{head[:12]}")).exists():
                 # A clean checkout of an earlier pin is renamed, never deleted: it stays the documented
                 # route for projects that still build against that pin, and the new pin is fetched beside it.
-                dest.rename(retained)
+                promote(dest, retained, os.rename)
                 try:
                     _fetch(entry, dest)
                 except BaseException:
                     if not dest.exists():
-                        retained.rename(dest)
+                        promote(retained, dest, os.rename)
                     raise
                 result.update(result="PASS", action="fetched", commit=entry["commit"], retained=str(retained), retained_commit=head)
             else:  # never overwrite: the directory may hold the user's edits or another pin

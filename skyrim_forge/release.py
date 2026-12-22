@@ -13,7 +13,7 @@ from .errors import SafetyError, ValidationError
 from .fomod import validate_fomod
 from .pex import header as pex_header
 from .safety import require_approval, require_within, validate_filename
-from .util import sha256_file
+from .util import promote, sha256_file
 
 BLOCKED_SUFFIXES = {".log", ".dmp", ".tmp", ".bak", ".pdb", ".ilk", ".obj", ".pyc"}
 BLOCKED_NAMES = {"meta.ini", "desktop.ini", "thumbs.db", ".ds_store", ".env",
@@ -171,7 +171,7 @@ def build_release(root: Path, output: Path, workspace_root: Path, *, approved: b
                 raise ValidationError(f"ZIP CRC failure: {bad}")
         # Windows rename and POSIX hard-link creation both refuse a concurrently created output.
         if os.name == "nt":
-            os.rename(temporary, output)
+            promote(temporary, output, os.rename)
         else:
             os.link(temporary, output)
     finally:

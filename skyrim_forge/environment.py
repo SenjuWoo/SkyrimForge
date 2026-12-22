@@ -380,7 +380,7 @@ def _skill_checks(pack: Path | None = None, ledgers: list[dict[str, Any]] | None
         if not root.is_dir():
             ledger_path = ledger.get("ledger") or "its ledger in %LOCALAPPDATA%\\Skyrim-Forge\\managed-skills"
             checks.append(_check(name, "WARN", f"recorded skills folder no longer exists: {root}",
-                                 f"Delete the stale ledger {ledger_path} (nothing is installed there any more)"))
+                                 f"Run forge maintain --apply --approve, or delete {ledger_path} (nothing is installed there any more)"))
             continue
         nested = root / "housecarl" / "skills"
         twice = sorted(folder.name for folder in nested.iterdir()

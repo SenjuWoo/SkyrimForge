@@ -192,7 +192,7 @@ def validate_files(errors: list[str], warnings: list[str]) -> dict[str, Any]:
 
 def validate_python(errors: list[str]) -> dict[str, Any]:
     compile_result = run([sys.executable, "-m", "compileall", "-q", "skyrim_forge", "tests", "scripts"])
-    tests = run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], timeout=900)
+    tests = run([sys.executable, "scripts/run_tests.py"], timeout=900)
     self_test = run([sys.executable, "-m", "skyrim_forge", "self-test"], timeout=300)
     if compile_result["returncode"]: errors.append("Python compileall failed")
     if tests["returncode"]: errors.append("Python unit tests failed")

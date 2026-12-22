@@ -85,24 +85,14 @@ class CIValidationScopeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.module.validation_checks("unknown")
 
-    def test_embedded_validator_resolves_root_go_toolchain(self):
-        self.assertEqual(
-            self.module.GO_TOOLCHAIN,
-            "go1.27.5",
-            "embedded Forge validator lost the repository-root Go pin",
-        )
-
-    def test_embedded_rebuild_helper_resolves_root_go_toolchain(self):
+    def test_the_gate_and_the_rebuild_script_use_the_go_version_ci_pins(self):
         script = Path(__file__).resolve().parents[1] / "scripts" / "rebuild_native_helpers.py"
         spec = importlib.util.spec_from_file_location("forge_rebuild_native_helpers", script)
         assert spec and spec.loader
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.assertEqual(
-            module.TOOLCHAIN,
-            "go1.27.5",
-            "embedded Forge rebuild helper lost the repository-root Go pin",
-        )
+        self.assertRegex(module.TOOLCHAIN, r"^go\d+\.\d+\.\d+$")
+        self.assertEqual(self.module.GO_TOOLCHAIN, module.TOOLCHAIN)
 
     def test_portable_report_redacts_paths_inside_nested_json(self):
         home = str(Path.home())

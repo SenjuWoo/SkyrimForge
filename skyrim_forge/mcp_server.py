@@ -132,6 +132,7 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
     "forge_skse_audit_imports": {"description": "Inventory a DLL's imported DLLs and functions and flag network, process-execution and DirectStorage use.", "inputSchema": _schema({"dll": _string()}, ["dll"])},
     "forge_skse_verify_reproducible": {"description": "Compare a built DLL with a reference DLL byte-for-byte, then with linker timestamps normalised.", "inputSchema": _schema({"built": _string(), "reference": _string()}, ["built", "reference"])},
     "forge_framework_correlate_logs": {"description": "Match static framework-lint findings against SKSE framework logs and report which rows runtime evidence proves.", "inputSchema": _schema({"mod_root": _string(), "log_dir": _string()}, ["mod_root", "log_dir"])},
+    "forge_runtime_logs": {"description": "Read the last game launch from the SKSE logs: which DLLs failed to load and why, crash logs, and each plugin's error lines grouped.", "inputSchema": _schema({"folder": _string(), "plugin": _string(), "full": _boolean()})},
     "forge_fomod_test_install": {"description": "Extract a FOMOD branch into MO2- and Vortex-shaped folders in the workspace sandbox and write an install receipt.", "inputSchema": _schema({"plan": _string(), "source_root": _string(), "selections": _string(), "state": _string(), "all_branches": _boolean(), "approved": _boolean()}, ["plan", "source_root", "approved"])},
     "forge_bsa_info": {"description": "Inspect a BSA natively (Forge's own reader, no external tool): version, compression, folder/file tables.", "inputSchema": _schema({"archive": _string()}, ["archive"])},
     "forge_bsa_extract": {"description": "Extract a BSA natively into Forge workspace staging; only optionally limits to one path prefix.", "inputSchema": _schema({"archive": _string(), "output_dir": _string(), "only": _string(), "approved": _boolean()}, ["archive", "output_dir", "approved"])},
@@ -161,7 +162,7 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
     "forge_worker_status": {"description": "Report records-worker build/pin state.", "inputSchema": _schema()},
     "forge_worker_build": {"description": "Build the records worker once into the private tool vault (pinned).", "inputSchema": _schema({"approved": _boolean()}, ["approved"])},
     "forge_records_find": {"description": "Find records by EditorID or name across the load order via the records worker (needs worker-build once).", "inputSchema": _schema({"mo2_instance": _string(), "plugins_file": _string(), "roots": _array(), "editor_id": _string(), "name": _string(), "signature": _string(), "exact": _boolean(), "plugin": _string(), "limit": _integer()})},
-    "forge_records_show": {"description": "Show one record by form key (origin:FormID) across the load order.", "inputSchema": _schema({"form_key": _string(), "mo2_instance": _string(), "plugins_file": _string(), "roots": _array()}, ["form_key"])},
+    "forge_records_show": {"description": "Show one record by form key (origin:FormID) across the load order; fields 'all' or a comma list decodes its values.", "inputSchema": _schema({"form_key": _string(), "fields": _string(), "mo2_instance": _string(), "plugins_file": _string(), "roots": _array()}, ["form_key"])},
     "forge_records_conflicts": {"description": "Show every version of one plugin's overriding records via the worker.", "inputSchema": _schema({"plugin": _string(), "mo2_instance": _string(), "plugins_file": _string(), "roots": _array(), "limit": _integer()}, ["plugin"])},
     "forge_records_index": {"description": "Build the records index (records.jsonl) for fast find-by-text.", "inputSchema": _schema({"mo2_instance": _string(), "plugins_file": _string(), "roots": _array()})},
     "forge_records_index_find": {"description": "Search the built records index by free text.", "inputSchema": _schema({"text": _string(), "limit": _integer()}, ["text"])},
@@ -184,7 +185,7 @@ READ_ONLY_TOOLS = {
     "forge_capabilities", "forge_plugin_info", "forge_record_query", "forge_plugins", "forge_load_order",
     "forge_record_conflicts", "forge_archive_info", "forge_mod_tree", "forge_bsarch_info",
     "forge_audio_inspect", "forge_voice_path_validate", "forge_texture_inspect", "forge_skse_inspect_pe", "forge_skse_audit_imports",
-    "forge_skse_verify_reproducible", "forge_framework_correlate_logs", "forge_fomod_simulate",
+    "forge_skse_verify_reproducible", "forge_framework_correlate_logs", "forge_runtime_logs", "forge_fomod_simulate",
     "forge_nexus_policy_status", "forge_lint_frameworks", "forge_framework_plan_validate", "forge_fomod_validate",
     "forge_fomod_plan_validate", "forge_release_validate", "forge_nexus_plan_validate", "forge_nexus_audit",
     "forge_native_plan_validate", "forge_native_audit", "forge_native_binary_audit", "forge_plugin_plan_validate",
@@ -207,7 +208,7 @@ COMPACT_GROUPS: dict[str, set[str]] = {
         "forge_capabilities", "forge_papyrus_analyze", "forge_plugin_info", "forge_record_query", "forge_plugins", "forge_load_order",
         "forge_record_conflicts", "forge_archive_info", "forge_mod_tree", "forge_bsarch_info",
         "forge_audio_inspect", "forge_voice_path_validate", "forge_texture_inspect", "forge_skse_inspect_pe", "forge_skse_audit_imports",
-        "forge_skse_verify_reproducible", "forge_framework_correlate_logs", "forge_fomod_simulate",
+        "forge_skse_verify_reproducible", "forge_framework_correlate_logs", "forge_runtime_logs", "forge_fomod_simulate",
         "forge_nexus_policy_status", "forge_knowledge_status", "forge_knowledge_lookup",
         "forge_performance_compare", "forge_bsa_info", "forge_pex_info", "forge_nif_info", "forge_nif_refs",
         "forge_facts", "forge_plan", "forge_guide", "forge_verify", "forge_nexus_find", "forge_nexus_mod",
@@ -398,6 +399,7 @@ def _call(service: ForgeService, name: str, args: dict[str, Any]) -> Any:
         case "forge_skse_inspect_pe": return service.skse_inspect_pe(args["dll"])
         case "forge_skse_audit_imports": return service.skse_audit_imports(args["dll"])
         case "forge_skse_verify_reproducible": return service.skse_verify_reproducible(args["built"], args["reference"])
+        case "forge_runtime_logs": return service.runtime_logs(args.get("folder"), args.get("plugin"), args.get("full", False))
         case "forge_framework_correlate_logs": return service.framework_correlate_logs(args["mod_root"], args["log_dir"])
         case "forge_fomod_test_install": return service.fomod_test_install(args["plan"], args["source_root"], approved, args.get("selections") or None, args.get("state") or None, bool(args.get("all_branches", False)))
         case "forge_bsa_info": return service.bsa_info(args["archive"])
@@ -428,7 +430,7 @@ def _call(service: ForgeService, name: str, args: dict[str, Any]) -> Any:
         case "forge_worker_status": return service.worker_status()
         case "forge_worker_build": return service.worker_build(approved)
         case "forge_records_find": return service.records_find(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args.get("editor_id", ""), args.get("name", ""), args.get("signature", ""), bool(args.get("exact", False)), args.get("plugin", ""), int(args.get("limit", 50)))
-        case "forge_records_show": return service.records_show(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args["form_key"])
+        case "forge_records_show": return service.records_show(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args["form_key"], args.get("fields") or None)
         case "forge_records_conflicts": return service.records_conflicts(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None, args["plugin"], int(args.get("limit", 200)))
         case "forge_records_index": return service.records_index(args.get("mo2_instance") or None, args.get("plugins_file") or None, args.get("roots") or None)
         case "forge_records_index_find": return service.records_index_find(args["text"], int(args.get("limit", 50)))

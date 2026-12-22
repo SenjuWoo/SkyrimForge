@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import time
@@ -185,6 +186,24 @@ class MaintenanceTests(unittest.TestCase):
             homes = {os.path.normcase(str(path)) for path in maintenance.default_provider_homes()}
         for expected in (user / ".gemini" / "config", user / ".kimi-code", local / "hermes", profile, relocated):
             self.assertIn(os.path.normcase(str(expected)), homes, expected)
+
+    def test_a_ledger_for_a_deleted_skills_folder_is_removed_and_the_live_one_stays(self):
+        local, live = self.root / "local", self.root / "live" / "skills"
+        live.mkdir(parents=True)
+        ledgers = local / "Skyrim-Forge" / "managed-skills"
+        ledgers.mkdir(parents=True)
+        rows = {"live.json": live, "gone.json": self.root / "deleted" / "skills"}
+        if os.name == "nt":
+            unplugged = next(letter for letter in "QXYWVU" if not Path(f"{letter}:/").exists())
+            rows["unplugged.json"] = Path(f"{unplugged}:/provider/skills")
+        for name, folder in rows.items():
+            (ledgers / name).write_text(json.dumps({"schema": 1, "skills_dir": str(folder)}), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(local), "USERPROFILE": str(self.root), "HOME": str(self.root)}):
+            planned = maintenance.inspect(self.config)["removals"]
+            self.assertEqual([(row["kind"], Path(row["path"]).name) for row in planned if row["kind"] == "stale-ledger"],
+                             [("stale-ledger", "gone.json")])
+            maintenance.apply(self.config, {"removals": [row for row in planned if row["kind"] == "stale-ledger"]})
+        self.assertEqual({path.name for path in ledgers.iterdir()}, set(rows) - {"gone.json"})
 
     def test_default_homes_find_backups_in_a_hermes_profile(self):
         local = self.root / "local"

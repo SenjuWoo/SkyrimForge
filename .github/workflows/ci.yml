@@ -31,9 +31,27 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      # The full suite on 3.13 already runs in "Reproducible repository gate" (Linux) and "Windows installer and
+      # legacy migration" (Windows), so these two legs prove the package loads and passes its self-test; the
+      # Windows one also compiles the .NET records worker and reads a plugin back through it.
+      - name: Package self-test
+        if: matrix.python == '3.13'
+        run: python -m skyrim_forge self-test
+      - name: .NET SDK for the records worker
+        if: matrix.python == '3.13' && matrix.os == 'windows-latest'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Records worker build and round trip
+        if: matrix.python == '3.13' && matrix.os == 'windows-latest'
+        env:
+          FORGE_RECORDS_WORKER: "1"
+        run: python scripts/run_tests.py test_records_worker
       - name: Test-only schema validator
+        if: matrix.python != '3.13'
         run: python -m pip install "jsonschema>=4.18"
       - name: Python, packaging, and MCP validation
+        if: matrix.python != '3.13'
         run: python scripts/validate_repository.py --scope python
 
   preflight:
@@ -213,7 +231,4 @@ jobs:
       - name: Run Windows regression suite
         shell: powershell
         run: |
-          ./.venv/Scripts/python.exe -m compileall -q skyrim_forge tests scripts
-          ./.venv/Scripts/python.exe -m unittest discover -s tests -v
-          ./.venv/Scripts/python.exe -m skyrim_forge self-test
           ./.venv/Scripts/python.exe scripts/validate_repository.py --scope python

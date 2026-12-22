@@ -5,9 +5,10 @@ import json
 import os
 import re
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Any, Callable, Iterable, Iterator
 
 from .errors import ValidationError
 
@@ -30,6 +31,18 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def promote(source: Path | str, target: Path | str, move: Callable[..., Any] | None = None) -> None:
+    """Rename finished work into place. On Windows an antivirus or indexer scan of files written a moment ago
+    refuses the rename for some milliseconds, so a refusal is retried for about two seconds before it counts."""
+    move = move or os.replace
+    for wait in (0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8) if os.name == "nt" else ():
+        try:
+            return move(source, target)
+        except PermissionError:
+            time.sleep(wait)
+    move(source, target)
+
+
 def atomic_write_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
@@ -38,7 +51,7 @@ def atomic_write_bytes(path: Path, data: bytes) -> None:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        promote(temporary, path)
     finally:
         try:
             Path(temporary).unlink()

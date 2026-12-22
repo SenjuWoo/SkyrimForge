@@ -15,7 +15,7 @@ from .errors import SafetyError, ValidationError
 from .release import build_release, validate_release_tree
 from .safety import require_approval, require_within
 from .strictjson import load
-from .util import atomic_write_text, iter_files, json_dump, safe_name, sha256_file, validate_semver
+from .util import atomic_write_text, iter_files, json_dump, promote, safe_name, sha256_file, validate_semver
 
 PLAN_SCHEMA = "skyrim-forge-nexus-publication-plan/1"
 POLICY_REVIEW_MAX_AGE_DAYS = 90
@@ -1081,7 +1081,7 @@ def build_publication_bundle(plan_path: Path, release_root: Path, output_root: P
             raise ValidationError(f"Generated release tree failed final validation: {final_release_report['errors']}")
         filename = safe_name(f"{plan['mod']['name']}-{plan['mod']['version']}") + ".zip"
         archive_report = build_release(release_copy, staged / filename, staged, approved=True)
-        os.replace(staged, target)
+        promote(staged, target)
     finally:
         shutil.rmtree(transaction, ignore_errors=True)
     return {

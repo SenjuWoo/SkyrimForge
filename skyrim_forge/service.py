@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, is_dataclass
 from importlib import import_module
 from pathlib import Path
@@ -476,6 +477,17 @@ class ForgeService:
     def framework_correlate_logs(self, mod_root: str, log_dir: str) -> dict[str, Any]:
         return correlate_framework_logs(self._read(mod_root), self._read(log_dir))
 
+    def runtime_logs(self, folder: str | None = None, plugin: str | None = None, full: bool = False) -> dict[str, Any]:
+        from .runtime_logs import analyze, default_folder
+        found = default_folder()
+        if folder is None:
+            if found is None:
+                raise ValidationError("No SKSE log folder under Documents\\My Games. Start the game through skse64_loader.exe once, or pass the folder.")
+            return analyze(found, plugin=plugin, full=full)
+        # The game's own log folder is readable without a configured read root.
+        same = found is not None and Path(folder).resolve(strict=False) == found.resolve(strict=False)
+        return analyze(found if same else self._read(folder), plugin=plugin, full=full)
+
     def fomod_test_install(self, plan: str, source_root: str, approved: bool, selections: str | None = None,
                            state: str | None = None, all_branches: bool = False) -> dict[str, Any]:
         return sandbox_test_install(self._read(plan), self._read(source_root), self.config.workspace_root, approved=approved,
@@ -644,8 +656,22 @@ class ForgeService:
         return self._worker_request("find", mo2_instance, plugins_file, roots, edid=editor_id or None, name=name or None, type=signature or None,
                                     exact=exact, plugin=plugin or None, limit=limit)
 
-    def records_show(self, mo2_instance: str | None, plugins_file: str | None, roots: list[str] | None, form_key: str) -> dict[str, Any]:
-        return self._worker_request("show", mo2_instance, plugins_file, roots, formkey=form_key)
+    def records_show(self, mo2_instance: str | None, plugins_file: str | None, roots: list[str] | None, form_key: str, fields: str | None = None) -> dict[str, Any]:
+        extra = {"fields": fields} if fields else {}
+        value = self._worker_request("show", mo2_instance, plugins_file, roots, formkey=form_key, **extra)
+        if fields and "fields" not in value:
+            raise ValidationError("The built records worker is older than this Forge and cannot decode fields; run forge worker-build --approve")
+        if fields and fields.casefold() == "all":
+            # A quest or a navmesh decodes to hundreds of kilobytes: keep the record readable, name what was left out.
+            sizes = {name: len(json.dumps(item)) for name, item in value["fields"].items()}
+            for name in sorted(sizes, key=lambda key: sizes[key], reverse=True):
+                if sum(sizes.values()) <= 8000 or sizes[name] < 1000:
+                    break
+                item = value["fields"][name]
+                count = f"{len(item)} entries, " if isinstance(item, list) else ""
+                value["fields"][name] = f"{count}{sizes[name] // 1000} KB; read it with --fields {name}"
+                sizes[name] = 60
+        return value
 
     def records_conflicts(self, mo2_instance: str | None, plugins_file: str | None, roots: list[str] | None, plugin: str, limit: int = 200) -> dict[str, Any]:
         return self._worker_request("conflicts", mo2_instance, plugins_file, roots, plugin=plugin, limit=limit)

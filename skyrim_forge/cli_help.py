@@ -65,7 +65,7 @@ COMMANDS: dict[str, tuple[str, list[str]]] = {
     "worker-status": ("Report the records worker build and whether the exe still matches its receipt.", ["worker-status"]),
     "worker-build": ("Build Forge's .NET records worker (Mutagen) and record its receipt.", ["worker-build", "--approve"]),
     "records-find": ("Find records by EditorID or name across the load order (records worker, or the saved index).", ["records-find", "--mo2-instance", MO2, "--editor-id", "IronSword"]),
-    "records-show": ("Show the winning version of one record by form key: flags, form version, links (records worker).", ["records-show", "--mo2-instance", MO2, "012EB7:Skyrim.esm"]),
+    "records-show": ("Show the winning version of one record by form key: flags, form version, links; --fields decodes every value, or only the named ones (records worker).", ["records-show", "--mo2-instance", MO2, "012EB7:Skyrim.esm", "--fields"]),
     "records-conflicts": ("List the records of one plugin that later plugins override (records worker).", ["records-conflicts", "--mo2-instance", MO2, "My Mod.esp"]),
     "records-index": ("Write the EditorID index of the load order for records-find --from-index.", ["records-index", "--mo2-instance", MO2]),
     "records-override": ("Copy a record as an override into a workspace plugin (records worker).", ["records-override", "--mo2-instance", MO2, "012EB7:Skyrim.esm", MOD + r"\My Mod.esp", "--approve"]),
@@ -103,6 +103,7 @@ COMMANDS: dict[str, tuple[str, list[str]]] = {
     "framework-plan-validate": ("Validate a typed framework-config plan.", ["framework-plan-validate", MOD + r"\framework-plan.json"]),
     "framework-build": ("Build a framework config file from a typed plan into the workspace and lint it.", ["framework-build", MOD + r"\framework-plan.json", MOD + r"\Data", "--approve"]),
     "framework-correlate-logs": ("Match framework-lint findings against SKSE framework logs to see which rows the runtime proves.", ["framework-correlate-logs", MOD, r"C:\Games\Skyrim Logs\SKSE"]),
+    "runtime-logs": ("Read the last game launch from the SKSE logs: which DLLs failed to load and why, crash logs, and each plugin's error lines grouped.", ["runtime-logs", "--plugin", "MyPlugin"]),
     # Native SKSE plugins
     "native-plan-validate": ("Validate a CommonLibSSE-NG native plugin plan.", ["native-plan-validate", MOD + r"\native-plan.json"]),
     "native-scaffold": ("Generate a CommonLibSSE-NG SKSE plugin project from a plan inside the workspace.", ["native-scaffold", MOD + r"\native-plan.json", WS + r"\My Plugin", "--approve"]),

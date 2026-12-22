@@ -145,6 +145,7 @@ def parser() -> argparse.ArgumentParser:
     sai = add("skse-audit-imports"); sai.add_argument("dll")
     svr = add("skse-verify-reproducible"); svr.add_argument("built"); svr.add_argument("reference")
     fcl = add("framework-correlate-logs"); fcl.add_argument("mod_root"); fcl.add_argument("log_dir")
+    rlg = add("runtime-logs"); rlg.add_argument("folder", nargs="?", help="SKSE log folder; default: the game's own"); rlg.add_argument("--plugin", help="one DLL or log by name, with the end of its log"); rlg.add_argument("--full", action="store_true", help="every log and every kind of line")
     fti = add("fomod-test-install"); fti.add_argument("plan"); fti.add_argument("source_root"); fti.add_argument("--selections"); fti.add_argument("--state"); fti.add_argument("--all-branches", action="store_true"); fti.add_argument("--approve", action="store_true")
     tg = add("texture-generate"); tg.add_argument("kind"); tg.add_argument("output"); tg.add_argument("--size", type=int, default=1024, help="side in pixels, a power of two"); tg.add_argument("--format", choices=["bc7", "bc3", "bc1", "rgba"], default="bc7"); tg.add_argument("--source", help="PNG to convert (kind image)"); tg.add_argument("--seed", type=int, default=0); tg.add_argument("--primary", default="#808080"); tg.add_argument("--secondary", default="#303030"); tg.add_argument("--octaves", type=int, default=5); tg.add_argument("--frequency", type=float, default=4.0); tg.add_argument("--cells", type=int, default=8); tg.add_argument("--strength", type=float, default=0.12); tg.add_argument("--flip-green", action="store_true"); tg.add_argument("--preview"); tg.add_argument("--approve", action="store_true")
     ti = add("texture-inspect"); ti.add_argument("path")
@@ -190,7 +191,7 @@ def parser() -> argparse.ArgumentParser:
         if name == "records-find":
             rw.add_argument("--editor-id", default=""); rw.add_argument("--name", default=""); rw.add_argument("--signature", default=""); rw.add_argument("--exact", action="store_true"); rw.add_argument("--plugin", default=""); rw.add_argument("--limit", type=int, default=50); rw.add_argument("--from-index", action="store_true", help="search the saved EditorID index instead of the load order")
         elif name == "records-show":
-            rw.add_argument("form_key", help="012EB7:Skyrim.esm")
+            rw.add_argument("form_key", help="012EB7:Skyrim.esm"); rw.add_argument("--fields", nargs="?", const="all", help="decode every value the record holds, or only a comma list such as Name,Effects")
         elif name == "records-conflicts":
             rw.add_argument("plugin"); rw.add_argument("--limit", type=int, default=200)
         elif name == "records-override":
@@ -463,6 +464,7 @@ def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None, 
             case "skse-audit-imports": value = service.skse_audit_imports(args.dll)
             case "skse-verify-reproducible": value = service.skse_verify_reproducible(args.built, args.reference)
             case "framework-correlate-logs": value = service.framework_correlate_logs(args.mod_root, args.log_dir)
+            case "runtime-logs": value = service.runtime_logs(args.folder, args.plugin, args.full)
             case "fomod-test-install": value = service.fomod_test_install(args.plan, args.source_root, args.approve, args.selections, args.state, args.all_branches)
             case "texture-inspect": value = service.texture_inspect(args.path)
             case "architect-recommend": value = service.architecture_recommend(args.request)
@@ -514,7 +516,7 @@ def _run(args: argparse.Namespace, root: argparse.ArgumentParser | None = None, 
                     value = service.records_index_find(args.editor_id or args.name, args.limit)
                 else:
                     value = service.records_find(args.mo2_instance, args.plugins_file, args.root, args.editor_id, args.name, args.signature, args.exact, args.plugin, args.limit)
-            case "records-show": value = service.records_show(args.mo2_instance, args.plugins_file, args.root, args.form_key)
+            case "records-show": value = service.records_show(args.mo2_instance, args.plugins_file, args.root, args.form_key, args.fields)
             case "records-conflicts": value = service.records_conflicts(args.mo2_instance, args.plugins_file, args.root, args.plugin, args.limit)
             case "records-index": value = service.records_index(args.mo2_instance, args.plugins_file, args.root)
             case "records-override": value = service.records_override(args.mo2_instance, args.plugins_file, args.root, args.form_key, args.target, args.approve)

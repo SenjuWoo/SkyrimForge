@@ -1,3 +1,20 @@
+## 6.20.0 (2026-12-22)
+
+- Fixed: configs for the current frameworks land where the game reads them. KID 5, Base Object Swapper 4, Anim Object Swapper 3 and Crafting Recipe Distributor 5 load only from their own folder under `Data` (`KeywordItemDistributor`, `BaseObjectSwapper`, ...). `framework-build` has new `kid-5.0` and `bos-4.0` profiles that write there, `lint` and `check` warn about a config left in the old place, and the skills say the same. The older profiles stay for older versions.
+- Fixed: `lint` called a BOS rotation such as `rotR(0, 0, 90)` broken because of its spaces. The spaces are fine; a transform written in the swap field is what fails, and that is now the error.
+- Added: `forge runtime-logs` reads the last game launch from the SKSE log folder in one call: which DLLs SKSE refused and why, crash logs, and every plugin's error lines grouped and counted. `--plugin <name>` adds that DLL's verdict and the end of its log.
+- Added: `forge records-show --fields` decodes every value a record holds (enums as text, links with their EditorID), or only the fields you name; a very large record is summed up with the command that reads each big field. Run `forge worker-build --approve` once after updating.
+- Added: `forge texture-generate image --source art.png` turns a finished PNG into a DDS with a full mip chain, in BC7, BC3, BC1 or uncompressed, without any external tool. Sizes go up to the game's 16384 limit.
+- Fixed: uncompressed textures from `texture-generate` had red and blue swapped. Generated noise, brick and normal patterns now tile without a seam, and generation is about nine times faster. `texture-inspect` reads BC7 and every other DX10-header format and warns when mip levels are missing.
+- Changed: `forge plan` understands ordinary wording and plural forms, returns every route a request needs with the skills to load, and shows the facts the route depends on.
+- Fixed: a records worker answer longer than 20,000 characters (a big quest, a long `records-find` or `records-conflicts` list) failed as "output is not JSON". `records-show` also lists each link once.
+- Fixed: builds that end by renaming a finished folder or file could fail with "Access is denied" while an antivirus or indexer was still reading it; Forge now retries for about two seconds.
+- Fixed: a failed `native-build` said only "CMake build failed". It now shows the compiler's error lines and keeps the complete log in the output folder. Without Ninja the build uses all cores through MSBuild (a first CommonLib build went from 10 minutes to 4.5 on eight cores).
+- Changed: CommonLibSSE-NG moves to v22.2.0. One change can touch a plugin: `IForEachScriptObjectFunctor::Visit` takes a second `bool` parameter. `sdk-install` keeps the previous version beside the new one. Community Shaders and xEdit are now followed by release (v2.0.8, 4.1.5f).
+- Added: `forge maintain --apply` removes skill ledgers whose folder no longer exists.
+- Changed: the skills no longer lower a stronger session's effort setting, no longer prescribe one visual style or a fixed number of screenshots, and dropped generic advice and references to tools that are not part of the pack.
+- Fixed: Grok's server-count check read the profile folder from a different place than the rest of the installer.
+
 ## 6.19.6 (2026-12-18)
 
 - Fixed: `Update-Forge.ps1` started from a shell whose working directory was inside the install folder failed at the swap with a raw `Cannot move item ... is in use` after the whole download. The updater now moves its own working directory to the folder's parent, and before any download proves the folder can be renamed (a rename there and back); when another process holds it, it stops in milliseconds with the cause (a shell or terminal inside the folder, plus any program running from it) and the fix (`cd` out, close it, rerun), with nothing changed. Covered by `tests/test_standalone_toolchain.py` (both cases fail on 6.19.5).

@@ -2,6 +2,7 @@
 // first argument), one JSON result line on stdout. Verbs: version, find, show, override, new, conflicts, overlap,
 // index, validate. It never writes into the game folder: override/new write only the target plugin the caller names.
 // Exit codes: 0 ok, 1 findings (validate), 2 named failure, 3 unexpected exception.
+using System.Collections;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -15,7 +16,7 @@ using Mutagen.Bethesda.Skyrim;
 
 internal static class Program
 {
-    private const string Version = "1.0.0";
+    private const string Version = "1.1.0";
 
     private static int Main(string[] args)
     {
@@ -187,9 +188,97 @@ internal static class Program
         o["ok"] = true;
         o["record_flags"] = r.MajorRecordFlagsRaw;
         o["form_version"] = (r as ISkyrimMajorRecordGetter)?.FormVersion;
-        o["links"] = new JsonArray(r.EnumerateFormLinks().Select(l => (JsonNode)l.FormKey.ToString()).Distinct().Take(200).ToArray());
+        o["links"] = new JsonArray(r.EnumerateFormLinks().Where(l => !l.IsNull).Select(l => l.FormKey.ToString()).Distinct().Take(200).Select(k => (JsonNode)k).ToArray());
         o["text"] = r.ToString();
+        if (req["fields"] is JsonValue)
+        {
+            var wanted = (Str(req, "fields") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var fields = Decode(r, cache, 0);
+            if (wanted.Length > 0 && !wanted.Contains("all", StringComparer.OrdinalIgnoreCase))
+            {
+                var known = Fields(r).Select(p => p.Name).ToList();
+                var unknown = wanted.Where(w => !known.Contains(w, StringComparer.OrdinalIgnoreCase)).ToList();
+                if (unknown.Count > 0)
+                    throw new Failure($"{SigOf(r)} has no field {string.Join(", ", unknown)}", "fields: " + string.Join(", ", known));
+                foreach (var name in fields.Select(p => p.Key).Where(k => !wanted.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList())
+                    fields.Remove(name);
+            }
+            o["fields"] = fields;
+        }
         return o;
+    }
+
+    // Every value a record holds, read through Mutagen's getter interfaces: names as in `mutagen-reference`,
+    // enums as text, links as a FormKey with the target's EditorID. Unset fields are left out.
+    private static readonly string[] Plumbing = ["FormKey", "EditorID", "MajorRecordFlagsRaw", "FormVersion", "IsCompressed", "IsDeleted", "LinkType"];
+
+    private static IEnumerable<PropertyInfo> Fields(object item)
+    {
+        var own = item.GetType().GetInterfaces().FirstOrDefault(i => i.Name == "I" + item.GetType().Name.Replace("BinaryOverlay", "") + "Getter");
+        var sources = own != null ? own.GetInterfaces().Prepend(own) : item.GetType().GetInterfaces().Where(i => i.Name.EndsWith("Getter"));
+        // A field two interfaces declare appears once; a type's own interface wins.
+        return sources.Where(i => i.Namespace?.StartsWith("Mutagen.Bethesda") == true && !i.Namespace.Contains("Internals"))
+            .SelectMany(i => i.GetProperties())
+            .Where(p => p.GetIndexParameters().Length == 0 && p.GetMethod?.IsStatic == false && !Plumbing.Contains(p.Name) && !(p.Name == "Type" && item is IMajorRecordGetter)
+                && !p.Name.Contains("Translator") && !p.Name.EndsWith("Registration") && !p.Name.StartsWith("Common"))
+            .DistinctBy(p => p.Name);
+    }
+
+    private static JsonObject Decode(object item, ILinkCache cache, int depth)
+    {
+        var o = new JsonObject();
+        foreach (var p in Fields(item))
+        {
+            try
+            {
+                if (p.GetValue(item) is { } value && Json(value, cache, depth) is { } node) o[p.Name] = node;
+            }
+            catch (Exception e) { o[p.Name] = "unreadable: " + (e.InnerException ?? e).Message; }
+        }
+        return o;
+    }
+
+    private static JsonNode? Json(object value, ILinkCache cache, int depth)
+    {
+        const int maxBytes = 256;
+        switch (value)
+        {
+            case bool b: return b;
+            case string s: return s;
+            case float f: return float.IsFinite(f) ? Math.Round((double)f, 6) : f.ToString();
+            case double d: return double.IsFinite(d) ? d : d.ToString();
+            case Enum e: return e.ToString();
+            case sbyte or byte or short or ushort or int or uint or long: return Convert.ToInt64(value);
+            case ulong u: return u;
+            case Mutagen.Bethesda.Strings.ITranslatedStringGetter t: return t.String;
+            case IFormLinkGetter link:
+                if (link.FormKeyNullable is not { IsNull: false } key) return null;
+                return cache.TryResolveIdentifier(key, typeof(IMajorRecordGetter), out var edid) && edid != null ? $"{key} {edid}" : key.ToString();
+            case Noggog.ReadOnlyMemorySlice<byte> bytes:
+                return $"{bytes.Length} bytes: " + Convert.ToHexString(bytes.Span[..Math.Min(bytes.Length, maxBytes)]) + (bytes.Length > maxBytes ? "..." : "");
+        }
+        if (depth >= 12) return value.ToString();
+        if (value is IEnumerable many and not Loqui.ILoquiObject)
+        {
+            var list = new JsonArray();
+            foreach (var entry in many)
+            {
+                if (entry != null) list.Add(Json(entry, cache, depth + 1));
+            }
+            return list.Count > 0 ? list : null;
+        }
+        if (value.GetType() is { IsGenericType: true } pair && pair.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
+            return new JsonObject { ["Key"] = pair.GetProperty("Key")!.GetValue(value)?.ToString(), ["Value"] = pair.GetProperty("Value")!.GetValue(value) is { } v ? Json(v, cache, depth + 1) : null };
+        if (value is Loqui.ILoquiObject)
+        {
+            var o = Decode(value, cache, depth + 1);
+            // Conditions, effects and script properties come in variants: say which one this is.
+            var kind = value.GetType().Name.Replace("BinaryOverlay", "");
+            var declared = value.GetType().BaseType?.Name.Replace("BinaryOverlay", "");
+            if (declared is not null and not "Object" and not "Plugin" && declared != kind) o.Insert(0, "Kind", kind);
+            return o.Count > 0 ? o : null;
+        }
+        return value.ToString();
     }
 
     private static SkyrimMod OpenOrCreate(string path, JsonObject req)

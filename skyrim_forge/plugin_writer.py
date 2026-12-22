@@ -13,7 +13,7 @@ from .plugin_header import inspect_plugin_header
 from .records import iter_records
 from .safety import require_approval, require_within, validate_filename
 from .strictjson import load
-from .util import atomic_write_bytes, sha256_file
+from .util import atomic_write_bytes, promote, sha256_file
 
 FORM_VERSION = 44
 # 1.70 with local FormIDs from 0x800 loads on every SE/AE runtime. 1.71 (IDs from 0x001) needs game 1.6.1130+
@@ -190,7 +190,7 @@ def build_plugin(plan_path: Path, output_root: Path, *, approved: bool) -> dict[
     if reopened.form_version != FORM_VERSION or len(actual_records) != len(plan["operations"]):
         transaction.unlink(missing_ok=True)
         raise ValidationError("Generated plugin failed reopen verification")
-    os.replace(transaction, output)
+    promote(transaction, output)
     return {
         "result": "PASS",
         "output": str(output),

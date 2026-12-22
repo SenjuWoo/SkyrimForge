@@ -14,7 +14,7 @@ from .errors import ToolError, ValidationError
 from .safety import require_approval, require_read, require_within
 from .toolchain import resolve_capability
 from .tools import resolve_tool, run_process
-from .util import sha256_file
+from .util import promote, sha256_file
 
 
 def _selected(config: ForgeConfig, capability: str, config_key: str):
@@ -45,7 +45,7 @@ def bsarch_unpack(config: ForgeConfig, archive: Path, output_dir: Path, *, appro
         if process["returncode"]!=0: raise ToolError(f"BSArch unpack failed: {process['stderr'] or process['stdout']}")
         files=[p for p in stage.rglob("*") if p.is_file()]
         if not files: raise ToolError("BSArch reported success but produced no files")
-        os.replace(stage,output)
+        promote(stage,output)
     finally:
         shutil.rmtree(stage,ignore_errors=True)
     return {"result":"PASS","tool":"BSArch","archive":str(archive),"output":str(output),"file_count":len(files),"process":process}
@@ -69,7 +69,7 @@ def bsarch_pack(config: ForgeConfig, source_dir: Path, output_archive: Path, *, 
         stage.unlink(missing_ok=True); raise ToolError("Generated BSA exceeds configured/Skyrim-safe size gate")
     verify=run_process(exe,[str(stage),"-list"],cwd=config.workspace_root,timeout_seconds=tool.timeout_seconds)
     if verify["returncode"]!=0: stage.unlink(missing_ok=True); raise ToolError("Generated BSA failed BSArch reopen verification")
-    os.replace(stage,output)
+    promote(stage,output)
     return {"result":"PASS","tool":"BSArch","source":str(source),"output":str(output),"size":output.stat().st_size,"sha256":sha256_file(output),"process":process,"reopen":verify}
 
 

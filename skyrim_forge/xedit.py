@@ -12,7 +12,7 @@ from .mo2 import run_through_mo2
 from .safety import require_approval
 from .strictjson import load
 from .tools import resolve_tool, run_process
-from .util import sha256_file, utc_now
+from .util import promote, sha256_file, utc_now
 
 ALLOWLISTED_SCRIPTS = {
     "check_errors": "SkyrimForgeCheckErrors.pas",
@@ -48,7 +48,7 @@ def install_scripts(config: ForgeConfig, *, approved: bool) -> dict[str, Any]:
             shutil.copy2(target, backup)
         temporary = target.with_name(f".{target.name}.forge.tmp")
         shutil.copy2(source, temporary)
-        os.replace(temporary, target)
+        promote(temporary, target)
         installed.append({"path": str(target), "sha256": sha256_file(target), "backup": str(backup) if backup else None})
     return {"result": "PASS", "installed": installed}
 

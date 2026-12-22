@@ -23,7 +23,7 @@ from typing import Any
 from .config import ForgeConfig
 from .errors import SafetyError, ValidationError
 from .strictjson import load
-from .util import json_dump, sha256_file, utc_now
+from .util import json_dump, promote, sha256_file, utc_now
 
 SKIP_PARTS = {"fomod", ".git", "__pycache__", ".forge"}
 SKIP_SUFFIXES = {".bak", ".tmp"}
@@ -118,7 +118,7 @@ def _replace_with_copy(source: Path, dst: Path) -> None:
     temp = dst.with_name(dst.name + ".forge-tmp")
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, temp)
-    os.replace(temp, dst)
+    promote(temp, dst)
 
 
 def _restore(entry: dict[str, Any], dst: Path, row: dict[str, Any]) -> None:
@@ -142,7 +142,7 @@ def _restore(entry: dict[str, Any], dst: Path, row: dict[str, Any]) -> None:
             if temp.exists():
                 temp.unlink()
             os.link(target, temp)
-            os.replace(temp, dst)
+            promote(temp, dst)
         except OSError as exc:
             reason = f"could not hard-link {target}: {exc}"
             if temp.exists():
@@ -232,7 +232,7 @@ def deploy(config: ForgeConfig, source: Path, *, to: str | None = None, mod_id: 
         dst.parent.mkdir(parents=True, exist_ok=True)
         temp = dst.with_name(dst.name + ".forge-tmp")
         shutil.copy2(src, temp)
-        os.replace(temp, dst)  # rename: never writes through a hard link into a manager's staging copy
+        promote(temp, dst)  # rename: never writes through a hard link into a manager's staging copy
         record["files"][relative] = {**record["files"].get(relative, {}), "sha256": sha256_file(dst)}
         json_dump(receipt_path, record)  # after every file, so an interrupted deploy can still be undone
     json_dump(receipt_path, record)

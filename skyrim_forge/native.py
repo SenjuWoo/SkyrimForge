@@ -16,7 +16,7 @@ from .errors import SafetyError, ToolError, ValidationError
 from .safety import require_approval, require_within
 from .strictjson import load
 from .tools import resolve_tool, run_process
-from .util import atomic_write_text, json_dump, safe_name, sha256_file, validate_semver
+from .util import atomic_write_text, json_dump, promote, safe_name, sha256_file, validate_semver
 
 PLAN_SCHEMA = "skyrim-forge-native-plugin-plan/1"
 STRATEGIES = {"address_library", "signature_scanning", "explicit_runtimes"}
@@ -309,7 +309,7 @@ Runtime strategy: `{plan["runtime_strategy"]}`. Struct-dependent: `{str(plan["st
         report = audit_project(staged)
         if report["result"] != "PASS":
             raise ValidationError(f"Generated native project failed audit: {report['errors']}")
-        os.replace(staged, target)
+        promote(staged, target)
     finally:
         shutil.rmtree(transaction, ignore_errors=True)
     return {"result": "PASS", "output": str(target), "plan": plan, "audit": report, "source_lock": SOURCE_LOCK}
@@ -399,6 +399,16 @@ def _msvc_environment() -> dict[str, str]:
     return {key: value for key, sep, value in pairs if sep and key and not key.startswith("=")}
 
 
+def _failure(step: str, log: Path) -> ToolError:
+    """The compiler's own error lines in the message; the whole output is in the log file beside the build."""
+    text = log.read_text(encoding="utf-8")
+    lines = list(dict.fromkeys(line.strip()[:400] for line in text.splitlines()
+                               if re.search(r"(?i)\berror\b[ :]|unresolved external|CMake Error", line)))
+    shown = lines[:15] or [line.strip()[:400] for line in text.splitlines() if line.strip()][-15:]
+    more = f"\n... {len(lines) - 15} more error lines" if len(lines) > 15 else ""
+    return ToolError(f"{step} failed; full output in {log}\n" + "\n".join(shown) + more)
+
+
 def build_project(config: ForgeConfig, project_root: Path, output_root: Path, *, approved: bool, configuration: str = "Release") -> dict[str, Any]:
     require_approval(approved, "native plugin build")
     project = project_root.resolve(strict=True)
@@ -421,17 +431,22 @@ def build_project(config: ForgeConfig, project_root: Path, output_root: Path, *,
         raise FileNotFoundError(f"vcpkg toolchain file not found beside configured vcpkg: {toolchain}")
     arguments = ["-S", str(project), "-B", str(build_dir), f"-DCMAKE_TOOLCHAIN_FILE={toolchain}", f"-DFORGE_OUTPUT_ROOT={stage_dir}", f"-DCOMMONLIBSSE_NG_ROOT={commonlib}"]
     ninja = config.tools.get("ninja")
+    parallel: list[str] = []
     if ninja and ninja.executable:
         _, ninja_path = resolve_tool(config, "ninja", require_pin=True)
         arguments.extend(["-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={ninja_path}", f"-DCMAKE_BUILD_TYPE={configuration}"])
+    elif os.name == "nt":
+        # Visual Studio's generator compiles one file at a time unless MSBuild is told otherwise.
+        parallel = ["--", "/m", "/p:UseMultiToolTask=true", "/p:EnforceProcessCountAcrossBuilds=true"]
     environment = {**_msvc_environment(), "VCPKG_DISABLE_METRICS": "1"}
     timeout = max(config.tools["cmake"].timeout_seconds, NATIVE_BUILD_MIN_TIMEOUT)
-    configure = run_process(cmake, arguments, cwd=output, timeout_seconds=timeout, environment=environment)
+    configure = run_process(cmake, arguments, cwd=output, timeout_seconds=timeout, environment=environment, log=output / "configure.log")
     if configure["returncode"] != 0:
-        raise ToolError("CMake configure failed")
-    build = run_process(cmake, ["--build", str(build_dir), "--config", configuration], cwd=output, timeout_seconds=timeout, environment=environment)
+        raise _failure("CMake configure", output / "configure.log")
+    build = run_process(cmake, ["--build", str(build_dir), "--config", configuration, *parallel],
+                        cwd=output, timeout_seconds=timeout, environment=environment, log=output / "build.log")
     if build["returncode"] != 0:
-        raise ToolError("CMake build failed")
+        raise _failure("CMake build", output / "build.log")
     dlls = sorted((stage_dir / "SKSE" / "Plugins").glob("*.dll")) if (stage_dir / "SKSE" / "Plugins").is_dir() else []
     if len(dlls) != 1:
         raise ToolError(f"Expected exactly one staged SKSE DLL; found {len(dlls)}")

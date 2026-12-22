@@ -113,7 +113,11 @@ def run_process(
     timeout_seconds: int,
     environment: dict[str, str] | None = None,
     stdin_text: str | None = None,
+    log: Path | None = None,
+    whole: bool = False,
 ) -> dict[str, Any]:
+    """Run one tool without a shell. The result holds the start and end of long output;
+    `whole` returns all of it (a worker's JSON answer) and `log` writes all of it to a file."""
     if not isinstance(arguments, list) or not all(isinstance(item, str) for item in arguments):
         raise SafetyError("External process arguments must be a list of strings")
     if any("\x00" in item for item in arguments):
@@ -137,6 +141,7 @@ def run_process(
             env=env,
             input=stdin_text,
             text=True,
+            errors="replace",
             capture_output=True,
             shell=False,
             timeout=timeout_seconds,
@@ -148,12 +153,14 @@ def run_process(
         raise ToolError(f"Process timed out after {timeout_seconds}s: {executable.name}") from exc
     except OSError as exc:
         raise ToolError(f"Could not launch {executable}: {exc}") from exc
+    if log is not None:
+        log.write_text(completed.stdout + "\n" + completed.stderr, encoding="utf-8")
     return {
         "command": command,
         "launcher": launcher,
         "cwd": str(cwd),
         "returncode": completed.returncode,
-        "stdout": truncate(completed.stdout),
+        "stdout": completed.stdout if whole else truncate(completed.stdout),
         "stderr": truncate(completed.stderr),
     }
 

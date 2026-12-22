@@ -22,7 +22,12 @@ class V41CompletionTests(unittest.TestCase):
     def test_all_built_in_self_tests_are_integrated(self):
         report = run_all()
         self.assertEqual(report["result"], "PASS", report)
-        self.assertEqual(set(report["checks"]), {"framework_lint", "framework_builder", "fomod", "papyrus", "native", "skse_pe", "audio", "textures", "maintenance", "telemetry", "vfs_sandbox", "nexus", "capabilities", "toolchain", "architecture", "knowledge", "quality", "performance"})
+        # A module that defines a self-test must be in the run an install relies on.
+        package = Path(run_all.__code__.co_filename).parent
+        aggregate = (package / "selftest.py").read_text(encoding="utf-8")
+        missing = [path.stem for path in package.glob("*.py")
+                   if "\ndef self_test(" in path.read_text(encoding="utf-8") and f"from .{path.stem} import self_test" not in aggregate]
+        self.assertEqual(missing, [])
 
     def test_papyrus_compile_uses_pinned_python_mock_and_manifest(self):
         with tempfile.TemporaryDirectory() as td:

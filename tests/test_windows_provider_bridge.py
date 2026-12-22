@@ -163,6 +163,29 @@ class WindowsProviderBridgeTests(unittest.TestCase):
             catalog.unlink()
             self.assertEqual(detect(), none)
 
+    def test_grok_registration_stops_before_the_server_count_that_hangs_grok(self):
+        # Runs the real function from Register-MCP.ps1 against a real config file.
+        with tempfile.TemporaryDirectory() as td:
+            temp = Path(td)
+            config = temp / ".grok" / "config.toml"
+            config.parent.mkdir()
+            probe = temp / "probe.ps1"
+            probe.write_text(
+                "param($Script)\n"
+                "$ast = [System.Management.Automation.Language.Parser]::ParseFile($Script, [ref]$null, [ref]$null)\n"
+                "foreach ($fn in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) { Invoke-Expression $fn.Extent.Text }\n"
+                "foreach ($text in $env:GROK_CASES -split '#') { [IO.File]::WriteAllText($env:GROK_CONFIG, $text); Test-GrokForgeRegistrationAllowed }\n",
+                encoding="utf-8",
+            )
+            servers = lambda count: "".join(f"[mcp_servers.s{index}]\n" for index in range(count))
+            off = 'disabled_mcp_servers = ["mcp-search"]\n'
+            cases = {servers(5): "True", servers(6): "False", off + servers(6): "True", off + servers(7): "False",
+                     servers(7) + "[mcp_servers.skyrim-forge]\n": "True"}
+            env = os.environ.copy()
+            env.update({"USERPROFILE": str(temp), "GROK_CONFIG": str(config), "GROK_CASES": "#".join(cases)})
+            result = self.run_script(probe, "-Script", str(ROOT / "Register-MCP.ps1"), env=env)
+            self.assertEqual(result.stdout.split(), list(cases.values()), result.stderr)
+
     def test_deferred_claude_removes_only_this_installs_machine_wide_entry(self):
         # Lesson 2026-12-18 (c086): 6.19.4 left a user-scope skyrim-forge in ~/.claude.json beside the
         # bundle toolbox. With the toolbox serving Forge, this install's own entry goes; others stay.

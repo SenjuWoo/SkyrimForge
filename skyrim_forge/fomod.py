@@ -13,7 +13,7 @@ from typing import Any, Iterable
 from .errors import SafetyError, ValidationError
 from .safety import require_approval, require_within
 from .strictjson import load
-from .util import atomic_write_text, sha256_file
+from .util import atomic_write_text, promote, sha256_file
 
 PLAN_SCHEMA = "skyrim-forge-fomod-plan/1"
 SCHEMA_LOCATION = "http://qconsulting.ca/fo3/ModConfig5.0.xsd"
@@ -1524,7 +1524,7 @@ def build_fomod(plan_path: Path, source_root: Path, output_root: Path, workspace
         report = validate_fomod(staged, strict_coverage=plan["strict_coverage"])
         if report["result"] != "PASS":
             raise ValidationError("Generated FOMOD failed validation: " + "; ".join(report["errors"]))
-        os.replace(staged, output_root)
+        promote(staged, output_root)
     finally:
         shutil.rmtree(transaction, ignore_errors=True)
     return {

@@ -12,7 +12,7 @@ from .errors import ToolError, ValidationError, not_found
 from .pex import normalize_pex
 from .safety import require_approval, require_within
 from .tools import resolve_tool, run_process
-from .util import json_dump, sha256_file
+from .util import json_dump, promote, sha256_file
 
 SCRIPT_RE = re.compile(r"(?im)^\s*ScriptName\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+extends\s+([A-Za-z_][A-Za-z0-9_]*))?")
 EVENT_RE = re.compile(r"(?im)^\s*Event\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
@@ -250,7 +250,7 @@ def compile_scripts(config: ForgeConfig, scripts: list[Path], output_dir: Path, 
                 staged=Path(item["staged_output"]); target=output_dir/staged.name; backup=backups/staged.name
                 if target.exists(): shutil.copy2(target,backup)
                 temp=output_dir/("."+target.name+".stage")
-                shutil.copy2(staged,temp); os.replace(temp,target); installed.append(target)
+                shutil.copy2(staged,temp); promote(temp,target); installed.append(target)
                 item["output"]=str(target); item["fresh"]=True
         except Exception:
             for target in installed:

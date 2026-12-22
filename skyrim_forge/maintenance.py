@@ -47,10 +47,15 @@ def _ledger_homes() -> list[Path]:
     every home the installer used, including ones a hard-coded list missed (Antigravity, Hermes
     profiles) and env-relocated homes.
     """
+    return [skills_dir.parent for _ledger, skills_dir in _ledgers()]
+
+
+def _ledgers() -> list[tuple[Path, Path]]:
+    """Each readable ownership ledger with the skills folder it records."""
     local = _absolute(os.environ.get("LOCALAPPDATA"))
     if local is None:
         return []
-    found: list[Path] = []
+    found: list[tuple[Path, Path]] = []
     for ledger in sorted((local / "Skyrim-Forge" / "managed-skills").glob("*.json")):
         try:
             doc = json.loads(ledger.read_text(encoding="utf-8-sig"))
@@ -58,8 +63,14 @@ def _ledger_homes() -> list[Path]:
             continue
         skills_dir = _absolute(str(doc.get("skills_dir") or "")) if isinstance(doc, dict) and doc.get("schema") == 1 else None
         if skills_dir is not None:
-            found.append(skills_dir.parent)
+            found.append((ledger, skills_dir))
     return found
+
+
+def _stale_ledgers() -> list[Path]:
+    """Ledgers whose skills folder is gone while its drive is present: nothing is installed there any more."""
+    return [ledger for ledger, skills_dir in _ledgers()
+            if not skills_dir.exists() and Path(skills_dir.anchor).exists() and not ledger.is_symlink()]
 
 
 def default_provider_homes() -> tuple[Path, ...]:
@@ -364,7 +375,8 @@ def inspect(config: ForgeConfig, *, days: int = 7, keep_backups: int = 2,
     sandboxes = _stale_children(forge / "vfs-sandbox", days)
     backups, kept = _provider_backups(keep_backups, provider_homes)
     removals: list[dict[str, Any]] = []
-    for kind, paths in (("spill", spills), ("sandbox", sandboxes), ("skill-backup", backups), ("config-backup", _config_backups(config))):
+    for kind, paths in (("spill", spills), ("sandbox", sandboxes), ("skill-backup", backups), ("config-backup", _config_backups(config)),
+                        ("stale-ledger", _stale_ledgers() if provider_homes is None else [])):
         for path in paths:
             size = sum(f.stat().st_size for f in path.rglob("*") if f.is_file()) if path.is_dir() else path.stat().st_size
             removals.append({"kind": kind, "path": str(path), "files": 1 if path.is_file() else sum(1 for f in path.rglob("*") if f.is_file()), "bytes": size})
@@ -400,6 +412,10 @@ def apply(config: ForgeConfig, report: dict[str, Any], provider_homes: Iterable[
                 raise SafetyError(f"Refusing to remove a file that is not an old Forge config backup: {path}",
                                   accepted_roots=[str(Path(config.config_path).parent)],
                                   fix="only timestamped config backups beside the config file can be removed by maintenance")
+        elif item.get("kind") == "stale-ledger":
+            if path not in _stale_ledgers():
+                raise SafetyError(f"Refusing to remove a ledger whose skills folder exists: {path}",
+                                  fix="run forge maintain again; the folder came back")
         elif resolved in bases or not any(resolved.is_relative_to(base) for base in bases):
             raise SafetyError(f"Refusing to remove a path outside Forge-owned storage: {path}",
                               accepted_roots=[str(base) for base in bases],

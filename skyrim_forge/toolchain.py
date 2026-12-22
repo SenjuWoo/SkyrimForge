@@ -16,7 +16,7 @@ from .config import ForgeConfig, save_config
 from .errors import ConfigurationError, SafetyError, ValidationError
 from .safety import require_approval, require_read, require_within
 from .sdk import sdk_rows
-from .util import atomic_write_text, json_dump, sha256_file, utc_now
+from .util import atomic_write_text, json_dump, promote, sha256_file, utc_now
 
 MAX_ZIP_MEMBERS = 500_000
 MAX_ZIP_TOTAL = 16 * 1024 * 1024 * 1024
@@ -317,7 +317,7 @@ def import_tool(config: ForgeConfig, source: Path, identifier: str, *, approved:
         }
         json_dump(payload/"TOOL-RECEIPT.json", receipt)
         target.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(payload, target)
+        promote(payload, target)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     final_exe = target / imported_exe.relative_to(payload)

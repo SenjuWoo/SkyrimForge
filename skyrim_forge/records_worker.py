@@ -84,7 +84,7 @@ def call(config: ForgeConfig, request: dict[str, Any], *, timeout: int = 3600) -
         raise ToolError("records worker not built; run forge worker-build --approve")
     if sha256_file(exe) != load(receipt_path).get("exe_sha256"):
         raise SafetyError("records worker exe differs from its build receipt; rebuild it with forge worker-build --approve")
-    process = run_process(exe, ["-"], cwd=worker_dir(config), timeout_seconds=timeout, stdin_text=json.dumps(request))
+    process = run_process(exe, ["-"], cwd=worker_dir(config), timeout_seconds=timeout, stdin_text=json.dumps(request), whole=True)
     lines = [line for line in process["stdout"].splitlines() if line.strip()]
     if not lines:
         raise ToolError(f"records worker gave no output: {process['stderr'][-400:]}")

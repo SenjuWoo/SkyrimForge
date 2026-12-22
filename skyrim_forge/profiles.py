@@ -6,7 +6,7 @@ from typing import Any
 
 from .errors import ValidationError
 from .safety import require_approval, require_within
-from .util import json_dump, sha256_file, utc_now
+from .util import json_dump, promote, sha256_file, utc_now
 
 PROFILE_FILES = ("plugins.txt", "loadorder.txt", "modlist.txt", "skyrim.ini", "skyrimprefs.ini", "archives.txt", "lockedorder.txt")
 
@@ -59,5 +59,5 @@ def apply_load_order(proposed: Path, live: Path, backup_root: Path, *, approved:
         shutil.copy2(live, backup)
     temporary = live.with_name(f".{live.name}.forge.tmp")
     shutil.copy2(proposed, temporary)
-    temporary.replace(live)
+    promote(temporary, live)
     return {"result": "PASS", "target": str(live), "backup": str(backup) if backup.exists() else None, "entries": len(lines), "sha256": sha256_file(live)}
