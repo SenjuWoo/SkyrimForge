@@ -33,9 +33,11 @@ def _validate_form_ref(value: Any, masters: list[str], editor_ids: set[str], lab
         if editor_id.casefold() not in editor_ids:
             raise ValidationError(f"{label} references unknown local EditorID: {editor_id!r}")
         return "@" + editor_id
-    match = FORMKEY_RE.fullmatch(ref)
+    # records-find and records-show print 012EB7:Skyrim.esm; take that form too.
+    printed = re.fullmatch(r"([0-9A-Fa-f]{6}):([^:]+)", ref)
+    match = FORMKEY_RE.fullmatch(f"0x{printed.group(1)}~{printed.group(2)}" if printed else ref)
     if not match:
-        raise ValidationError(f"{label} must use local FormKey notation 0xLOCAL~Plugin.ext; raw load-order FormIDs are forbidden")
+        raise ValidationError(f"{label} must be 0xLOCAL~Plugin.ext or 012EB7:Plugin.ext; raw load-order FormIDs are forbidden")
     local = int(match.group(1), 16)
     if local > 0xFFFFFF:
         raise ValidationError(f"{label} local FormID exceeds 24 bits")

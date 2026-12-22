@@ -126,6 +126,21 @@ internal static class Program
         return o;
     }
 
+    // Records the engine creates itself: no plugin holds them, yet links to them are valid. The table is xEdit's
+    // Core/Hardcoded/Skyrim.esp at tag xedit-4.1.5f, plus the player reference (00000014).
+    private const string EngineRecords =
+        "14:PLYR:PlayerRef 1A:EYES:eyeReanimate 1C:BPTD:PlayerBodyPartData 28:TXST:NullTextureSet " +
+        "63:GLOB:PlayCredits 164:IMAD:ImageSpaceConcussion 166:IMAD:ExplosionInFace 276:IPDS:DefaultImpactDataSet " +
+        "3F5:AVIF:AVVoicePoints 5E0:AVIF:AVWaterBreathing 5E1:AVIF:AVWaterWalking 5E6:AVIF:AVWardPower " +
+        "5EA:AVIF:AVWardDeflection 5EE:AVIF:AVVariable04 5EF:AVIF:AVVariable05 5FC:AVIF:AVWeaponSpeedMult " +
+        "60B:AVIF:AVSmithingMod 62F:AVIF:AVTwoHandedPowerMod 63C:AVIF:AVDestructionPowerMod " +
+        "644:AVIF:AVStaminaRateMult 647:AVIF:AVGrabActorOffset 648:AVIF:AVGrabbed 649:AVIF:AVDEPRECATED05";
+
+    private static readonly HashSet<uint> EngineIds = EngineRecords.Split(' ').Select(x => Convert.ToUInt32(x.Split(':')[0], 16)).ToHashSet();
+
+    private static bool IsEngineRecord(FormKey key) =>
+        EngineIds.Contains(key.ID) && key.ModKey.FileName.String.Equals("Skyrim.esm", StringComparison.OrdinalIgnoreCase);
+
     private static FormKey ParseFormKey(string s) =>
         FormKey.TryFactory(s, out var fk) ? fk : throw new Failure($"not a FormKey: {s}", "use <6 hex digits>:<Plugin.esm>, e.g. 012EB7:Skyrim.esm");
 
@@ -470,7 +485,7 @@ internal static class Program
                 errors.Add(new JsonObject { ["code"] = "LIGHT-RANGE", ["message"] = $"{r.FormKey} ({r.EditorID}) is outside {floor:X3}-FFF" });
             foreach (var l in r.EnumerateFormLinks())
             {
-                if (l.IsNull) continue;
+                if (l.IsNull || IsEngineRecord(l.FormKey)) continue;
                 if (!cache.TryResolveIdentifier(l.FormKey, out _))
                 {
                     dangling++;

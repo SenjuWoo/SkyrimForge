@@ -125,13 +125,13 @@
       "result": "PASS",
       "sdist": {
         "result": "PASS",
-        "sha256": "73a235c3379f985adbe0e46ee6ef43fc640b2650dd730825192afbd39ff6909f",
-        "size": 6939004
+        "sha256": "b65475295dc7b513169f87e1cdd2dad5290c3bd09a68989736534c20ca69921a",
+        "size": 6939919
       },
       "wheel": {
         "result": "PASS",
-        "sha256": "1dc8609aa6ca1301c4135b6ec3b7ffbf49b17fc89441b14604f22a81b00f2f44",
-        "size": 2966068
+        "sha256": "cbf570cffaf40c53b0ee8e5c6e8b74e36ce0dcfa0b9e59639eb231178aace09a",
+        "size": 2966162
       }
     },
     "powershell": {
@@ -177,7 +177,7 @@
         "errors": 0,
         "failures": 0,
         "returncode": 0,
-        "skipped": 8,
+        "skipped": 12,
         "tests": 655
       }
     },

@@ -78,7 +78,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(?:@[A-Za-z_][A-Za-z0-9_]*|0x[0-9A-Fa-f]{1,6}~[^<>:\"/\\\\|?*]+\\.(?:esm|esp|esl))$"
+              "pattern": "^(?:@[A-Za-z_][A-Za-z0-9_]*|(?:0x[0-9A-Fa-f]{1,6}~|[0-9A-Fa-f]{6}:)[^<>:\"/\\\\|?*]+\\.(?:esm|esp|esl))$"
             }
           }
         }

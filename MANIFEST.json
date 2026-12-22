@@ -39,8 +39,8 @@
     {
       "executable": false,
       "path": "CHANGELOG.md",
-      "sha256": "b7a35fa00d6d2bdff43b8770b9de6a8a5286f810e95f2d57b615c32152930042",
-      "size": 109585
+      "sha256": "4847e8bc5cf6b733371d7a23745828f3867ed1a110b9517f2cad79d6117cfa91",
+      "size": 109857
     },
     {
       "executable": false,
@@ -1479,8 +1479,8 @@
     {
       "executable": false,
       "path": "schemas/plugin-plan.schema.json",
-      "sha256": "f6a25cfcd5ec456f99a1cd8b0f1ecd27d814ed0ae1ec9d5ba5f94d46035c578c",
-      "size": 1757
+      "sha256": "39483c65bd618be317c772318940f505b9f4eba162c4ec53f8abf1e81d850959",
+      "size": 1777
     },
     {
       "executable": false,
@@ -1965,8 +1965,8 @@
     {
       "executable": false,
       "path": "skyrim_forge/plugin_writer.py",
-      "sha256": "ee1996bb186d61c861cc292f8585e7dbb374a139de1edc39280cc896f5382b75",
-      "size": 10720
+      "sha256": "3c33aa5601bdfefec12a8c45f7b8e2237c54007183793ad9c32e465063af5e6b",
+      "size": 10918
     },
     {
       "executable": false,
@@ -2139,8 +2139,8 @@
     {
       "executable": false,
       "path": "skyrim_forge/schemas/plugin-plan.schema.json",
-      "sha256": "f6a25cfcd5ec456f99a1cd8b0f1ecd27d814ed0ae1ec9d5ba5f94d46035c578c",
-      "size": 1757
+      "sha256": "39483c65bd618be317c772318940f505b9f4eba162c4ec53f8abf1e81d850959",
+      "size": 1777
     },
     {
       "executable": false,
@@ -2613,8 +2613,8 @@
     {
       "executable": false,
       "path": "tests/test_records_worker.py",
-      "sha256": "bebacbdd33f752492f4d54ed26ed217f426300d3008e1e07f22c6229a7bd009f",
-      "size": 3464
+      "sha256": "79673e19cb66d8dd207fce936428ea679478365cc707c69e1faf30a2ef205bad",
+      "size": 4564
     },
     {
       "executable": false,
@@ -2811,8 +2811,8 @@
     {
       "executable": false,
       "path": "workers/SkyrimForge.Records/Program.cs",
-      "sha256": "d7cad237f84e4ecf666f17903385ba11e80a2d5b129d54cc5a59126cb4c73edd",
-      "size": 25886
+      "sha256": "98b71988efa79c93024ab62c023ea03eae7ceb8a61fbed51e21d9e152b939b53",
+      "size": 27127
     },
     {
       "executable": false,

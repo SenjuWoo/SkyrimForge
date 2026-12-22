@@ -18,11 +18,11 @@ COUNT = 1500
 
 @unittest.skipUnless(os.environ.get("FORGE_RECORDS_WORKER") == "1", "set FORGE_RECORDS_WORKER=1 to build and run the .NET worker")
 class RecordsWorker(unittest.TestCase):
-    def forge(self, *arguments: str) -> dict:
+    def forge(self, *arguments: str, expect: int = 0) -> dict:
         env = {key: value for key, value in os.environ.items() if not key.startswith("SKYRIM_FORGE")}
         done = subprocess.run([sys.executable, "-m", "skyrim_forge", "--config", str(self.config), *arguments, "--json"],
                               cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", timeout=900)
-        self.assertEqual(done.returncode, 0, f"{arguments}\n{done.stdout}\n{done.stderr}")
+        self.assertEqual(done.returncode, expect, f"{arguments}\n{done.stdout}\n{done.stderr}")
         return json.loads(done.stdout)
 
     def test_it_builds_and_reads_back_what_plugin_build_wrote(self) -> None:
@@ -56,6 +56,18 @@ class RecordsWorker(unittest.TestCase):
         # The whole list, far past the size at which ordinary tool output is cut, each link with its EditorID.
         items = self.forge("records-show", *order, key, "--fields", "Items")["fields"]["Items"]
         self.assertEqual([item.split()[-1] for item in items], names)
+
+        # Links to records the engine itself creates (the player, hardcoded actor values) are not dangling.
+        for name, masters, forms in (("Skyrim.esp", [], None),
+                                     ("Links.esp", ["Skyrim.esm"], ["000014:Skyrim.esm", "0003F5:Skyrim.esm", "0003F6:Skyrim.esm"])):
+            record = {"record": "FLST", "editor_id": "ForgeLinks", "forms": forms} if forms else {"record": "KYWD", "editor_id": "ForgeStandIn"}
+            plan.write_text(json.dumps({"schema": "skyrim-forge-plugin-plan/1", "output": name, "plugin_type": "esp",
+                                        "masters": masters, "operations": [record]}), encoding="utf-8")
+            self.forge("plugin-build", str(plan), str(data), "--approve")
+        (data / "Skyrim.esp").rename(data / "Skyrim.esm")
+        plugins.write_text("*Skyrim.esm\n*Links.esp\n", encoding="utf-8")
+        report = self.forge("records-validate", *order, str(data / "Links.esp"), expect=1)
+        self.assertEqual([item["message"].split()[-1] for item in report["errors"]], ["0003F6:Skyrim.esm"])
 
 
 if __name__ == "__main__":
