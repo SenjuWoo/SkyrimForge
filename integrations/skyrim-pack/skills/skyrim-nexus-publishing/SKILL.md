@@ -6,7 +6,7 @@ compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; Pow
   are used
 metadata:
   version: 4.4.0
-  updated: '2026-09-03'
+  updated: '2026-12-22'
   library: overseer-skyrim-agent-skills
   provider: claude
   provider_pack_version: 1.0.0
@@ -47,13 +47,12 @@ Keep publication media beside the publication workspace, not inside the gameplay
 Build the media set from the final release, then inspect the actual pixels with `visual-verification`.
 
 - Make one crop-safe 16:9 hero/thumbnail with a readable title, one obvious focal subject, and enough contrast to survive card size.
-- Aim for four to eight useful images: hero, core feature, proof of the feature working, a close/detail view, and before/after,
-  configuration, compatibility, or installation views only when they add information.
+- Show everything worth seeing, one image per point: hero, each main feature working, close views of detail, and before/after,
+  configuration or installation views where they inform. A large mod needs a large gallery; two near-identical shots need one.
 - For animation, combat, interaction, audio, or workflow mods, add one short representative video or GIF; a still frame is not
   runtime proof.
 - Give every visual concise alt text and a caption that says what is visible and what it proves.
-- Keep a consistent title treatment, accent palette, crop, and visual identity across the hero and gallery. Composition matters more
-  than decoration.
+- Give the hero and gallery one recognizable identity that fits the mod.
 - Remove desktop clutter, notifications, debug overlays, unrelated UI, and accidental personal information. Keep HUD elements when
   they are the feature being demonstrated.
 - If other visual mods, ENB/ReShade, post-processing, composites, generated art, or edits materially affect the image, disclose them
@@ -143,15 +142,7 @@ Use this hierarchy for version-sensitive facts:
 
 Do not substitute memory, an old example, or a plausible token. Record the evidence path or URL in `VALIDATION.md`.
 
-## Claude Code execution adapter
-
-- Keep `CLAUDE.md` concise and use this skill for procedural detail.
-- Load only the skills needed for the current milestone because invoked skill content remains in context.
-- Use high or xhigh effort for risky architecture, plugins, DLLs, and hostile review.
-- Before compaction or a usage boundary, persist exact state, commands, uncommitted changes, and remaining validation.
-- Treat auto memory as candidate learning, not verified truth, until it passes the memory-promotion protocol.
-
-### Skill-specific provider control
+## Control point
 
 Publish only after the ship gate passes; keep claims aligned with the actual archive and permissions.
 

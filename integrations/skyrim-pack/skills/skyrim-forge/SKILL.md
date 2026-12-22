@@ -35,6 +35,7 @@ bundle-managed install, an unhealthy Forge is a failed installation, not an opti
 | One command's arguments and a working call | `forge <command> --help` |
 | A domain fact with its source | `forge facts <topic>` (act only on `installed` or `primary`) |
 | Architecture before writing | `forge architect-recommend request.json` (`NEEDS_INPUT` when the brief is vague) |
+| What the last game launch says | `forge runtime-logs` (`--plugin <name>` for one DLL): refused DLLs with the cause, crash logs, every plugin's error lines |
 | Which checks apply | `forge quality-plan --types <types>`, then `forge quality-audit report.json` |
 | Evidence for a mod folder | `forge check <mod folder>`: `static`, `compiled`, `packaged`, `runtime` |
 | Output, exit codes, error JSON, `--read-root` | `forge guide errors`; the contract is `AGENTS.md` in the Forge root |
@@ -73,7 +74,7 @@ error) instead of guessing a retry.
 
 ## Records, assets, upkeep
 
-- Records without houseCARL: `forge worker-build --approve` once, then `records-find`, `records-show`, `records-override`, `records-new` (a QUST with `--script` and `--start-enabled` makes a smoke mod without the Creation Kit), `records-validate`. `spriggit-*` keeps a plugin as diffable YAML.
+- Records without houseCARL: `forge worker-build --approve` once, then `records-find`, `records-show` (`--fields` decodes every value the record holds), `records-override`, `records-new` (a QUST with `--script` and `--start-enabled` makes a smoke mod without the Creation Kit), `records-validate`. `spriggit-*` keeps a plugin as diffable YAML.
 - Missing texture: `forge texture-generate` writes a deterministic DDS (solid, checker, gradient, noise, bricks, tangent-space normal) with a full mip chain; `texture-inspect` reads any DDS header. Do not hand-write DDS bytes. `docs/ASSET-GENERATION.md` maps the mesh, audio and BC7 gaps to free tools.
 - `forge maintain` lists Forge-owned leftovers and moved roots, then runs the self-test. It is a dry run; delete with `--apply --approve`, accept a moved root with `--fix-roots`. Never delete mods, tool installs or user files to "clean up".
 

@@ -2,7 +2,7 @@
 
 ![Skyrim Forge: the ice-blue Forge mark beside the tagline 'Typed, safety-first Skyrim SE/AE mod engineering for AI agents. Offline, free, MCP-ready.' and the note that game Data, saves and mod-manager staging stay read-only](docs/presentation/hero.png)
 
-# Skyrim Forge 6.19.6
+# Skyrim Forge 6.20.0
 
 [![CI](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/SkyrimForge?label=release&color=8EC8E8&labelColor=0d1117)](https://github.com/SenjuWoo/SkyrimForge/releases/latest)
@@ -74,6 +74,7 @@ Setup bootstraps a durable Python runtime, installs the Forge skill and the 43-s
 | Typed plugin output (KYWD/GLOB/FLST/OTFT) | `plugin-plan-validate`, `plugin-build` | Transactional workspace writes |
 | Papyrus analysis and compile | `papyrus-analyze`, `papyrus-compile` | Official compiler; fresh PEX verified, not runtime |
 | SPID / KID / BOS / SkyPatcher / CDF lint and build | `lint`, `framework-plan-validate`, `framework-build` | Source-locked grammar; unknown tokens stay unverified |
+| What the last game launch says | `runtime-logs` | SKSE's own verdict per DLL; every plugin's error lines grouped |
 | Static findings vs framework logs | `framework-correlate-logs` | `RUNTIME_VERIFIED_PASS` only for a named file and row |
 | FOMOD 5.0 generation and simulation | `fomod-*` | Every `SelectExactlyOne`/`SelectAtMostOne` branch extracted into an MO2/Vortex-shaped sandbox; other group types are reported as uncovered, never claimed as tested |
 | Archives, release trees, deterministic ZIPs | `bsarch-*`, `release-*` | Payload hashes and manifest |

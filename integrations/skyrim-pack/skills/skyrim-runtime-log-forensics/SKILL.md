@@ -6,7 +6,7 @@ compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; exa
   be verified
 metadata:
   version: 4.3.0
-  updated: '2026-07-22'
+  updated: '2026-12-22'
   library: overseer-skyrim-agent-skills
   error_registry_revision: 4.3.0
 ---
@@ -16,6 +16,10 @@ metadata:
 Logs are parser/runtime evidence, not self-explanatory verdicts. Identify the
 component that emitted the message and verify that component's exact source or
 documentation before recommending a change.
+
+Start with `forge runtime-logs`: which DLLs SKSE refused in the last launch and why, whether it crashed, and
+every plugin's error lines grouped, in one read of the whole log folder. `--plugin <name>` adds the end of that
+plugin's log. A line marked critical is only what its author marked: some plugins log progress that way.
 
 ## Required workflow
 
@@ -90,7 +94,8 @@ creature animation.
 The last config alphabetically wins conflicts, but a deterministic winner is not
 proof that the winning transform belongs to the affected reference/worldspace.
 Inspect the specific reference, section, conditions, and intended patch.
-Transform tokens such as `rotR(x,y,z)` must remain one token.
+A rotation that has no effect usually sits in the swap field (field 2) instead of the property field
+(`skyrim-base-object-swapper`).
 
 ### Missing forms and dependencies
 
@@ -99,5 +104,5 @@ optional integration, or stale configuration. Do not claim a missing optional
 plugin breaks the entire framework. Do not auto-delete a config until its owner
 and intended feature are known.
 
-Read `references/LOG-CASEBOOK.md`. Run `scripts/analyze_runtime_logs.py` for a
-conservative first pass, then inspect every reported row manually.
+Read `references/LOG-CASEBOOK.md`. For SPID parse failures `scripts/analyze_runtime_logs.py <log>` names the
+malformed field.

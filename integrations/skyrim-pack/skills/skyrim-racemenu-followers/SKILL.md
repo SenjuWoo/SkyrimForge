@@ -6,7 +6,7 @@ compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; Pow
   are used
 metadata:
   version: 4.3.0
-  updated: '2026-07-22'
+  updated: '2026-12-22'
   library: overseer-skyrim-agent-skills
   provider: claude
   provider_pack_version: 1.0.0
@@ -49,15 +49,7 @@ Use this hierarchy for version-sensitive facts:
 
 Do not substitute memory, an old example, or a plausible token. Record the evidence path or URL in `VALIDATION.md`.
 
-## Claude Code execution adapter
-
-- Keep `CLAUDE.md` concise and use this skill for procedural detail.
-- Load only the skills needed for the current milestone because invoked skill content remains in context.
-- Use high or xhigh effort for risky architecture, plugins, DLLs, and hostile review.
-- Before compaction or a usage boundary, persist exact state, commands, uncommitted changes, and remaining validation.
-- Treat auto memory as candidate learning, not verified truth, until it passes the memory-promotion protocol.
-
-### Skill-specific provider control
+## Control point
 
 Test appearance across summon order, actor 3D readiness, save/reload, reset, and dynamic body/normal-map systems.
 

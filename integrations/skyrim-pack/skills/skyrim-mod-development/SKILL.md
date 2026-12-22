@@ -6,7 +6,7 @@ compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; Pow
   are used
 metadata:
   version: 4.4.0
-  updated: '2026-09-03'
+  updated: '2026-12-22'
   library: overseer-skyrim-agent-skills
   provider: claude
   provider_pack_version: 1.0.0
@@ -14,7 +14,6 @@ metadata:
   error_registry_revision: 4.3.0
 when_to_use: Use for orchestrate a new skyrim se/ae mod or major feature from requirements through implementation, validation,
   packaging, and release. this skill coordinates specialists and does not own framework syntax.
-effort: high
 ---
 
 # New Skyrim mod development
@@ -23,7 +22,7 @@ effort: high
 
 - Write the player-facing behavior and non-goals.
 - Record runtime, dependencies, compatibility promises, save policy, and adult-content scope if applicable.
-- Choose the smallest architecture using `skyrim-tool-router`.
+- Choose the architecture that delivers the brief in full, using `skyrim-tool-router`: runtime config where a framework covers it, plugin, Papyrus or DLL where it does not.
 - Create the versioned workspace and a test matrix.
 
 ## Phase 2: design
@@ -46,7 +45,7 @@ asset, or interaction:
 
 - define the primary player loop and keep its most common actions in one coherent surface;
 - give the result/character/object enough screen space to be the focal point, with live preview when the framework can support it;
-- use a consistent grid, spacing scale, typography, icon family, selected state, and restrained accent palette;
+- choose a visual direction that fits this mod, its setting and the brief, and carry it through every screen: type, spacing, icons, colour, motion, states;
 - group complex controls by task, use progressive disclosure for advanced options, and keep search/filter/category state visible;
 - provide immediate apply/undo/error feedback and safe defaults; auto-discover valid content instead of demanding manual IDs when
   the installed framework exposes a supported discovery path;
@@ -54,22 +53,16 @@ asset, or interaction:
 - preserve legibility at supported resolutions/UI scales and do not use colour as the only state signal;
 - plan keyboard and controller navigation, focus order, tooltips, and escape/back behaviour when the chosen UI framework supports them.
 
-Load `visual-verification` for the vertical slice. A polished reference can guide hierarchy and interaction patterns, but never copy
-its branding, artwork, source, exact layout, or proprietary assets.
-
-When a concrete Skyrim reference is useful, study the current public visuals for
-[`Fitting Room - ESO Style Transmog`](https://www.nexusmods.com/skyrimspecialedition/mods/185342): its preview-dominant split
-layout, task navigation, search/filter/category hierarchy, item cards, live character feedback, cohesive translucent surfaces, and
-compact controls are quality patterns, not assets or a layout to clone.
+Load `visual-verification` for the first playable slice. When a reference helps, look at the best current mods of the same kind on
+Nexus and take what makes them work, not their artwork or layout.
 
 ## Phase 3: implement
 
-- Build a minimal vertical slice first.
-- Make the vertical slice include the real player-facing interaction and final visual system, not a disposable debug UI.
+- Start with one playable slice that has the real player-facing interaction and the final visual system, not a throwaway debug UI, then build out to the full brief.
 - Validate each layer before adding the next.
 - Keep generated records/configs reproducible from manifests or source.
 - Preserve optional dependencies as soft dependencies when practical.
-- Do not add a DLL or ESP merely because the model can write one.
+- Add a DLL when the brief needs what only native code can do; a config or script that does the job is easier to keep working across game versions.
 
 ## Phase 4: integrate
 
@@ -98,14 +91,6 @@ Use this hierarchy for version-sensitive facts:
 
 Do not substitute memory, an old example, or a plausible token. Record the evidence path or URL in `VALIDATION.md`.
 
-## Claude Code execution adapter
-
-- Keep `CLAUDE.md` concise and use this skill for procedural detail.
-- Load only the skills needed for the current milestone because invoked skill content remains in context.
-- Use high or xhigh effort for risky architecture, plugins, DLLs, and hostile review.
-- Before compaction or a usage boundary, persist exact state, commands, uncommitted changes, and remaining validation.
-- Treat auto memory as candidate learning, not verified truth, until it passes the memory-promotion protocol.
-
-### Skill-specific provider control
+## Control point
 
 Create a requirements ledger, ownership record, and validation plan before implementation.

@@ -6,7 +6,7 @@ Run:
 
 ```text
 python -m compileall -q skyrim_forge tests scripts
-python -m unittest discover -s tests -v
+python scripts/run_tests.py
 python scripts/validate_repository.py
 cd writer/native-go
 gofmt -w .

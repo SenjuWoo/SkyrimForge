@@ -4,7 +4,7 @@ The agent contract for this repository and its installed copy. The repository is
 
 ## Entry and the trio
 
-- Entry: `forge <command>` (`forge.cmd` in the install root, `skyrim-forge` through the bundle shim, `python -P -m skyrim_forge` from a checkout).
+- Entry: `forge <command>` (`forge.cmd` in the install root, `skyrim-forge` through the bundle shim, `python -m skyrim_forge` from the checkout root).
 - `forge doctor` health by cause (`payload`, `toolchain`, `game`, `skills`), every problem with its fix; a missing game or optional tool is a warning, not a failed Forge.
 - `forge plan "<goal>"` routes a request to commands; `forge capabilities` lists commands and capability levels.
 - `forge verify --quick` self-test verdict in seconds (`forge verify` adds doctor).
@@ -51,7 +51,7 @@ Never move a pin because a newer tag exists; `scripts/check_freshness.py --onlin
 ```powershell
 .\forge self-test                       # seconds
 python scripts/preflight.py             # versions, control chars, manifest, critical tests
-python -m unittest discover -s tests -q   # SBOM schema test needs: pip install .[test]
+python scripts/run_tests.py [name] [--slowest 15]   # all or matching modules, in parallel; SBOM test needs: pip install .[test]
 python scripts/validate_repository.py --scope full --write-reports   # the release gate, one pass
 .\forge verify --quick --json           # self-test verdict, compact
 python forge_mcp.py --check             # bridge handshake

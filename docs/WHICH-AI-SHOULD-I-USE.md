@@ -6,8 +6,6 @@ Grok, Kimi and Hermes receive the same canonical bundle skills; installation
 and callable MCP scope still differ. There is no measured universal provider
 ranking in this bundle. Catalog metadata is not a reliability score.
 
-The old model-tier rankings and percentage estimates were not controlled Skyrim
-benchmarks. They have been removed rather than relabelled as current facts.
 Choose the model actually available in your app; for Hermes see
 [current catalog guidance](https://github.com/SenjuWoo/Ultimate-AI-Starter-Bundle/blob/main/docs/HERMES-MODELS.md). Existing preferences are not
 remapped to new paid endpoints by this guide.

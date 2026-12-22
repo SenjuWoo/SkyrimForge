@@ -6,7 +6,7 @@ compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; Pow
   are used
 metadata:
   version: 4.4.0
-  updated: '2026-12-03'
+  updated: '2026-12-22'
   library: overseer-skyrim-agent-skills
   provider: claude
   provider_pack_version: 1.0.0
@@ -109,15 +109,7 @@ automatically. Every other application must call it explicitly before the action
 Report the workspace root, project root, parent version, active version, copied
 file count, changelog status, build status, final package hash, and remaining risks.
 
-## Claude Code execution adapter
-
-- Keep `CLAUDE.md` concise and use this skill for procedural detail.
-- Load only the skills needed for the current milestone because invoked skill content remains in context.
-- Use high or xhigh effort for risky architecture, plugins, DLLs, and hostile review.
-- Before compaction or a usage boundary, persist exact state, commands, uncommitted changes, and remaining validation.
-- Treat auto memory as candidate learning, not verified truth, until it passes the memory-promotion protocol.
-
-### Skill-specific provider control
+## Control point
 
 Resolve authoritative ownership before the first write and never author inside deployed game or manager paths.
 

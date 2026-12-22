@@ -1,14 +1,6 @@
-# Claude Code Skyrim global lessons
+# Skyrim lessons that hold across projects
 
-Provider control: Load minimal skills, persist state before context boundaries, and do not promote auto memory without evidence.
-
-# Skyrim AI Global Lessons
-
-This file contains durable cross-project lessons distilled from the supplied
-Grok and Codex histories plus the existing GPT memory repository.
-
-It is deliberately short. Agents should load the relevant error-registry
-entries instead of injecting every historical transcript into context.
+Distilled from real mod histories. Details live in the error registry: load the entries that match the task.
 
 ## Evidence ladder
 
@@ -110,7 +102,6 @@ Run checks against the final archive, not only the working directory.
   and roll back until the crash boundary is known.
 - A crash without a crash log is still evidence. Do not dismiss it because the
   structural checks passed.
-  commands run, and remaining validation before another agent resumes.
 - Never say “all good” while known errors remain or only a subset of the release
   has been checked.
 

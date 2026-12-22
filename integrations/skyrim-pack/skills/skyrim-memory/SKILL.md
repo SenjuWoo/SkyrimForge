@@ -1,13 +1,11 @@
 ---
 name: skyrim-memory
-description: Consult the Claude Code Skyrim evidence registry before substantial mod work so previously observed failures
-  are not repeated.
+description: Consult the Skyrim evidence registry before substantial mod work so failures already seen in real mods are not repeated.
 when_to_use: Before substantial Skyrim creation, repair, debugging, packaging, publishing, plugin, Papyrus, runtime-patching,
   follower, OStim, or DLL work
 metadata:
   version: 5.0.0
-  provider: claude
-  updated: '2026-07-31'
+  updated: '2026-12-22'
   architecture: self-contained-skill-references
   provider_pack_version: 1.0.0
   base_library: Skyrim-Agent-Skills-v6
@@ -48,9 +46,7 @@ runtime behavior.
 
 ## Registry scope
 
-- `shared-cross-provider` entries apply to every supported AI application.
-- `provider-specific` entries apply only to Claude.
-- Do not reinterpret another provider's entry as a failure of this provider.
+Every entry applies to every model and app. `applies_to` records where a failure was seen, not who can repeat it.
 
 ## Project-local learning
 

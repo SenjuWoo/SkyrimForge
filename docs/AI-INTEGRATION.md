@@ -1,6 +1,6 @@
 # AI integration
 
-Forge 6.4.0 uses one installed runtime for every AI client:
+Forge uses one installed runtime for every AI client:
 
 ```text
 <FORGE_ROOT>\.venv\Scripts\python.exe -m skyrim_forge
@@ -26,7 +26,7 @@ are the authoritative machine-local launch commands. This avoids relying on
 | Hermes | yes | `hermes mcp`, followed by a live connection test |
 | Antigravity | yes (`Install-Forge-Skill.ps1 -Provider Antigravity`) | bundle-managed via `mcp_config.json` / `toolbox` |
 
-Skyrim Forge also bundles its 43-skill Skyrim SE/AE pack under `integrations/skyrim-pack/`. Run `.\Install-Skyrim-Pack.ps1 -Provider All -WithHouseCarl` (or pass `-WithSkyrimPack -WithHouseCarl` to `Install-AI-Bridge.ps1`) to install the pack, install `houseCARL` with its own skills, and configure both across your AI providers.
+Skyrim Forge also bundles its Skyrim SE/AE skill pack under `integrations/skyrim-pack/`. Run `.\Install-Skyrim-Pack.ps1 -Provider All -WithHouseCarl` (or pass `-WithSkyrimPack -WithHouseCarl` to `Install-AI-Bridge.ps1`) to install the pack, install `houseCARL` with its own skills, and configure both across your AI providers.
 
 An absent provider is reported as `NOT_INSTALLED`; it does not make Forge
 unhealthy. A detected provider whose registration fails is reported as

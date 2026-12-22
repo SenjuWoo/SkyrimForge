@@ -6,7 +6,7 @@ compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; Pow
   are used
 metadata:
   version: 5.2.0
-  updated: '2026-12-03'
+  updated: '2026-12-22'
   library: overseer-skyrim-agent-skills
   error_registry_revision: 4.3.0
 ---
@@ -37,8 +37,6 @@ These hold for every Skyrim task. Hosts no longer copy them into an always-on in
 5. `skyrim-versioned-workspace` before the first write
 6. Only the specialist skills selected below
 
-Optional process overlays (not Skyrim-specific): `using-superpowers`, `systematic-debugging`, `ponytail`, `verification-before-completion`.
-
 | Task | Primary skill | Add when needed |
 |---|---|---|
 | New mod or large new feature | `skyrim-mod-development` | plugin, Papyrus, runtime, DLL, assets, animation, packaging; prefer houseCARL/Forge per tooling stack |
@@ -49,7 +47,7 @@ Optional process overlays (not Skyrim-specific): `using-superpowers`, `systemati
 | In-game settings menu (MCM Helper `config.json`, keybinds, settings.ini, translations) | `mcm-helper-authoring` | `skyrim-papyrus-modding` for the quest script |
 | Light Placer, Anim Object Swapper, Enchantment Art Extender, DSD, SRD, SKSE HTTP, or locating another framework's grammar | `skyrim-data-frameworks` | `skyrim-frameworks-index` |
 | SPID exact syntax | `spid-authoring` | its grammar reference; never invent tokens |
-| KID exact syntax | `kid-authoring` | type-label grammar only |
+| KID exact syntax | `kid-authoring` | type-label grammar only; KID 5 reads `Data\KeywordItemDistributor\` (`skyrim-frameworks-index`) |
 | SkyPatcher exact ops | `skypatcher-authoring` or `skyrim-skypatcher` | category placement rules |
 | BOS exact syntax | `skyrim-base-object-swapper` | |
 | OAR conditions | `open-animation-replacer` | animation behaviors |
@@ -60,16 +58,16 @@ Optional process overlays (not Skyrim-specific): `using-superpowers`, `systemati
 | SKSE/framework logs without a crash | `skyrim-runtime-log-forensics` | exact framework or native specialist |
 | SKSE or CommonLib DLL | `skyrim-skse-commonlib` or `skse-plugin-authoring` | crash diagnostics |
 | Crash log or startup failure | `skyrim-crash-diagnostics` | SKSE, animation, assets, or reworking after diagnosis |
-| Read-only code/config review | `skyrim-code-review` | domain specialist; optional `ponytail-review` for bloat |
+| Read-only code/config review | `skyrim-code-review` | domain specialist |
 | DDS, NIF, parallax, PBR | `skyrim-assets-pbr` | `skyrim-nif`; houseCARL mesh tools (`housecarl_nif_inspect`, `housecarl_nif_set`) when MCP up |
-| Missing texture, placeholder map, normal map from nothing | Forge `texture-generate` | `skyrim-assets-pbr` for the real asset rules; free-tool map in `docs/ASSET-GENERATION.md` |
+| PNG to DDS, tileable pattern, normal map | Forge `texture-generate` (`image --source art.png` for finished art) | `skyrim-assets-pbr` for the asset rules; free-tool map in `docs/ASSET-GENERATION.md` |
 | BSA/BA2 archive work | Forge `bsa-info` / `bsa-extract` / `bsa-pack` (native BSA, no external tool), `bsarch` tools for BA2 | houseCARL BSA tools (`housecarl_bsa_list`, `housecarl_bsa_extract`, `housecarl_bsa_repack`); `skyrim-fomod-packaging` for installers |
 | Audio FUZ/XWM/WAV | `skyrim-audio` | `skyrim-voiced-dialogue` |
 | New voice line from a WAV | Forge `voice-generate` (XWM + LIP + FUZ with the CK's own tools) | `skyrim-voiced-dialogue` for INFO wiring and paths |
 | Find/override/create records when houseCARL is down | Forge `records-*` (Mutagen worker; `worker-build` once) | `mutagen-reference` for field names |
 | Plugin as editable YAML | Forge `spriggit-export` / `spriggit-build` | `skyrim-plugin-authoring` |
 | Test the mod in game, CK jobs | Forge `deploy` / `undeploy`, `ck-info` / `ck-run` (dry run until `--approve`) | `skyrim-ship-gate` before release |
-| Not sure which command | Forge `plan "<goal>"` and `facts <topic>` | `capabilities` lists every command |
+| Not sure which command or skill | Forge `plan "<goal>"`: commands, skills and the facts they depend on | `facts <topic>`; `capabilities` lists every command |
 | Player-facing menu, HUD, preview, or visual polish | `skyrim-mod-development` or `skyrim-mod-reworking` | `visual-verification`; exact UI-framework docs/tools |
 | OAR, BFCO, Nemesis, Pandora, behavior | `skyrim-animation-behaviors` | crash diagnostics or DLL work |
 | Follower from RaceMenu preset | `skyrim-racemenu-followers` | plugin, Papyrus, assets; facegen diagnostics |
@@ -85,11 +83,6 @@ Optional process overlays (not Skyrim-specific): `using-superpowers`, `systemati
 | Installer | `skyrim-fomod-packaging` | ship gate; Forge FOMOD jobs when available |
 | Final release validation | `skyrim-ship-gate` | FOMOD or publishing |
 | Nexus page and release copy | `skyrim-nexus-publishing` | ship gate first; Forge nexus-* when public share |
-| Repo call graph / architecture | `codebase-memory` | after MCP indexed |
-| Huge logs need compression | `headroom` | optional |
-| AI token cost / waste | `codeburn` | optional |
-| Minimal implementation pressure | `ponytail` | |
-| Process: debug / TDD / plans | Superpowers family | `using-superpowers` first |
 
 ### Skills that belong to houseCARL
 
