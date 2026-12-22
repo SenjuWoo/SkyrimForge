@@ -186,6 +186,65 @@ class WindowsProviderBridgeTests(unittest.TestCase):
             result = self.run_script(probe, "-Script", str(ROOT / "Register-MCP.ps1"), env=env)
             self.assertEqual(result.stdout.split(), list(cases.values()), result.stderr)
 
+    def test_codex_claude_and_grok_register_the_exact_forge_command(self):
+        # Runs the real Invoke-Registration against a recording provider CLI. Resolve-ProviderCommand
+        # and the Claude Desktop lookup are replaced so no real provider on this machine is touched.
+        with tempfile.TemporaryDirectory() as td:
+            temp = Path(td)
+            profile = temp / "profile"
+            profile.mkdir()
+            python = temp / "Forge install" / ".venv" / "Scripts" / "python.exe"
+            log, listing = temp / "calls.jsonl", temp / "list.json"
+            recorder = temp / "recorder.py"
+            recorder.write_text(
+                "import json, sys\n"
+                "log, listing, *argv = sys.argv[1:]\n"
+                "open(log, 'a', encoding='utf-8').write(json.dumps(argv) + '\\n')\n"
+                "if argv[:2] == ['mcp', 'list']: print(open(listing, encoding='utf-8').read())\n", encoding="utf-8")
+            fake = temp / "provider.cmd"
+            fake.write_text(f'@"{sys.executable}" "{recorder}" "{log}" "{listing}" %*\r\n', encoding="ascii")
+            probe = temp / "probe.ps1"
+            probe.write_text(
+                "param($Script, $Name, $Fake, $Python)\n"
+                "$ErrorActionPreference = 'Stop'; $Yes = $true; $Global = $true\n"
+                "$ast = [System.Management.Automation.Language.Parser]::ParseFile($Script, [ref]$null, [ref]$null)\n"
+                "foreach ($fn in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) { Invoke-Expression $fn.Extent.Text }\n"
+                "function Resolve-ProviderCommand { param([string]$Name) $Fake }\n"
+                "function Get-ClaudeDesktopConfigPath { $null }\n"
+                "$r = Invoke-Registration -Name $Name\n"
+                "'RESULT=' + $r.status + '|' + $r.detail\n",
+                encoding="utf-8",
+            )
+            env = os.environ.copy()
+            env.update({"USERPROFILE": str(profile), "LOCALAPPDATA": str(temp / "local")})
+
+            def register(name: str, listed: list[dict] | None = None) -> tuple[str, list[list[str]]]:
+                log.unlink(missing_ok=True)
+                listing.write_text(json.dumps(listed or []), encoding="utf-8")
+                result = self.run_script(probe, "-Script", str(ROOT / "Register-MCP.ps1"), "-Name", name,
+                                         "-Fake", str(fake), "-Python", str(python), env=env)
+                self.assertIn("RESULT=", result.stdout, result.stderr)
+                calls = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+                return result.stdout.split("RESULT=", 1)[1].strip(), calls
+
+            server = [str(python), "-P", "-m", "skyrim_forge", "mcp"]
+            status, calls = register("Codex")
+            self.assertTrue(status.startswith("READY|"), status)
+            self.assertIn(["mcp", "add", "skyrim-forge", "--", *server], calls)
+            status, calls = register("Claude")
+            self.assertTrue(status.startswith("READY|"), status)
+            self.assertIn(["mcp", "add", "--transport", "stdio", "--scope", "user", "skyrim-forge", "--", *server], calls)
+
+            entry = {"name": "skyrim-forge", "command": server[0], "args": server[1:], "enabled": True}
+            status, calls = register("Grok", [{**entry, "name": "other"}, entry])
+            self.assertTrue(status.startswith("READY|"), status)
+            self.assertIn(["mcp", "add", "--scope", "user", "skyrim-forge", "--", *server], calls)
+            # What Grok lists back decides the result, not the exit code of the add.
+            for wrong in ({"enabled": False}, {"command": "other.exe"}, {"args": server[2:]}, {"name": "other"}):
+                with self.subTest(listed=wrong):
+                    status, _ = register("Grok", [{**entry, **wrong}])
+                    self.assertEqual(status, "FAILED|Grok MCP verification did not return the exact enabled Forge command.")
+
     def test_deferred_claude_removes_only_this_installs_machine_wide_entry(self):
         # Lesson 2026-12-18 (c086): 6.19.4 left a user-scope skyrim-forge in ~/.claude.json beside the
         # bundle toolbox. With the toolbox serving Forge, this install's own entry goes; others stay.

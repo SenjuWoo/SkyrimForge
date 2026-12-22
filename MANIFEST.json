@@ -2499,8 +2499,8 @@
     {
       "executable": false,
       "path": "tests/test_native_sdk_integration.py",
-      "sha256": "2b1a53b2ff40528babbca0813d5d1b3b724b4c383e42d1035dbfc837fd915bc7",
-      "size": 6384
+      "sha256": "3b9d9f5fcf8d1ba85c20bab3ab457b23c4d39b5a296c470b3fa099d6daf397ed",
+      "size": 7122
     },
     {
       "executable": false,
@@ -2745,8 +2745,8 @@
     {
       "executable": false,
       "path": "tests/test_windows_provider_bridge.py",
-      "sha256": "b420a17fca22719ac023e75b3bd411a8902756dc88fcd963a955ae0666957909",
-      "size": 25988
+      "sha256": "f57b18fb5aff78e8dc2abd272a9d350da033e0ba0ce50ba110c9e25bc83e979c",
+      "size": 29999
     },
     {
       "executable": false,

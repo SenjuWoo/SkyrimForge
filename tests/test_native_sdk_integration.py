@@ -39,6 +39,15 @@ class LockAgreementTests(unittest.TestCase):
             self.assertIn("/d1trimfile:", cmake)
             self.assertLess(cmake.index("/d1trimfile:"), cmake.index("add_subdirectory("))
 
+    def test_audit_warns_but_does_not_fail_a_legacy_colorglass_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder); plan = work / "plan.json"; plan.write_text(json.dumps(PLAN))
+            scaffold(plan, work / "project", work, approved=True)
+            (work / "project" / "vcpkg-configuration.json").write_text(json.dumps({"registries": [{"kind": "git", "repository": "https://gitlab.com/colorglass/vcpkg-colorglass", "baseline": "0" * 40, "packages": ["commonlibsse-ng"]}]}))
+            report = audit_project(work / "project")
+            self.assertEqual(report["result"], "PASS", report)
+            self.assertTrue(any("colorglass" in warning for warning in report["warnings"]))
+
 
 class BuildInputTests(unittest.TestCase):
     def test_build_refuses_when_the_sdk_is_not_the_pinned_checkout(self):
