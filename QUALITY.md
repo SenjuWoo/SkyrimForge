@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 6.20.0
-Commit: d34e2b5
+Commit: 2a95fdf
 Date: 2026-12-22
 Assessor: maintainer pass on 6.20.0 before release; earlier evidence is in RELEASE-LOG.md
 Verdict: usable-with-gaps
