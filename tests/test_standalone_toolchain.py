@@ -376,10 +376,11 @@ Write-Host 'SURVIVED'
         self.assertEqual((self.owner/'owner.txt').read_text(),'9.0.0')
 
     def test_another_process_holding_the_install_folder_fails_fast_with_the_fix(self):
-        holder=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)'],cwd=str(self.owner/'owned'))
-        self.addCleanup(holder.wait)
-        self.addCleanup(holder.kill)
-        time.sleep(0.5)
+        # sys.executable can be a launcher whose child holds the folder: killing the launcher returns before
+        # the child is gone and the temp folder cannot be deleted. Closing stdin ends both, child first.
+        holder=subprocess.Popen([sys.executable,'-c','import sys; print(1,flush=True); sys.stdin.read()'],cwd=str(self.owner/'owned'),stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+        self.addCleanup(holder.communicate)
+        holder.stdout.readline()
         result=self.update()
         self.assertNotEqual(result.returncode,0)
         self.assertIn('in use by another process',result.stderr)
