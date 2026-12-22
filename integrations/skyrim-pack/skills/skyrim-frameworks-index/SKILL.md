@@ -5,7 +5,7 @@ description: Conceptual framework selector for Skyrim runtime patching. Routes t
 compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; exact installed framework version must be verified
 metadata:
   version: 4.4.0
-  updated: '2026-10-10'
+  updated: '2026-12-22'
   library: overseer-skyrim-agent-skills
   error_registry_revision: 4.3.0
 ---
@@ -51,8 +51,9 @@ A dedicated skill never outranks the actual parser. When evidence proves a skill
 ## Locked current decisions
 
 - **SPID 7.3.x (verified through 7.3.3):** supported keys do not include `Weapon`; inventory objects use `Item` or generic `Form`. Level range endpoints must both exist. TraitFilters split on `/`, `D/-D` are valid, and Chance may end in `!`.
-- **KID 4.0.6 grammar (unchanged through 4.1.0, now GPL-3.0):** use human-readable type labels. Trailing optional fields may be omitted. **KID 5.0+ moves the config folder:** it loads `*_KID.ini` only from `Data\KeywordItemDistributor\` and never from `Data\`; when that folder is empty and `Data\` still holds `_KID.ini` files it skips distribution and shows an in-game message box. The line grammar is unchanged. Forge's KID profile still targets 4.x placement (held; `PLAN.md` K1), so place files for the KID version the user has installed.
-- **BOS 3.4.1 grammar (unchanged through 3.5.0, now GPL-3.0):** use pipe-delimited entries under current sections including `[Forms]`, `[References]`, `[Transforms]`, and `[Properties]`.
+- **Config folders moved (powerofthree, December 2026):** KID 5.0+ loads `*_KID.ini` only from `Data\KeywordItemDistributor\`, BOS 4.0+ `*_SWAP.ini` only from `Data\BaseObjectSwapper\`, Anim Object Swapper 3.0+ `*_ANIO.ini` only from `Data\AnimObjectSwapper\`, Crafting Recipe Distributor 5.0+ `*_CRD.ini` only from `Data\CraftingRecipeDistributor\`; no subfolders. Older versions read only the `Data\` root. A file left behind is ignored, and the in-game warning shows only while the new folder is empty. Place files for the installed version, or a copy in both. SPID 7.3.3 still reads `Data\`. `forge lint` reports misplaced files; `framework-build` profiles `kid-5.0` and `bos-4.0` write the new folders, `kid-4.0.6` and `bos-3.4.1` the old spot. Guidance written for KID 4 (houseCARL's `kid-authoring` included) still names `Data\`.
+- **KID grammar (4.0.6 to 5.0.1):** human-readable type labels, matched exactly. Trailing optional fields may be omitted.
+- **BOS grammar (3.4.1 to 4.0.0):** pipe-delimited entries under `[Forms]`, `[References]`, `[Transforms]`, and `[Properties]`; 4.0 extends the header conditions.
 - **SkyPatcher (corpus 6.4.x; Nexus is 7.1.3 as of 2026-10-10):** category placement is mandatory and operation names are category/version-specific; verify 7.x operations against the installed articles.
 - **MCM:** MCM Helper is the normal new-menu route (`mcm-helper-authoring`, source-checked against v1.6.3 / code 15); SKI_ConfigBase remains a legacy maintenance route.
 

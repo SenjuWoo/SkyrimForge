@@ -1,6 +1,12 @@
-# KID 4.0.6 parser authority
+# KID parser authority
 
-Pinned source commit: `895df224d4964dc9723460038eb533bfff06d860`.
+Pinned source commit: `16c4da40918d9353522b154e754ba205929d95ab` (KID 5.0.1, 2026-12-07). The row grammar and the
+type table are the same as in 4.0.6 (`895df224d4964dc9723460038eb533bfff06d860`).
+
+**Folder:** 5.0 and newer load `*_KID.ini` only from `Data\KeywordItemDistributor\`, without subfolders. 4.x loads
+them only from `Data\`. The in-game box about files left in `Data\` appears only while the new folder holds no
+config; otherwise those files are ignored without a message. A copy in both places works on both versions.
+A skipped row is logged as `FAIL - missing type` or `FAIL - invalid type`.
 
 Re-verified 2026-10-10 against KID 4.1.0 (`99adaaa1d8cefe320524802b57e91723f66b1c7c`):
 the row grammar, type lookup, `|` sections, `,`/`+` filter separators and

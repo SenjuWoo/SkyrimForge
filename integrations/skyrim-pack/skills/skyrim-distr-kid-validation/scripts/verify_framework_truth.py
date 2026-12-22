@@ -37,7 +37,7 @@ for pattern in [r'slash traits? (?:are )?forbidden',r'TraitFilters? (?:combine|s
     for p in ROOT.rglob('*.md'):
         text=p.read_text(encoding='utf-8',errors='ignore'); m=rx.search(text)
         if m and 'historical' not in text[max(0,m.start()-120):m.start()].lower(): findings.append(f'stale SPID wording: {p}')
-for name,expected in [('spid','5baaaf464e3aad818db311d003a8199164c6c3f1'),('kid','895df224d4964dc9723460038eb533bfff06d860')]:
+for name,expected in [('spid','5baaaf464e3aad818db311d003a8199164c6c3f1'),('kid','16c4da40918d9353522b154e754ba205929d95ab'),('bos','eb604b93a769b16b2508feb1b887a00ea0db5c93')]:
     if lock.get(name,{}).get('source_commit')!=expected: findings.append(f'{name.upper()} source lock mismatch')
 for script in [linter,bos_auditor,ROOT/'skyrim-runtime-log-forensics'/'scripts'/'analyze_runtime_logs.py',ROOT/'skyrim-container-distribution'/'scripts'/'lint_cdf_json.py']:
     if not script.is_file():
@@ -53,14 +53,14 @@ if linter.is_file() and bos_auditor.is_file():
       'Types_KID.ini':'Keyword = MyKeyword|Weapon|*Sword||100 ; comment\nExclusiveGroup = Weapons|MyKeyword,OtherKeyword\n',
     }
     bad={
-      'Whitespace_SWAP.ini':'[Transforms]\nRefA|rotR(147.9, 355.9, 82.7)\n',
+      'SwapField_SWAP.ini':'[References]\nRefA|rotR(147.9,355.9,82.7)\n',
       'Signature_KID.ini':'Keyword = MyKeyword|WEAP|*Sword||100\n',
     }
     for name,text in good.items():
         p=r/name;p.write_text(text);proc=subprocess.run([sys.executable,str(linter),str(p)],text=True,capture_output=True)
         if proc.returncode: findings.append(f'production good fixture rejected: {name}\n{proc.stdout}{proc.stderr}')
-    p=r/'Whitespace_SWAP.ini';p.write_text(bad[p.name]);proc=subprocess.run([sys.executable,str(bos_auditor),str(r)],text=True,capture_output=True)
-    if proc.returncode==0 or 'MALFORMED BOS TRANSFORM' not in proc.stdout: findings.append('production BOS whitespace fixture was not detected by audit_bos_configs.py')
+    p=r/'SwapField_SWAP.ini';p.write_text(bad[p.name]);proc=subprocess.run([sys.executable,str(bos_auditor),str(r)],text=True,capture_output=True)
+    if proc.returncode==0 or 'MALFORMED BOS TRANSFORM' not in proc.stdout: findings.append('production BOS swap-field fixture was not detected by audit_bos_configs.py')
     p=r/'Signature_KID.ini';p.write_text(bad[p.name]);proc=subprocess.run([sys.executable,str(linter),str(p)],text=True,capture_output=True)
     if proc.returncode==0: findings.append('production KID signature fixture was not rejected')
 if findings:

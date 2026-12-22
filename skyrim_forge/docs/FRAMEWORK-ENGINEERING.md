@@ -3,12 +3,16 @@
 Forge uses versioned profiles rather than one timeless parser:
 
 - SPID 7.3
-- KID 4.0.6
-- BOS 3.4.1
+- KID 5.0 (writes `KeywordItemDistributor\`) and KID 4.0.6 (writes the Data root); same grammar
+- BOS 4.0 (writes `BaseObjectSwapper\`) and BOS 3.4.1 (writes the Data root)
 - SkyPatcher 6.4.2 core INI shape and placement
 - FLM 1.8.1 core INI shape
 
 `framework-build` renders only modeled syntax and lints the generated file. Existing syntax outside the modeled profile must be reported as unverified or warning-level, not silently rewritten. A clean static result does not prove that FormIDs resolve or that runtime distribution occurred. Check the corresponding SKSE log.
+
+## Placement
+
+KID 5.0, Base Object Swapper 4.0, Anim Object Swapper 3.0 and Crafting Recipe Distributor 5.0 load their configs only from their own folder under `Data`; older versions load them only from the `Data` root. `forge lint` and `forge check` list files a current version would ignore under `placement`, as a warning, because the installed version decides. A mod that ships the same file in both places raises no warning.
 
 ## Runtime correlation
 

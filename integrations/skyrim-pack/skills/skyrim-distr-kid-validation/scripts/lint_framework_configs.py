@@ -34,7 +34,7 @@ CHANCE_RE=re.compile(rf"^(?:{NUMBER})(?:!)?$")
 COUNT_RE=re.compile(r"^\d+(?:-\d+)?$")
 SKILL_RE=re.compile(r"^w?\d+\(\d+(?:/\d+)?\)$",re.I)
 ACTOR_RANGE_RE=re.compile(r"^\d+/\d+$")
-BOS_FUNCTION_RE=re.compile(r"^(pos[RA]|rot[RA]|scaleA?|flagsC?)\(([^()]*)\)$",re.I)
+BOS_FUNCTION_RE=re.compile(r"^(pos[RA]?|rot[RA]?|scaleA?|flagsC?)\(([^()]*)\)$",re.I)
 BOS_CHANCE_RE=re.compile(r"^chance[SRL]?\(([^()]*)\)$",re.I)
 
 def strip_inline_comment(line):
@@ -169,7 +169,6 @@ def lint_bos_properties(value,n,errors):
         m=BOS_FUNCTION_RE.fullmatch(token)
         if not m: errors.append((n,f"unsupported/malformed BOS property token {token!r}")); continue
         fname,args=m.groups()
-        if re.search(r"\s",args): errors.append((n,f"BOS {fname} arguments contain whitespace and split in the pinned parser: {token!r}"))
         parts=args.split(",")
         if fname.lower().startswith(("pos","rot")):
             if len(parts)!=3: errors.append((n,f"BOS {fname} requires three comma-separated arguments"))
@@ -183,21 +182,20 @@ def lint_bos_properties(value,n,errors):
                 try: float(endpoint)
                 except ValueError: errors.append((n,f"BOS {fname} argument is not numeric: {endpoint!r}"))
         elif fname.lower().startswith("flags"):
-            if len(parts)!=1 or not re.fullmatch(r"(?:0x)?[0-9a-fA-F]+",args): errors.append((n,f"BOS {fname} requires one hexadecimal/integer flag value"))
+            if not all(re.fullmatch(r"\s*(?:0x)?[0-9a-fA-F]+\s*",part) for part in parts): errors.append((n,f"BOS {fname} takes hexadecimal flag values separated by commas"))
 
 def lint_bos_chance(value,n,errors):
     if not value or value.upper()=="NONE": return
     m=BOS_CHANCE_RE.fullmatch(value)
     if not m: errors.append((n,f"unsupported/malformed BOS chance token {value!r}")); return
     args=m.group(1)
-    if re.search(r"\s",args): errors.append((n,f"BOS chance arguments contain whitespace: {value!r}"))
     pieces=args.split(",")
     if len(pieces)>2: errors.append((n,"BOS chance accepts percentage and optional seed only"))
     try:
         chance=float(pieces[0])
         if chance<0 or chance>100: errors.append((n,f"BOS chance outside 0-100: {chance}"))
     except ValueError: errors.append((n,f"BOS chance percentage is not numeric: {pieces[0]!r}"))
-    if len(pieces)==2 and not pieces[1].isdigit(): errors.append((n,f"BOS chance seed is not an integer: {pieces[1]!r}"))
+    if len(pieces)==2 and not pieces[1].strip().isdigit(): errors.append((n,f"BOS chance seed is not an integer: {pieces[1]!r}"))
 
 def lint_file(path):
     errors=[]; warnings=[]; name=path.name.lower(); active=active_lines(path)
@@ -266,7 +264,10 @@ def lint_file(path):
             fields=[x.strip() for x in line.split("|")]
             if section in {"forms","references"}:
                 if not 2<=len(fields)<=4: errors.append((n,f"BOS {section} entry allows 2-4 pipe fields; found {len(fields)}")); continue
-                fields=pad(fields,4); lint_bos_properties(fields[2],n,errors); lint_bos_chance(fields[3],n,errors)
+                fields=pad(fields,4)
+                # Field 2 is the swap list, split on every comma: the log then shows "failed to process rotR(147.9".
+                if re.match(r"(?:pos|rot|scale|flags)[A-Z]?\(",fields[1]): errors.append((n,f"BOS [{section.title()}] field 2 is the swap base, not a property: put {fields[1]!r} in field 3, or move the row to [Transforms]"))
+                lint_bos_properties(fields[2],n,errors); lint_bos_chance(fields[3],n,errors)
             else:
                 if not 2<=len(fields)<=3: errors.append((n,f"BOS {section} entry allows 2-3 pipe fields; found {len(fields)}")); continue
                 fields=pad(fields,3); lint_bos_properties(fields[1],n,errors); lint_bos_chance(fields[2],n,errors)
@@ -293,7 +294,7 @@ def self_test():
             "SPID_Linked_DISTR.ini":"GlobalLinkedFinalDeathOutfit = 0x800~Outfits.esp|0x123~NPCs.esp|1|100!\n",
             "SPID_Perk_DISTR.ini":"Perk = 0xD7B~ForHonorBFCO.esp|ActorTypeNPC||65|-C/-D||18!\n",
             "Forms_SWAP.ini":"[Forms]\nBaseA|BaseB|posR(1.0,5.0,50.0/100.0),scale(1.0/1.5)|chanceS(50)\n",
-            "Transforms_SWAP.ini":"[Transforms]\nBaseA|rotR(147.9,355.9,82.7)|chanceR(50,123)\n",
+            "Transforms_SWAP.ini":"[Transforms]\nBaseA|rotR(147.9, 355.9, 82.7)|chanceR(50, 123)\n",
             "SKSE/Plugins/SkyPatcher/npc/Test.ini":"filterByNpcs=Skyrim.esm|0x123:objectsToRemove=IronSword\n",
         }
         for rel,text in good.items():
@@ -305,7 +306,7 @@ def self_test():
             "Amazon_DISTR.ini":"Faction = 0x800~A.esp|ActorTypeNPC||||F,-C|0|100\n",
             "BadKIDBlank_KID.ini":"Keyword = MyKW||*Sword||100\n",
             "BadKIDSig_KID.ini":"Keyword = MyKW|WEAP|*Sword||100\n",
-            "BadBOS_SWAP.ini":"[Transforms]\nBaseA|rotR(147.9, 355.9, 82.7)\n",
+            "BadBOS_SWAP.ini":"[References]\nBaseA|rotR(147.9,355.9,82.7)\n",
             "SKSE/Plugins/SkyPatcher/Test.ini":"filterByNpcs=A:itemsRemove=B\n",
         }
         for rel,text in bad.items():

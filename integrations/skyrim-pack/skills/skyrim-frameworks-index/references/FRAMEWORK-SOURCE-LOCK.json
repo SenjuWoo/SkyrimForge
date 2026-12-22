@@ -1,7 +1,7 @@
 {
-  "schema_version": "3.0.0",
-  "audited": "2026-12-18",
-  "policy": "Exact installed parser/source outranks skills, guides, examples, and historical plans.",
+  "schema_version": "2.0.0",
+  "audited": "2026-12-22",
+  "policy": "Exact installed parser/source and runtime logs outrank static profiles. Unknown version-specific syntax is unverified, not automatically rewritten.",
   "spid": {
     "upstream_version": "7.3.3",
     "reference_version": "7.3.0",
@@ -13,41 +13,54 @@
       "SPID/src/LookupConfigs.cpp"
     ],
     "locked_claims": [
-      "Ordinary base types are Form, Spell, Perk, Item, Shout, LevSpell, Package, Outfit, Keyword, Faction, SleepOutfit, and Skin.",
+      "Supported keys are Form, Spell, Perk, Item, Shout, LevSpell, Package, Outfit, Keyword, Faction, SleepOutfit, and Skin; Final modifies Outfit.",
+      "Weapon is not a supported distribution key.",
+      "There are seven possible value sections and omitted trailing sections are filled empty.",
+      "TraitFilters split on forward slash and valid tokens include D and -D.",
+      "Chance is numeric and may have one trailing deterministic exclamation mark.",
+      "LevelFilters split by comma; actor levels accept a minimum, half-open range, closed range, or exact min/min form.",
+      "Skill filters use skillIndex(min/max); exact skill values repeat the value, and skill indexes are 0-17.",
       "ExclusiveGroup is a special two-field key parsed before ordinary distribution.",
       "On-death keys use [Final]Death<Type> and the normal seven-field layout.",
       "Linked keys use [Global]Linked[Final][Death]<Type> and a four-field layout.",
-      "Weapon is not a supported distribution type key.",
-      "LevelFilters actor ranges require both slash endpoints.",
-      "TraitFilters split on forward slash and D/-D are valid.",
-      "Chance may have one deterministic exclamation mark.",
       "Offline validation must be field-aware and normalize runtime-accepted INI comments."
     ]
   },
   "kid": {
-    "upstream_version": "4.0.6",
+    "upstream_version": "5.0.1",
     "source_repository": "powerof3/Keyword-Item-Distributor",
-    "source_commit": "895df224d4964dc9723460038eb533bfff06d860",
+    "source_commit": "16c4da40918d9353522b154e754ba205929d95ab",
     "source_files": [
       "src/LookupConfigs.cpp",
-      "include/LookupConfigs.h"
+      "include/LookupConfigs.h",
+      "include/Data/EnumDefs.h"
     ],
     "locked_claims": [
-      "Ordinary Keyword rows use five possible positions and require a human-readable type in field 2.",
-      "GetType performs exact lookup against human-readable labels; record signatures and blank ordinary types resolve to kNone.",
-      "ExclusiveGroup is a separate key using GroupName|KeywordFormFilters.",
-      "Trailing optional ordinary positions may be omitted."
+      "KID uses human-readable record type labels, matched exactly; 5.0 logs 'missing type' or 'invalid type' for a row it skips.",
+      "Five value positions exist, but parser reads only positions present and trailing optional positions may be omitted.",
+      "5.0+ loads *_KID.ini only from Data/KeywordItemDistributor, without subfolders; 4.x loads them only from the Data root.",
+      "The in-game warning about configs left in Data appears only while Data/KeywordItemDistributor holds no config."
     ]
   },
   "bos": {
-    "upstream_version": "3.4.1",
+    "upstream_version": "4.0.0",
+    "source_repository": "powerof3/BaseObjectSwapper",
+    "source_commit": "eb604b93a769b16b2508feb1b887a00ea0db5c93",
+    "source_files": [
+      "src/Manager.cpp",
+      "src/ConditionalData.cpp",
+      "src/SwapData.cpp",
+      "src/ObjectProperties.cpp",
+      "src/RE.h"
+    ],
     "documentation": "https://www.nexusmods.com/skyrimspecialedition/mods/60805",
     "locked_claims": [
       "Pipe syntax",
       "Forms/References sections",
       "Transforms/Properties direct override sections",
-      "Whitespace inside transform/property invocation arguments is a production failure shape.",
-      "The dedicated BOS auditor must scan transform syntax as well as duplicate targets."
+      "4.0+ loads *_SWAP.ini only from Data/BaseObjectSwapper, without subfolders; 3.x loads them only from the Data root.",
+      "4.0 section conditions split on comma (any must match) and combine with + (all in the group must match); - excludes, a leading * matches part of a keyword EditorID, and a FormList passes when any entry does. 3.x knows only comma and -.",
+      "Field 2 of a Forms/References row is the swap list, split on every comma; the property field splits only on commas outside parentheses, so spaces inside rotR(x, y, z) are fine."
     ]
   },
   "skypatcher": {
@@ -93,6 +106,28 @@
       "FLM special selectors such as *FormList, #Group, and #Collection are framework-specific.",
       "FLM collections resolve exact keyword forms/EditorIDs and may depend on KID completion.",
       "Missing forms are skipped and must be classified by dependency scope."
+    ]
+  },
+  "anim_object_swapper": {
+    "upstream_version": "3.0.0",
+    "source_repository": "powerof3/AnimObjectSwapper",
+    "source_commit": "1dc4beab9d39637f7fceed9a9a15b854147891c2",
+    "source_files": [
+      "src/Manager.cpp"
+    ],
+    "locked_claims": [
+      "3.0+ loads *_ANIO.ini only from Data/AnimObjectSwapper, without subfolders; 2.x loads them only from the Data root."
+    ]
+  },
+  "crafting_recipe_distributor": {
+    "upstream_version": "5.0.2",
+    "source_repository": "powerof3/CraftingRecipeDistributor",
+    "source_commit": "f7a286ba8f647245e6c2947978fe8d5063ab25e0",
+    "source_files": [
+      "src/Distributor.cpp"
+    ],
+    "locked_claims": [
+      "5.0+ loads *_CRD.ini only from Data/CraftingRecipeDistributor, without subfolders; 4.x loads them only from the Data root."
     ]
   }
 }

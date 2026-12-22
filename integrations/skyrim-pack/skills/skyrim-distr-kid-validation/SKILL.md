@@ -4,7 +4,7 @@ description: Cross-framework static and semantic validation for SPID, KID, SkyPa
 compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; exact installed framework version must be verified
 metadata:
   version: 4.4.0
-  updated: '2026-12-03'
+  updated: '2026-12-22'
   library: overseer-skyrim-agent-skills
   error_registry_revision: 4.3.0
 ---
@@ -23,7 +23,7 @@ python ..\skyrim-container-distribution\scripts\lint_cdf_json.py <json>
 ```
 
 `verify_framework_truth.py` checks the pinned parser notes in `references/`
-(`KID-4.0.6-AUTHORITY.md`, `SPID-7.3.1-AUTHORITY.md`, `SPID-7.3.1-PARSER-AUTHORITY.md`), the source
+(`KID-AUTHORITY.md`, `SPID-7.3.1-AUTHORITY.md`, `SPID-7.3.1-PARSER-AUTHORITY.md`), the source
 lock and the production fixtures. Exact SPID and KID authoring syntax is houseCARL's `spid-authoring`
 and `kid-authoring`.
 
@@ -52,8 +52,13 @@ and `kid-authoring`.
 
 - section and field count;
 - transform/property/chance grammar;
-- whitespace inside invocations rejected by both the general linter and the BOS auditor;
+- a property written in the swap field rejected by both the general linter and the BOS auditor;
 - duplicate targets reported without inventing a semantic winner.
+
+### Placement
+
+KID 5, BOS 4, Anim Object Swapper 3 and Crafting Recipe Distributor 5 each load only their own folder under `Data`.
+`forge lint <mod-folder>` lists files a current version will not load under `placement`.
 
 ## Validator disagreement protocol
 

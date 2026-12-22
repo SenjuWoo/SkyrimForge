@@ -1,6 +1,6 @@
 {
   "schema": "skyrim-forge-framework-plan/1",
-  "profile": "kid-4.0.6",
+  "profile": "kid-5.0",
   "output_file": "Example_KID.ini",
   "entries": [
     {

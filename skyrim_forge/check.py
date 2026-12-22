@@ -49,6 +49,7 @@ def check(root: Path, *, package: Path | None = None) -> dict[str, Any]:
         lint = lint_paths(configs)
         errs = [f"{row['path']}:{issue['line']}: {issue['message']}" for row in lint.get("reports", []) for issue in row["issues"] if issue["severity"] == "error"]
         warns = [f"{row['path']}:{issue['line']}: {issue['message']}" for row in lint.get("reports", []) for issue in row["issues"] if issue["severity"] != "error"]
+        warns += [f"{row['message']} Example: {row['example']}" for row in lint["placement"]]
         _add(report, "framework-configs", len(configs), errs, warns)
 
     kinds = [path for path in files if path.suffix.casefold() == ".xml" and ("sliderpresets" in path.as_posix().casefold() or "slidergroups" in path.as_posix().casefold())]

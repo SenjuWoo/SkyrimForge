@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .errors import SafetyError, ValidationError
-from .frameworks import KID_TYPES, SPID_TRAITS, SPID_TYPES, lint_file
+from .frameworks import CONFIG_FOLDERS, KID_TYPES, SPID_TRAITS, SPID_TYPES, lint_file
 from .safety import require_approval, require_within
 from .strictjson import load
 from .util import atomic_write_text
@@ -15,14 +15,15 @@ from .util import atomic_write_text
 SCHEMA = "skyrim-forge-framework-plan/1"
 PROFILES = {
     "spid-7.3": {"framework": "SPID", "version": "7.3", "suffix": "_DISTR.ini"},
+    "kid-5.0": {"framework": "KID", "version": "5.0", "suffix": "_KID.ini", "folder": CONFIG_FOLDERS["_kid.ini"][2]},
     "kid-4.0.6": {"framework": "KID", "version": "4.0.6", "suffix": "_KID.ini"},
+    "bos-4.0": {"framework": "BOS", "version": "4.0", "suffix": "_SWAP.ini", "folder": CONFIG_FOLDERS["_swap.ini"][2]},
     "bos-3.4.1": {"framework": "BOS", "version": "3.4.1", "suffix": "_SWAP.ini"},
     "skypatcher-6.4.2": {"framework": "SkyPatcher", "version": "6.4.2", "suffix": ".ini"},
     "flm-1.8.1": {"framework": "FLM", "version": "1.8.1", "suffix": "_FLM.ini"},
 }
 FLM_KEYS = {"Alias", "Group", "Collection", "Filter", "ModEvent", "ModEventRemove", "FormList", "Remove", "Plant", "BToys", "GToys", "HairColors", "AtronachForge", "AtronachForgeSigil", "DragonbornSpiderCrafting"}
 BOS_SECTIONS = {"Forms", "References", "Transforms", "Properties"}
-SKYPATCHER_CATEGORIES = {"npc", "weapon", "armor", "ammo", "race", "spell", "scroll", "alchemy", "book", "cell", "constructibleobject", "container", "enchantment", "formlist", "leveledlist", "location", "magiceffect", "other"}
 
 
 def _obj(value: Any, label: str) -> dict[str, Any]:
@@ -100,7 +101,7 @@ def validate_plan(data: Any) -> dict[str, Any]:
                 invalid=sorted(set(traits)-SPID_TRAITS)
                 if invalid: raise ValidationError(f"Unsupported SPID traits: {invalid}")
                 normalized.append({"type":key,"form":_text(item.get("form"),f"{label}.form"),"string_filters":_string_array(item.get("string_filters",[]),f"{label}.string_filters",allow_pipe=False),"form_filters":_string_array(item.get("form_filters",[]),f"{label}.form_filters",allow_pipe=False),"level_filters":_string_array(item.get("level_filters",[]),f"{label}.level_filters",allow_pipe=False),"traits":traits,"count":_text(item.get("count",""),f"{label}.count",required=False,allow_pipe=False),"chance":_text(item.get("chance",""),f"{label}.chance",required=False,allow_pipe=False),"comment":_text(item.get("comment",""),f"{label}.comment",required=False)})
-    elif profile == "kid-4.0.6":
+    elif profile in {"kid-5.0", "kid-4.0.6"}:
         for i, raw in enumerate(entries):
             label=f"entries[{i}]"; item=_obj(raw,label); fields={"keyword","record_type","filters","traits","chance","exclusive_group","comment"}
             if set(item)-fields: raise ValidationError(f"Unknown KID fields in {label}: {sorted(set(item)-fields)}")
@@ -110,7 +111,7 @@ def validate_plan(data: Any) -> dict[str, Any]:
                 record_type=_text(item.get("record_type"),f"{label}.record_type")
                 if record_type not in KID_TYPES: raise ValidationError(f"Unsupported KID type label: {record_type}")
                 normalized.append({"keyword":_text(item.get("keyword"),f"{label}.keyword"),"record_type":record_type,"filters":_string_array(item.get("filters",[]),f"{label}.filters",allow_pipe=False),"traits":_string_array(item.get("traits",[]),f"{label}.traits",allow_pipe=False),"chance":_text(item.get("chance",""),f"{label}.chance",required=False,allow_pipe=False),"comment":_text(item.get("comment",""),f"{label}.comment",required=False)})
-    elif profile == "bos-3.4.1":
+    elif profile in {"bos-4.0", "bos-3.4.1"}:
         for i, raw in enumerate(entries):
             label=f"entries[{i}]"; item=_obj(raw,label); fields={"section","conditions","originals","replacements","properties","chance","comment"}
             if set(item)-fields: raise ValidationError(f"Unknown BOS fields in {label}: {sorted(set(item)-fields)}")
@@ -123,7 +124,8 @@ def validate_plan(data: Any) -> dict[str, Any]:
             normalized.append({"section":section,"conditions":_string_array(item.get("conditions",[]),f"{label}.conditions",allow_pipe=False),"originals":originals,"replacements":replacements,"properties":_string_array(item.get("properties",[]),f"{label}.properties",allow_pipe=False),"chance":_text(item.get("chance",""),f"{label}.chance",required=False,allow_pipe=False),"comment":_text(item.get("comment",""),f"{label}.comment",required=False)})
     elif profile == "skypatcher-6.4.2":
         category=_text(root.get("category"),"category").casefold()
-        if category not in SKYPATCHER_CATEGORIES: raise ValidationError(f"Unsupported SkyPatcher category: {category}")
+        # A folder name, so it cannot leave the tree; one Forge does not list yet is reported by the lint below.
+        if not re.fullmatch(r"[a-z]+", category): raise ValidationError(f"SkyPatcher category must be one folder name such as npc or weapon: {category!r}")
         for i, raw in enumerate(entries):
             label=f"entries[{i}]"; item=_obj(raw,label); fields={"filters","patches","comment"}
             if set(item)-fields: raise ValidationError(f"Unknown SkyPatcher fields in {label}: {sorted(set(item)-fields)}")
@@ -161,7 +163,7 @@ def render(plan: dict[str, Any]) -> str:
                 fields=[item["form"],",".join(item["string_filters"]),",".join(item["form_filters"]),",".join(item["level_filters"]),"/".join(item["traits"]),item["count"],item["chance"]]
                 while fields and fields[-1] == "": fields.pop()
                 rows.append(f"{item['type']} = " + "|".join(fields))
-    elif profile == "kid-4.0.6":
+    elif profile in {"kid-5.0", "kid-4.0.6"}:
         for item in plan["entries"]:
             if item["comment"]: rows.append(f"; {item['comment']}")
             if "exclusive_group" in item: rows.append(f"ExclusiveGroup = {item['exclusive_group']}|{item['keyword']}")
@@ -169,7 +171,7 @@ def render(plan: dict[str, Any]) -> str:
                 fields=[item["keyword"],item["record_type"],",".join(item["filters"]),",".join(item["traits"]),item["chance"]]
                 while fields and fields[-1] == "": fields.pop()
                 rows.append("Keyword = " + "|".join(fields))
-    elif profile == "bos-3.4.1":
+    elif profile in {"bos-4.0", "bos-3.4.1"}:
         current=None
         for item in plan["entries"]:
             section=item["section"] + (("|" + ",".join(item["conditions"])) if item["conditions"] else "")
@@ -199,7 +201,7 @@ def build(plan_path: Path, output_root: Path, workspace_root: Path, *, approved:
     if plan["profile"] == "skypatcher-6.4.2":
         target=root/"SKSE"/"Plugins"/"SkyPatcher"/plan["category"]/plan["output_file"]
     else:
-        target=root/plan["output_file"]
+        target=root/PROFILES[plan["profile"]].get("folder","")/plan["output_file"]
     if target.exists(): raise SafetyError(f"Refusing to overwrite framework file: {target}")
     target.parent.mkdir(parents=True,exist_ok=True)
     text=render(plan)
@@ -228,8 +230,8 @@ def build(plan_path: Path, output_root: Path, workspace_root: Path, *, approved:
 def self_test() -> dict[str, Any]:
     fixtures = {
         "spid": {"schema": SCHEMA, "profile": "spid-7.3", "output_file": "Self_DISTR.ini", "entries": [{"type": "Perk", "form": "0x1~A.esp", "level_filters": ["25/255", "0(55/255)"], "chance": "100"}]},
-        "kid": {"schema": SCHEMA, "profile": "kid-4.0.6", "output_file": "Self_KID.ini", "entries": [{"keyword": "SelfKeyword", "record_type": "Weapon", "filters": ["IronSword"], "chance": "100"}]},
-        "bos": {"schema": SCHEMA, "profile": "bos-3.4.1", "output_file": "Self_SWAP.ini", "entries": [{"section": "Forms", "originals": ["0x1~A.esp"], "replacements": ["0x2~B.esp"]}]},
+        "kid": {"schema": SCHEMA, "profile": "kid-5.0", "output_file": "Self_KID.ini", "entries": [{"keyword": "SelfKeyword", "record_type": "Weapon", "filters": ["IronSword"], "chance": "100"}]},
+        "bos": {"schema": SCHEMA, "profile": "bos-4.0", "output_file": "Self_SWAP.ini", "entries": [{"section": "Forms", "originals": ["0x1~A.esp"], "replacements": ["0x2~B.esp"]}]},
         "skypatcher": {"schema": SCHEMA, "profile": "skypatcher-6.4.2", "category": "weapon", "output_file": "Self.ini", "entries": [{"filters": [{"key": "filterByKeywords", "value": "Skyrim.esm|1E715"}], "patches": [{"key": "attackDamage", "value": "30"}]}]},
         "flm": {"schema": SCHEMA, "profile": "flm-1.8.1", "output_file": "Self_FLM.ini", "entries": [{"key": "FormList", "fields": ["0x1~A.esp", "0x2~B.esp"]}]},
     }

@@ -334,27 +334,26 @@
     },
     {
       "id": "BOS-TRANSFORM-001",
-      "title": "Whitespace splits a BOS transform invocation",
+      "title": "A BOS property in the swap field is split into fragments",
       "tags": [
         "bos",
         "transform",
         "rotation",
         "tokenization",
-        "whitespace"
+        "swap-field"
       ],
-      "symptom": "BOS fails to process later numeric fragments from `rotR(x, y, z)`.",
-      "root_cause": "Spaces inside a function's argument list caused the locked parser grammar to tokenize the invocation incorrectly.",
+      "symptom": "The BOS log says `failed to process rotR(147.9`, `355.9` and `82.7)` with SWAP formID not found.",
+      "root_cause": "Field 2 of a `[Forms]` or `[References]` row is the swap list, which BOS splits on every comma, so a property written there breaks into fragments with or without spaces. Spaces inside the parentheses are harmless in the property field (BOS source 2.5.0 to 4.0.0: the property split skips commas inside parentheses and numbers go through std::stof). An earlier version of this entry blamed the spaces.",
       "prevention": [
-        "Emit contiguous transform functions",
-        "Run balanced-parenthesis and field-aware BOS linter",
-        "Generate transforms rather than hand-formatting bulk rows"
+        "Put the property in field 3 of `[Forms]`/`[References]`, or in field 2 under `[Transforms]`/`[Properties]`",
+        "Run the BOS linter, which reports a property in the swap field"
       ],
       "required_validation": [
-        "General linter detects exact live whitespace shape",
-        "Dedicated BOS auditor detects exact live whitespace shape",
-        "Contiguous counter-fixture passes"
+        "`[References]` row with `rotR(x,y,z)` in field 2 fails the linter",
+        "`[Transforms]` row with `rotR(x, y, z)` passes",
+        "BOS log has no failed numeric fragments"
       ],
-      "evidence_status": "runtime-log-and-documentation-verified",
+      "evidence_status": "upstream-source-and-runtime-log-verified",
       "scope": "shared-cross-provider",
       "applies_to": [
         "Codex",
@@ -373,11 +372,11 @@
         "commonlib",
         "linker"
       ],
-      "symptom": "A code review appears correct, but the changed tree fails to compile or link against the project\u2019s pinned CommonLib, parent sources, or SDK.",
+      "symptom": "A code review appears correct, but the changed tree fails to compile or link against the project’s pinned CommonLib, parent sources, or SDK.",
       "root_cause": "Review stopped at source reasoning and did not run the exact project build.",
       "prevention": [
         "A reviewer that proposes code must either compile it or label it UNBUILT.",
-        "Build against the project\u2019s exact dependency checkout and lock files.",
+        "Build against the project’s exact dependency checkout and lock files.",
         "Do not assume a template instantiation or API is available because a header permits the expression."
       ],
       "required_validation": [
@@ -454,7 +453,7 @@
         "validation"
       ],
       "symptom": "A broad compile produces unrelated dependency errors or passes without actually compiling the target scripts and bindings.",
-      "root_cause": "The validation surface was not isolated to the mod\u2019s real sources and exact parents.",
+      "root_cause": "The validation surface was not isolated to the mod’s real sources and exact parents.",
       "prevention": [
         "Compile the smallest complete target surface with real parent sources.",
         "Separate dependency health from target-mod validation.",
@@ -2752,7 +2751,7 @@
         "runtime-patching"
       ],
       "symptom": "A configuration parses incorrectly, throws conversion errors, silently matches nothing, or tests the wrong semantic property.",
-      "root_cause": "A plausible-looking condition, quoted token, numeric expression, or helper function was used without verifying the exact version\u2019s grammar and meaning.",
+      "root_cause": "A plausible-looking condition, quoted token, numeric expression, or helper function was used without verifying the exact version’s grammar and meaning.",
       "prevention": [
         "Validate every field type and token against the installed framework parser or source.",
         "Test one minimal known-good line before bulk generation.",
@@ -2818,7 +2817,7 @@
         {
           "provider": "claude",
           "session_id": "aaa95e70-04a7-48ca-b52e-65d4fb8c3638",
-          "note": "Vivid Routines used load-door anchors and a nearest search that crossed to Japhet\u2019s Folly."
+          "note": "Vivid Routines used load-door anchors and a nearest search that crossed to Japhet’s Folly."
         }
       ],
       "provider_pack": "claude",

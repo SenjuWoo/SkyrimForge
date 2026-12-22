@@ -1,6 +1,6 @@
 {
   "schema": "skyrim-forge-framework-plan/1",
-  "profile": "bos-3.4.1",
+  "profile": "bos-4.0",
   "output_file": "Example_SWAP.ini",
   "entries": [
     {

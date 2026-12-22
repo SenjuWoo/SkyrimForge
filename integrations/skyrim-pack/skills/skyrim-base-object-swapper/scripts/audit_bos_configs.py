@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Audit BOS duplicate targets and parser-breaking transform whitespace."""
+"""Audit BOS duplicate targets and properties written in the swap field."""
 from __future__ import annotations
 import argparse,re
 from pathlib import Path
 from collections import defaultdict
 SECTIONS={"forms","references","transforms","properties"}
-FUNC_WS=re.compile(r"\b(?:pos[RA]?|rot[RA]?|scaleA?|flagsC?|chance[SRL]?)\([^)]*\s+[^)]*\)",re.I)
+PROPERTY=re.compile(r"(?:pos|rot|scale|flags)[A-Z]?\(")
 
 def strip_comment(line):
     quote=None
@@ -27,23 +27,18 @@ def entries(path):
             fields=[x.strip() for x in line.split('|')]
             if fields and fields[0]: yield section,fields,no,line
 
-def property_field(section,fields):
-    if section in {'forms','references'}: return fields[2] if len(fields)>2 else ''
-    return fields[1] if len(fields)>1 else ''
-
 def audit(root):
     files=sorted(root.rglob('*_SWAP.ini'),key=lambda p:(p.name.casefold(),str(p).casefold()))
     found=defaultdict(list); malformed=[]
     for p in files:
         for section,fields,no,line in entries(p):
             found[(section,fields[0].casefold())].append((p,no,line))
-            prop=property_field(section,fields)
-            if prop and FUNC_WS.search(prop): malformed.append((p,no,prop,line))
+            if section in {'forms','references'} and len(fields)>1 and PROPERTY.match(fields[1]): malformed.append((p,no,fields[1],line))
     conflicts={k:v for k,v in found.items() if len(v)>1}
     for p,no,prop,line in malformed:
         print(f'MALFORMED BOS TRANSFORM: {p}:{no}')
         print(f'  PROPERTY: {prop}')
-        print('  REASON: whitespace inside a transform/property invocation splits tokens in the pinned BOS parser')
+        print('  REASON: field 2 of [Forms]/[References] is the swap base and is split on every comma; the property belongs in field 3 or under [Transforms]')
     for key,rows in sorted(conflicts.items()):
         print(f'TARGET: {key[0]} | {key[1]}')
         for p,no,line in rows: print(f'  {p.name}:{no}: {line}')
@@ -57,9 +52,9 @@ def self_test():
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         r=Path(td)
-        (r/'Whitespace_SWAP.ini').write_text('[Transforms]\nRefA|rotR(147.9, 355.9, 82.7)\n')
+        (r/'Field_SWAP.ini').write_text('[References]\nRefA|rotR(147.9,355.9,82.7)\n')
         assert audit(r)==1
-        (r/'Whitespace_SWAP.ini').write_text('[Transforms]\nRefA|rotR(147.9,355.9,82.7)\n')
+        (r/'Field_SWAP.ini').write_text('[Transforms]\nRefA|rotR(147.9, 355.9, 82.7)\n')
         assert audit(r)==0
         (r/'A_SWAP.ini').write_text('[Transforms]\nRefB|rotR(0,0,90)\n')
         (r/'Z_SWAP.ini').write_text('[Transforms]\nRefB|rotR(0,0,45)\n')

@@ -2,7 +2,8 @@
 
 Tiers: installed (read from the installed game or tool), primary (upstream source or official API), secondary
 (community documentation), unverified. Only installed and primary facts may be enforced by code (`require`).
-`plan` ranks goal routes by keyword and returns the commands to run, each checked against the real parser.
+`plan` ranks goal routes by keyword and returns the commands to run (each checked against the real parser), the skills
+to load and the facts that route depends on.
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from .strictjson import load
 TIERS = ("installed", "primary", "secondary", "unverified")
 ENFORCEABLE = {"installed", "primary"}
 FIELDS = ("id", "claim", "tier", "source", "checked", "recheck")
+MAX_ROUTES = 5
 
 
 def path() -> Path:
@@ -51,6 +53,8 @@ def validate(document: Any) -> list[str]:
         if label in seen:
             problems.append(f"{label}: duplicate id")
         seen.add(label)
+    for route in document.get("routes", []):
+        problems += [f"route {route.get('goal')!r}: unknown fact {name}" for name in route.get("facts", []) if name not in seen]
     for page in document.get("pages", []):
         if not isinstance(page.get("nexus"), int) or page["nexus"] <= 0:
             problems.append(f"page {page.get('id')}: nexus id must be a positive integer")
@@ -148,17 +152,36 @@ def guide(topic: str | None = None) -> dict[str, Any]:
     return {"result": "PASS", "topic": key, "topics": list(GUIDE_TOPICS), "guide": _guide_text(key)}
 
 
+def _hits(words: list[str], text: str) -> list[str]:
+    """Keywords found in the goal as whole words, common endings included (crash finds crashes, weapon finds weapons)."""
+    return [word for word in words if re.search(r"(?<![a-z0-9])" + re.escape(word) + r"(?:e?s|'s|e?d|ing)?(?![a-z0-9])", text)]
+
+
 def plan(goal: str, available: set[str]) -> dict[str, Any]:
+    """Rank the goal routes. A phrase counts more than a word; a `weak` (ambiguous) word only adds to a match."""
     if not goal.strip():
         raise ValidationError("describe the goal")
-    text = goal.casefold()
-    scored = []
-    for route in load_facts()["routes"]:
-        hits = [word for word in route["keywords"] if re.search(r"(?<![a-z])" + re.escape(word) + r"(?![a-z])", text)]
-        if hits:
-            scored.append((len(hits), route, hits))
-    scored.sort(key=lambda item: -item[0])
-    routes = [{"goal": route["goal"], "matched": hits, "commands": [{"command": f"forge {name}", "available": name in available} for name in route["commands"]]}
-              for _, route, hits in scored[:3]]
+    text = re.sub(r"[\s_-]+", " ", goal.casefold().replace("\u2019", "'"))
+    document = load_facts()
+    strong, fallback = [], []
+    for route in document["routes"]:
+        if _hits(route.get("unless", []), text):
+            continue
+        hits, weak = _hits(route["keywords"], text), _hits(route.get("weak", []), text)
+        score = sum(2 + word.count(" ") for word in hits) + len(weak)
+        if score:
+            (strong if hits else fallback).append((score, route, hits + weak))
+    # Ambiguous words alone still beat an empty answer, so they route only when nothing matched properly.
+    ranked = sorted(strong or fallback, key=lambda item: -item[0])[:MAX_ROUTES]
+    claims = {fact["id"]: fact["claim"] for fact in document["facts"]}
+    routes, seen = [], set()
+    for _, route, hits in ranked:
+        row = {"goal": route["goal"], "matched": hits, "skills": route.get("skills", []),
+               "commands": [{"command": f"forge {name}", "available": name in available} for name in route["commands"]]}
+        fresh = [name for name in route.get("facts", []) if name not in seen]
+        if fresh:
+            seen.update(fresh)
+            row["facts"] = [claims[name] for name in fresh]
+        routes.append(row)
     return {"result": "PASS" if routes else "INCOMPLETE", "goal": goal, "routes": routes,
             "hint": None if routes else "no route matched; run forge capabilities for the full command list"}

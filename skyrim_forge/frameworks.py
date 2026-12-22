@@ -18,13 +18,22 @@ SPID_TYPES = {"Form", "Spell", "Perk", "Item", "Shout", "LevSpell", "Package", "
 SPID_KNOWN_INVALID_KEYS = {"Weapon"}
 SPID_SINGLE_SKILL = "spid-single-value-skill-filter"
 SPID_TRAITS = {"M", "-F", "F", "-M", "U", "-U", "S", "-S", "C", "-C", "L", "-L", "T", "-T", "D", "-D"}
-# Every category below is attested by an installed mod in the reference corpus.
-# outfit, ingestible, misc, ingredient and projectile were missing and produced
-# warnings against configurations that ship and work.
-SKYPATCHER_CATEGORIES = {"npc", "weapon", "armor", "ammo", "race", "spell", "scroll", "alchemy", "book", "cell", "constructibleobject", "container", "enchantment", "formlist", "leveledlist", "location", "magiceffect", "other", "outfit", "ingestible", "misc", "ingredient", "projectile"}
+# Folder names attested by an installed mod in the reference corpus or by the SkyPatcher 8.0.1 folder table.
+# The builder reads this set too; an unlisted folder is a warning, never a refusal.
+SKYPATCHER_CATEGORIES = {"npc", "weapon", "armor", "ammo", "race", "racehook", "spell", "scroll", "alchemy", "book", "cell", "constructibleobject", "container", "enchantment", "encounterzone", "faction", "formlist", "leveledlist", "light", "location", "magiceffect", "movementtype", "other", "outfit", "ingestible", "misc", "ingredient", "projectile", "reference", "soulgem"}
+# powerofthree moved these config folders in late 2026. The scan is flat (no subfolders), the old spot (the Data
+# root) is ignored, and the in-game warning appears only while the new folder is empty: one other mod in it
+# silences the warning, so a file left in Data then does nothing without a message.
+# Sources: each project's get_configs() call at the tag named here (references/FRAMEWORK-SOURCE-LOCK.json).
+CONFIG_FOLDERS = {
+    "_kid.ini": ("KID", "5.0", "KeywordItemDistributor"),
+    "_swap.ini": ("Base Object Swapper", "4.0", "BaseObjectSwapper"),
+    "_anio.ini": ("Anim Object Swapper", "3.0", "AnimObjectSwapper"),
+    "_crd.ini": ("Crafting Recipe Distributor", "5.0", "CraftingRecipeDistributor"),
+}
 BOS_SECTIONS = {"forms", "references", "transforms", "properties"}
 FLM_KEYS = {"alias", "group", "collection", "filter", "modevent", "modeventremove", "formlist", "remove", "plant", "btoys", "gtoys", "haircolors", "atronachforge", "atronachforgesigil", "dragonbornspidercrafting"}
-PROFILE_EVIDENCE = {"spid": "SPID 7.3 documented grammar subset", "kid": "KID 4.0.6 documented grammar subset", "bos": "BOS 3.4.1 documented core grammar", "skypatcher": "SkyPatcher 6.4.2 placement and core rule shape", "flm": "FLM 1.8.1 documented core grammar", "cdf": "Pinned CDF JSON subset", "papyrus": "Papyrus calls the compiler accepts but the game refuses (inventory event filter argument)"}
+PROFILE_EVIDENCE = {"spid": "SPID 7.3 documented grammar subset", "kid": "KID 4.0.6-5.0.1 documented grammar subset", "bos": "BOS 3.4.1-4.0.0 documented core grammar", "skypatcher": "SkyPatcher 6.4.2 placement and core rule shape", "flm": "FLM 1.8.1 documented core grammar", "cdf": "Pinned CDF JSON subset", "papyrus": "Papyrus calls the compiler accepts but the game refuses (inventory event filter argument)"}
 
 
 def _strip_inline_comment(line: str) -> str:
@@ -263,10 +272,8 @@ def _lint_kid(path: Path) -> list[dict[str, Any]]:
         if fields[1] in KID_SIGNATURES:
             issues.append({"severity": "error", "line": number, "message": f"KID record signature {fields[1]!r} is invalid here; use the exact human-readable type label"})
         elif fields[1] not in KID_TYPES:
-            # Field 2 is not always a type label: a two-field line filters by
-            # name instead, and such lines are runtime-proven to distribute.
-            # Report the unrecognised token without failing the file.
-            issues.append({"severity": "warning", "line": number, "message": f"KID field 2 {fields[1]!r} is not a known type label; treated as a filter. Verify against the installed KID version."})
+            # A warning, not an error: a later KID may add a type this table does not list.
+            issues.append({"severity": "warning", "line": number, "message": f"KID field 2 {fields[1]!r} is not a type label known through KID 5.0.1, which skips such a row (the log says 'invalid type'). Verify against the installed KID version."})
         if fields[4]:
             try:
                 chance = float(fields[4])
@@ -280,7 +287,7 @@ def _lint_kid(path: Path) -> list[dict[str, Any]]:
 def _lint_bos(path: Path) -> list[dict[str, Any]]:
     issues = []
     section = ""
-    transform = re.compile(r"(?:pos[RA]|rot[RA])\(([^)]*)\)", re.I)
+    transform = re.compile(r"\b(?:pos|rot)[RA]?\(([^)]*)\)")
     for number, line in _active(path):
         if line.startswith("[") and line.endswith("]"):
             section = line[1:-1].split("|", 1)[0].strip().casefold()
@@ -292,12 +299,20 @@ def _lint_bos(path: Path) -> list[dict[str, Any]]:
         for match in re.finditer(r"0x([0-9A-Fa-f]{7,8})~", line):
             # A padded or load-order-prefixed ID is an author quirk seen in shipped configs, so it warns instead of failing.
             issues.append({"severity": "warning", "line": number, "message": f"FormID 0x{match.group(1)} is longer than a local ID; write the plugin-local ID (last 6 hex digits, 3 for a light plugin)"})
+        fields = [field.strip() for field in line.split("|")]
+        if section in {"forms", "references"} and len(fields) > 1 and re.match(r"(?:pos|rot|scale|flags)[A-Z]?\(", fields[1]):
+            # Field 2 is the swap list there, split on every comma: the log then shows "failed to process rotR(147.9".
+            issues.append({"severity": "error", "line": number, "message": f"[{section.title()}] field 2 is the swap base, not a property: put {fields[1]!r} in field 3, or move the row to [Transforms]"})
         for match in transform.finditer(line):
-            arguments = match.group(1)
-            if re.search(r"\s", arguments):
-                issues.append({"severity": "error", "line": number, "message": f"BOS transform arguments contain whitespace and will split: {match.group(0)!r}"})
-            if len(arguments.split(",")) != 3:
+            # Spaces after the commas are fine: BOS splits outside parentheses and reads each number with std::stof.
+            values = match.group(1).split(",")
+            if len(values) != 3:
                 issues.append({"severity": "error", "line": number, "message": f"BOS transform requires three arguments: {match.group(0)!r}"})
+            for value in (end for item in values for end in item.split("/")):
+                try:
+                    float(value)
+                except ValueError:
+                    issues.append({"severity": "error", "line": number, "message": f"BOS transform argument {value!r} is not a number: {match.group(0)!r}"})
     return issues
 
 
@@ -424,6 +439,24 @@ def lint_file(path: Path) -> list[dict[str, Any]]:
     return []
 
 
+def placement(files: list[Path]) -> list[dict[str, Any]]:
+    """One row per framework whose configs a current version of it will not load from where they sit.
+
+    A file shipped in both spots (Data for the old version, the new folder for the current one) is fine.
+    """
+    rows = []
+    for suffix, (name, since, folder) in CONFIG_FOLDERS.items():
+        matching = [path for path in files if path.name.casefold().endswith(suffix)]
+        current = {path.name.casefold() for path in matching if path.parent.name.casefold() == folder.casefold()}
+        old = [path for path in matching if path.name.casefold() not in current]
+        if old:
+            rows.append({"framework": name, "severity": "warning", "files": len(old), "example": str(old[0]),
+                         "message": f"{name} {since}+ loads *{suffix[:-4].upper()}.ini only from Data\\{folder} (no subfolders) and ignores the Data root; "
+                                    f"older versions read only the Data root. {len(old)} file(s) are not in that folder: move them for {since}+, "
+                                    "or ship a copy in both places to support both."})
+    return rows
+
+
 def lint_paths(paths: list[Path]) -> dict[str, Any]:
     files = []
     for path in paths:
@@ -439,11 +472,13 @@ def lint_paths(paths: list[Path]) -> dict[str, Any]:
             reports.append({"path": str(path), "issues": issues})
         errors += sum(item["severity"] == "error" for item in issues)
         warnings += sum(item["severity"] == "warning" for item in issues)
+    placed = placement(files)
     return {
         "result": "PASS" if errors == 0 else "FAIL",
         "files_scanned": len(set(files)),
         "errors": errors,
-        "warnings": warnings,
+        "warnings": warnings + len(placed),
+        "placement": placed,
         "reports": reports,
         "profiles": PROFILE_EVIDENCE,
         "evidence": "Static version-profile grammar and placement validation. Unknown/version-specific syntax is warning-level where possible. Runtime form resolution and logs remain separate.",
@@ -467,7 +502,7 @@ def self_test() -> dict[str, Any]:
         kid_bad = root / "bad_KID.ini"
         kid_bad.write_text("Keyword = MyKeyword|WEAP|||100\n", encoding="utf-8")
         bos = root / "test_SWAP.ini"
-        bos.write_text("[Transforms]\n0x1~A.esp|rotR(147.9, 355.9, 82.7)\n", encoding="utf-8")
+        bos.write_text("[References]\n0x1~A.esp|rotR(147.9,355.9,82.7)\n", encoding="utf-8")
         assertions = {
             "spid_special_keys": not _lint_spid(good),
             "spid_actor_and_skill_range": not _lint_spid(composite),
@@ -475,6 +510,6 @@ def self_test() -> dict[str, Any]:
             "spid_two_race_all_list_rejected": any(item["severity"] == "error" for item in _lint_spid(all_list)),
             "kid_exclusive_and_type": not _lint_kid(kid),
             "kid_signature_rejected": bool(_lint_kid(kid_bad)),
-            "bos_whitespace_rejected": bool(_lint_bos(bos)),
+            "bos_property_in_swap_field_rejected": bool(_lint_bos(bos)),
         }
         return {"result": "PASS" if all(assertions.values()) else "FAIL", "assertions": assertions}

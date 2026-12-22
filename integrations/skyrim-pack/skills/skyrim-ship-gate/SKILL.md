@@ -127,13 +127,13 @@ Before changing a shipping config because a linter failed:
 - require a production-path fixture that invokes the same CLI/auditor used by the ship gate;
 - fail the skill pack when a documented mandatory check is absent from the actual production tool.
 
-Mandatory V4.3 fixtures include:
+Mandatory fixtures include:
 
-- BOS auditor detects `rotR(147.9, 355.9, 82.7)`;
+- BOS auditor detects a property such as `rotR(...)` written in the swap field of `[Forms]`/`[References]`;
 - SPID accepts `ExclusiveGroup`, `DeathItem`, and linked key families;
 - SPID/KID trailing semicolon comments do not corrupt fields;
 - KID accepts its special `ExclusiveGroup` key;
-- ordinary KID blank types and record signatures remain rejected under KID 4.0.6.
+- ordinary KID blank types and record signatures remain rejected.
 
 ## Distribution boundary
 

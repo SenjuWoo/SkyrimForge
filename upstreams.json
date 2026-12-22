@@ -87,13 +87,11 @@
     },
     {
       "id": "kid",
-      "kind": "github-commit",
+      "kind": "github-release",
       "source": "powerof3/Keyword-Item-Distributor",
-      "tested": "895df224d4964dc9723460038eb533bfff06d860",
+      "tested": "v5.0.1",
       "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
-      "note": "Parser contract locked at upstream 4.0.6.",
-      "hold": "KID 5.0 loads *_KID.ini only from Data\\KeywordItemDistributor and no longer from Data (it skips distribution when only the old location has configs); Forge's KID profile, builder output and placement guidance target 4.x. The line grammar is unchanged. Lifts when PLAN K1 adds a KID 5 placement profile and the parser claims are re-verified at the new commit.",
-      "hold_at": "16c4da40918d9353522b154e754ba205929d95ab"
+      "note": "Parser contract locked by commit in the same file (tag v5.0.1)."
     },
     {
       "id": "cdf",
@@ -151,11 +149,27 @@
     },
     {
       "id": "bos",
-      "kind": "manual",
-      "source": "Base Object Swapper",
-      "tested": "3.4.1",
+      "kind": "github-release",
+      "source": "powerof3/BaseObjectSwapper",
+      "tested": "v4.0.0",
       "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
-      "note": "Version shows in the framework source lock."
+      "note": "Parser contract locked by commit in the same file."
+    },
+    {
+      "id": "anim-object-swapper",
+      "kind": "github-release",
+      "source": "powerof3/AnimObjectSwapper",
+      "tested": "v3.0.0",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
+      "note": "Only the config folder is locked."
+    },
+    {
+      "id": "crafting-recipe-distributor",
+      "kind": "github-release",
+      "source": "powerof3/CraftingRecipeDistributor",
+      "tested": "v5.0.2",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
+      "note": "Only the config folder is locked."
     },
     {
       "id": "skypatcher",

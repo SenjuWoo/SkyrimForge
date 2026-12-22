@@ -1,6 +1,6 @@
 # Anim Object Swapper (AOS, powerofthree) — `_ANIO.ini`
 
-Checked: Nexus 75167 description, plugin 2.0.0 (2026-09-20). Needs SKSE, Address Library, **powerofthree's Tweaks**
+Checked: Nexus 75167 description, plugin 2.0.0, and the 3.0.0 source (2026-12-22). Needs SKSE, Address Library, **powerofthree's Tweaks**
 (EditorID support). Log: `po3_AnimObjectSwapper.log` in the SKSE log folder.
 
 An AnimObject is the prop an idle animation attaches (the bread when eating, the tankard when drinking, the sword
@@ -8,7 +8,8 @@ on the grindstone). AOS swaps one for another at runtime, optionally by who is p
 
 ## File
 
-Any `.ini` in `Data` whose name contains **`_ANIO`** (e.g. `Data\MyMod_ANIO.ini`). Sections `[ANIO]` and
+AOS 3.0 and newer: `Data\AnimObjectSwapper\MyMod_ANIO.ini` (that folder only, no subfolders). AOS 2.x: any `.ini`
+in the `Data` root whose name contains **`_ANIO`**. A copy in both places works on both. Sections `[ANIO]` and
 `[ANIO|<conditions>|<traits>]`; lines `origID|swapID|chance`.
 
 Comments are `;` on their own line (the author's examples never trail a line).
