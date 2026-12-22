@@ -42,7 +42,7 @@
       "id": "commonlibsse-ng",
       "kind": "github-release",
       "source": "alandtse/CommonLibSSE-NG",
-      "tested": "v22.2.0",
+      "tested": "v22.3.0",
       "adopt": "references/SDK-LOCK.json",
       "note": "Pinned by full commit in the same file."
     },
@@ -130,7 +130,7 @@
       "source": "libxse/commonlib-shared",
       "tested": "def5f6c93db28d20307d8e55a62118fc1c4f0b6c",
       "adopt": "references/NATIVE-SOURCE-LOCK.json",
-      "note": "Not chosen by Forge: CommonLibSSE-NG's cmake/ports/commonlib-shared/pin.cmake names this commit and its SHA512, fetched at configure time. It moves only with the CommonLibSSE-NG pin (still def5f6c at v22.2.0); shows as commonlib_shared.ref in references/NATIVE-SOURCE-LOCK.json."
+      "note": "Not chosen by Forge: CommonLibSSE-NG's cmake/ports/commonlib-shared/pin.cmake names this commit and its SHA512, fetched at configure time. It moves only with the CommonLibSSE-NG pin (still def5f6c at v22.3.0); shows as commonlib_shared.ref in references/NATIVE-SOURCE-LOCK.json."
     },
     {
       "id": "synthesis",

@@ -12,7 +12,7 @@
 - Fixed: `records-validate` reported links to the player and to other records the engine creates itself (such as hardcoded actor values) as missing.
 - Added: plugin plans accept a FormKey the way `records-find` prints it (`012EB7:Skyrim.esm`) beside `0x12EB7~Skyrim.esm`.
 - Fixed: a failed `native-build` said only "CMake build failed". It now shows the compiler's error lines and keeps the complete log in the output folder. Without Ninja the build uses all cores through MSBuild (a first CommonLib build went from 10 minutes to 4.5 on eight cores).
-- Changed: CommonLibSSE-NG moves to v22.2.0. One change can touch a plugin: `IForEachScriptObjectFunctor::Visit` takes a second `bool` parameter. `sdk-install` keeps the previous version beside the new one. Community Shaders and xEdit are now followed by release (v2.0.8, 4.1.5f).
+- Changed: CommonLibSSE-NG moves to v22.3.0. `IForEachScriptObjectFunctor::Visit` takes a second `bool` parameter, and a few overloaded engine calls (voice type, `hkpMotion::ApplyForce`, `BSMultiBoundShape::CheckBound`, face keyframe `Interpolate`) that reached the wrong function are fixed: rebuild a plugin that uses them. `sdk-install` keeps the previous version beside the new one. Community Shaders and xEdit are now followed by release (v2.0.8, 4.1.5f).
 - Added: `forge maintain --apply` removes skill ledgers whose folder no longer exists.
 - Changed: the skills no longer lower a stronger session's effort setting, no longer prescribe one visual style or a fixed number of screenshots, and dropped generic advice and references to tools that are not part of the pack.
 - Fixed: Grok's server-count check read the profile folder from a different place than the rest of the installer.

@@ -8,8 +8,8 @@
       "default": true,
       "role": "CommonLibSSE-NG (alandtse ng lineage): C++23 SKSE plugin library for SE, AE and VR from one DLL. Read include/RE, include/REL and include/SKSE for exact API; consume with CMake add_subdirectory or xmake.",
       "repository": "https://github.com/alandtse/CommonLibSSE-NG.git",
-      "ref": "v22.2.0",
-      "commit": "3dd2ae7aca879cda9e74963f658e95024fd65506",
+      "ref": "v22.3.0",
+      "commit": "67a9b37beb0c5c1af7159b75cea860991c4a077f",
       "submodules": true,
       "probe": "include/RE/Skyrim.h",
       "license": "GPL-3.0-or-later with Modding Exception and Linking Exception (COPYING.txt, EXCEPTIONS.md)"

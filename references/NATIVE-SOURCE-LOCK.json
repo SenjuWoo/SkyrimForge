@@ -5,8 +5,8 @@
   "commonlibsse_ng": {
     "repository": "alandtse/CommonLibSSE-NG",
     "branch": "ng",
-    "tag": "v22.2.0",
-    "commit": "3dd2ae7aca879cda9e74963f658e95024fd65506",
+    "tag": "v22.3.0",
+    "commit": "67a9b37beb0c5c1af7159b75cea860991c4a077f",
     "sdk_id": "commonlibsse_ng",
     "consumption": "add_subdirectory of the pinned SDK vault checkout via COMMONLIBSSE_NG_ROOT, always built from source (COMMONLIB_PREBUILT OFF); the add_commonlibsse_plugin helper is included explicitly when the source build has not defined it",
     "cmake_options": {
@@ -43,7 +43,7 @@
       }
     ],
     "locked_claims": [
-      "add_commonlibsse_plugin creates the shared library and injects SKSE plugin declarations; cmake/CommonLibSSE.cmake is byte-identical between v14.1.0, v17.0.0, v20.1.0, v20.3.0, v21.0.0 and v22.2.0.",
+      "add_commonlibsse_plugin creates the shared library and injects SKSE plugin declarations; cmake/CommonLibSSE.cmake is byte-identical between v14.1.0, v17.0.0, v20.1.0, v20.3.0, v21.0.0, v22.2.0 and v22.3.0.",
       "Address Library/signature scanning cannot be combined with explicit compatible runtimes.",
       "Explicit runtime lists support at most 16 versions.",
       "STRUCT_DEPENDENT changes the plugin declaration and must be opted into only when evidence requires it.",
@@ -57,7 +57,8 @@
       "v18-v20 breaking changes plugin code can meet: UnlinkedTypes::Function::isPropertyFunction is now functionType (IFunction::FunctionType) and UnlinkedTypes::Function cannot be copied (v18); in flatrim and all-runtime builds ExtraDataList, TESObjectREFR, TESObjectCELL and subclasses are larger (v19); ADDON_DATA::Flag::kAlwaysLoaded is now 1 << 1 with kMasterParticleSystem added as 1 << 0, and three renamed manager members change type and name (v20). The Forge scaffold template uses none of these APIs. vcpkg.json differs from v17.0.0 only in version-semver: same baseline (00c5775) and dependency list; commonlib-shared stays def5f6c fetched by SHA512.",
       "v20.1.0 to v20.3.0 adds Hazard flags (v20.2.0) and std::hash for BSFixedString (v20.3.0); nothing is removed or renamed, vcpkg.json differs only in version-semver and cmake/ports/commonlib-shared/pin.cmake still names def5f6c, so a project scaffolded at v20.1.0 builds unchanged against v20.3.0.",
       "v21.0.0 breaks one type: BGSFootIkRaycastInterfaceDB::raycastData is a BSTArray instead of an hkArray and the class grows from 0x50 to 0x58, so code naming the hkArray type or its private fields is rewritten to the BSTArray equivalent; Hazard::Flags adds kInit3DDone and kRemovalQueued. Nothing else in include/ changed, vcpkg.json differs only in version-semver, cmake/CommonLibSSE.cmake and cmake/ports/commonlib-shared/pin.cmake are unchanged (def5f6c), and the Forge scaffold template uses neither type.",
-      "v22.0.0 breaks one signature: IForEachScriptObjectFunctor::Visit takes a second parameter, bool a_diskLoaded; an override without it no longer overrides. v21.1.0 to v22.2.0 otherwise adds (ObjectTypeInfo spans and lookups, the frame interval of IMenu::Advance, FaceGen tri morph types, pay-fine and container functions, DDS load bindings) and fixes BSTArray growth with aliased arguments and small-array capacity. vcpkg.json and CMakeLists.txt differ only in the version, and commonlib-shared stays def5f6c."
+      "v22.0.0 breaks one signature: IForEachScriptObjectFunctor::Visit takes a second parameter, bool a_diskLoaded; an override without it no longer overrides. v21.1.0 to v22.2.0 otherwise adds (ObjectTypeInfo spans and lookups, the frame interval of IMenu::Advance, FaceGen tri morph types, pay-fine and container functions, DDS load bindings) and fixes BSTArray growth with aliased arguments and small-array capacity. vcpkg.json and CMakeLists.txt differ only in the version, and commonlib-shared stays def5f6c.",
+      "v22.3.0 reorders overloaded virtuals so calls reach the engine function the header names: TESBoundObject::SetObjectVoiceType and GetObjectVoiceType, BSFaceGenKeyframe::Interpolate, BSMultiBoundShape::CheckBound and hkpMotion::ApplyForce (the GMemoryHeap and GFxMovieView overloads only get corrected slot numbers in their comments); a plugin compiled against an older pin that calls or overrides one of them reached another slot. It also adds BGSListForm::RemoveAddedForm and builds SE plus VR without AE; vcpkg.json differs only in version-semver."
     ],
     "superseded_lineage": {
       "repository": "CharmedBaryon/CommonLibSSE-NG",
