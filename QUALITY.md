@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 6.20.0
-Commit: 1516356
+Version: 6.20.1
+Commit: 052d072
 Date: 2026-12-22
-Assessor: maintainer pass on 6.20.0 before release; earlier evidence is in RELEASE-LOG.md
+Assessor: maintainer pass on 6.20.1 (6.20.0 plus the preflight and one test fix) before release; earlier evidence is in RELEASE-LOG.md
 Verdict: usable-with-gaps
 Bar: the fleet AI-first contract (bounded listings with --full, --json usage envelope on stdout with next, installed-skill drift by content hash, one release path ending at the live install) plus this repo's own RELEASING.md gate
 
@@ -31,7 +31,7 @@ than the lowest score allows.
 
 ## Not checked
 - In-game runtime (SKSE load, FOMOD through MO2 or Vortex, dialogue audio): PLAN G1.
-- CI and the live install update for 6.20.0.
+- CI and the live install update for 6.20.1.
 
 ## Next to raise the score
 - Runtime proof of a generated plugin in game (PLAN G1), then the lesson remainders L2-L4.
