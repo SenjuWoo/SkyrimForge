@@ -42,7 +42,7 @@
       "id": "commonlibsse-ng",
       "kind": "github-release",
       "source": "alandtse/CommonLibSSE-NG",
-      "tested": "v21.0.0",
+      "tested": "v22.2.0",
       "adopt": "references/SDK-LOCK.json",
       "note": "Pinned by full commit in the same file."
     },
@@ -102,18 +102,19 @@
     },
     {
       "id": "community-shaders",
-      "kind": "github-commit",
+      "kind": "github-release",
       "source": "community-shaders/skyrim-community-shaders",
-      "tested": "57a360ddf0886c62e3b3a5b674cdb21a162b2da2",
-      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json"
+      "tested": "v2.0.8",
+      "adopt": "references/FRAMEWORK-SOURCE-LOCK.json",
+      "note": "Two source files locked by commit in the same file; the default branch moves daily, so releases are watched."
     },
     {
       "id": "tes5edit",
-      "kind": "github-commit",
+      "kind": "github-release",
       "source": "TES5Edit/TES5Edit",
-      "tested": "cf35f0bb28d1de4b9a14a26b0f393860d0a002be",
+      "tested": "xedit-4.1.5f",
       "adopt": "references/AUTOMATION-SOURCE-LOCK.json",
-      "note": "xEdit command-line interfaces and script functions verified at this commit; BSArch.dpr in TOOLCHAIN-SOURCE-LOCK.json is pinned to the same commit."
+      "note": "Command-line switches and script functions verified at this tag (f5c00f3) and again on dev-4.1.6 (ba64407) on 2026-12-22; BSArch.dpr in TOOLCHAIN-SOURCE-LOCK.json is pinned to the same tag."
     },
     {
       "id": "mutagen",
@@ -129,7 +130,7 @@
       "source": "libxse/commonlib-shared",
       "tested": "def5f6c93db28d20307d8e55a62118fc1c4f0b6c",
       "adopt": "references/NATIVE-SOURCE-LOCK.json",
-      "note": "Not chosen by Forge: CommonLibSSE-NG's cmake/ports/commonlib-shared/pin.cmake names this commit and its SHA512, fetched at configure time. It moves only with the CommonLibSSE-NG pin (still def5f6c at v21.0.0); shows as commonlib_shared.ref in references/NATIVE-SOURCE-LOCK.json."
+      "note": "Not chosen by Forge: CommonLibSSE-NG's cmake/ports/commonlib-shared/pin.cmake names this commit and its SHA512, fetched at configure time. It moves only with the CommonLibSSE-NG pin (still def5f6c at v22.2.0); shows as commonlib_shared.ref in references/NATIVE-SOURCE-LOCK.json."
     },
     {
       "id": "synthesis",

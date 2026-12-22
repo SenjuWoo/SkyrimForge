@@ -87,7 +87,7 @@
   },
   "community_shaders": {
     "source_repository": "community-shaders/skyrim-community-shaders",
-    "source_commit": "57a360ddf0886c62e3b3a5b674cdb21a162b2da2",
+    "source_commit": "e01d426d2fe1a5f692f29f73efe2efb9f7ede26a",
     "source_files": [
       "src/Feature.cpp",
       "src/Features/IBL.h"
