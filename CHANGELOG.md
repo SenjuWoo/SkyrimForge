@@ -602,8 +602,8 @@ release profile that no longer reproduced.
 
 - **The Hermes registration test asserted an unquoted command line.** PowerShell
   quotes any argument containing a space, so an install under a path such as
-  `C:\Mods\Skyrim Tools\...` logs `--command "C:\Mods\..."`. That quoting is
-  required -- without it `hermes` would receive `--command C:\Mods\Skyrim` and
+  `C:\Modding\Skyrim Tools\...` logs `--command "C:\Modding\..."`. That quoting is
+  required -- without it `hermes` would receive `--command C:\Modding\Skyrim` and
   `Tools\...` as two separate arguments -- but the test compared against the bare
   form and therefore only passed when the install path contained no spaces. The
   registration code was correct; the assertion now strips quotes before
