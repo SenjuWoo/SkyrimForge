@@ -79,7 +79,7 @@
     "tools": 115
   },
   "native": {
-    "executed_platform": "windows",
+    "executed_platform": "linux",
     "hashes": {
       "linux": "02f7bf0aff58b3e50735d45eb50af331899606bea9f052baa710f6667ab275c5",
       "windows": "3113fed837638760176b03037f35b5551c8b1e6714f22ddf4bea519d1b26d758"
@@ -93,7 +93,7 @@
     "result": "PASS",
     "self_test": {
       "command": [
-        "<REPOSITORY_ROOT>\\writer\\published\\win-x64\\SkyrimForge.Native.exe",
+        "<REPOSITORY_ROOT>/writer/published/linux-x64/SkyrimForge.Native",
         "self-test"
       ],
       "returncode": 0,
@@ -102,7 +102,7 @@
     },
     "version": {
       "command": [
-        "<REPOSITORY_ROOT>\\writer\\published\\win-x64\\SkyrimForge.Native.exe",
+        "<REPOSITORY_ROOT>/writer/published/linux-x64/SkyrimForge.Native",
         "version"
       ],
       "returncode": 0,
@@ -113,5 +113,5 @@
   },
   "product": "Skyrim Forge",
   "result": "PASS",
-  "version": "6.20.1"
+  "version": "6.20.2"
 }

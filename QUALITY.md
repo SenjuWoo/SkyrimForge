@@ -17,8 +17,8 @@ Bar: the fleet AI-first contract (bounded listings with --full, --json usage env
 | Output quality (look, feel, sound, craft against the bar) | 4 | run: BC7 textures at 49 to 55 dB PSNR against the source PNG, generated patterns tile without a seam, uncompressed DDS no longer swaps red and blue; listings stay under 8 KB (doctor, capabilities, runtime-logs 5.7 KB, a 170 KB quest summed up in 6 KB) |
 | Robustness (errors, edge cases, bad input, other mods/apps) | 3 | run: a failed native build names the compiler's error lines and keeps the log; worker answers past 20,000 characters parse; wrong commands exit 2 with a suggestion; an unknown record field lists the real ones. Gap: no in-game runtime proof (PLAN G1) |
 | Code and data health (structure, no dead or copied leftovers) | 4 | run: `scripts/bump_version.py --check` without drift, byte-identical packaged references checked by the gate, four copied provider files and ten copies of one adapter block removed from the skill pack, two stale docs removed |
-| Install, docs and packaging (a stranger can use it) | 4 | run: `tests/test_release_inventory.py` builds ZIP, wheel and sdist and finds every named file; PowerShell installer tests on Windows PowerShell 5.1. 6.20.1 is installed live; `tests/test_skyrim_pack_ownership.py` (22 tests on real folders) passes on 6.20.2 |
-| Evidence (what was really run or seen, not assumed) | 4 | run: full gate with reports PASS, preflight PASS, new tests shown to fail on the broken behaviour (KID folder, light flag, truncated worker answer, Grok profile folder). The local full gate was not run for 6.20.2; CI's reproducible gate runs it on the release commit |
+| Install, docs and packaging (a stranger can use it) | 4 | run: `tests/test_release_inventory.py` builds ZIP, wheel and sdist and finds every named file; PowerShell installer tests on Windows PowerShell 5.1. 6.20.2 is installed live with `Update-Forge.ps1`, doctor PASS; `tests/test_skyrim_pack_ownership.py` (22 tests on real folders) passes on 6.20.2 |
+| Evidence (what was really run or seen, not assumed) | 4 | run: full gate with reports PASS, preflight PASS, new tests shown to fail on the broken behaviour (KID folder, light flag, truncated worker answer, Grok profile folder). The local full gate was not run for 6.20.2; CI's reproducible gate passed on the release commit |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -31,7 +31,6 @@ than the lowest score allows.
 
 ## Not checked
 - In-game runtime (SKSE load, FOMOD through MO2 or Vortex, dialogue audio): PLAN G1.
-- CI and the live install update for 6.20.2.
 
 ## Next to raise the score
 - Runtime proof of a generated plugin in game (PLAN G1), then the lesson remainders L2-L4.
