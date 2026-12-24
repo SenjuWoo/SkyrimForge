@@ -1,3 +1,8 @@
+## 6.20.2 (2026-12-23)
+
+- Fixed: every install and update warned "Edited or unowned legacy skill preserved: ...ai-tooling-stack" for each provider. That name is the Starter Bundle's current skill. Forge now passes over a folder it did not install, drops it from its own ledger, and still retires an unchanged old Forge copy of that name.
+- Changed: the `skyrim-nif` skill names a check for exported meshes, `eyeproof model` (optional, part of the Starter Bundle), which looks at a model from every side.
+
 ## 6.20.1 (2026-12-22)
 
 - Fixed: `scripts/preflight.py` said PASS on uncommitted changes to an already released version, and CI then failed the pushed commit. It now gives the same answer before the commit and names the bump command.

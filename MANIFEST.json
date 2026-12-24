@@ -39,8 +39,8 @@
     {
       "executable": false,
       "path": "CHANGELOG.md",
-      "sha256": "296467f6242df70b05565dc43fbc5aaa2d3447a2862b8614f2f388c695c8780c",
-      "size": 110585
+      "sha256": "dc6f381b82fda7d576f4b59d1978faee1b200fc1c042254e20a4beb5a7fe1767",
+      "size": 111090
     },
     {
       "executable": false,
@@ -87,14 +87,14 @@
     {
       "executable": false,
       "path": "CURRENT.txt",
-      "sha256": "e004c21711e0fa5349f3ff101cbde52caee670aacca17bfa3d260bcbfc7875f4",
+      "sha256": "5a5bd0883ca6fca286b050729addaabae65280ba724b369f4ad067a535f427ef",
       "size": 7
     },
     {
       "executable": false,
       "path": "DECISIONS.md",
-      "sha256": "9f48d082731eb6de2b6b8cb0cd8e3b3d6e0c6ae0364886ac1595d1f70eb8c291",
-      "size": 25400
+      "sha256": "e930beb59a0a555378b89ee0a373edb401b2b8db63f6a4976e9f7d54c0813e22",
+      "size": 25502
     },
     {
       "executable": false,
@@ -1071,8 +1071,8 @@
     {
       "executable": false,
       "path": "integrations/skyrim-pack/skills/skyrim-nif/SKILL.md",
-      "sha256": "bd8eb7c4d9f98d22823e8a513c8c10c748b36ed25f99bbfcfeebe33d5e904464",
-      "size": 7920
+      "sha256": "65af462b3028da97389df060a3ec86786489ebdf5f58918521d7d8e73025ff17",
+      "size": 8132
     },
     {
       "executable": false,
@@ -1299,7 +1299,7 @@
     {
       "executable": false,
       "path": "pyproject.toml",
-      "sha256": "d72ee7e40097c056d034045e5f35b5072f3a770501f0a8190904dbc0ab61dc60",
+      "sha256": "571e39f95412206b4bbbfeda37efd04dd3cc534ae54b0f22cde6b755ab32aba7",
       "size": 995
     },
     {
@@ -1311,7 +1311,7 @@
     {
       "executable": false,
       "path": "README.md",
-      "sha256": "a90b83fbb8de895ac038fbd063ab999c509328b5a3ec1403e34281a7e4efa0f8",
+      "sha256": "0773d1ff63542e15a3ee39816ba5ed259b8acdedd2d91af0eff5bd1ad650d4bc",
       "size": 19734
     },
     {
@@ -1533,8 +1533,8 @@
     {
       "executable": false,
       "path": "scripts/Provider-Skills.ps1",
-      "sha256": "2bd428c0ef1aae53c68ab9b45581c799290ff581bd740c3040603d6b0bc1144d",
-      "size": 23849
+      "sha256": "e3bedb7683c1658ba66e791838b2efbe150bdd525a099ffc6972a8306300df9a",
+      "size": 24343
     },
     {
       "executable": false,
@@ -1581,7 +1581,7 @@
     {
       "executable": false,
       "path": "server.json",
-      "sha256": "0bb38df99fbbef748db5b5a9c0b49fe52d52f212960f4632a1139cb6b0378a17",
+      "sha256": "7adbf53ee618e121402560e61123cba0cb4dea9d330e8aef98c9c8713c4405b5",
       "size": 411
     },
     {
@@ -2253,7 +2253,7 @@
     {
       "executable": false,
       "path": "skyrim_forge/version.py",
-      "sha256": "d8438d89b6350ffbbe5cbd9bba2bd529d03786ab55bcd352666320d1437f508d",
+      "sha256": "6a67f75d4ce0418115a132ffa5de7a0133b0406f037a3669a8624bf6a17cadba",
       "size": 19
     },
     {
@@ -2283,14 +2283,14 @@
     {
       "executable": true,
       "path": "START-HERE.bat",
-      "sha256": "4daa889f6f96ce74e9129b05a3d5739bdd6dcc2e9e1939e9ba490978169de354",
+      "sha256": "dc4189a64a5bf450fbed0ac8c25d206f29e7ea7ffa6314d1bd1af461a620b046",
       "size": 4809
     },
     {
       "executable": false,
       "path": "STATE.md",
-      "sha256": "ddd1f8bec4fc76db6d03ccaeb91aa78cdccdef815a1727cc2563324b6de1b6f1",
-      "size": 5163
+      "sha256": "c9e977e8872a318f2c702e3fa6a22abb424635f58400468c48fc6452063eeeba",
+      "size": 5182
     },
     {
       "executable": false,
@@ -2685,8 +2685,8 @@
     {
       "executable": false,
       "path": "tests/test_skyrim_pack_ownership.py",
-      "sha256": "6a9f2846367c4fcba755b35ac563acda793aa397aaef90081a39060d89dfec50",
-      "size": 19247
+      "sha256": "ac24e97e118ce09d7ad0a3cfaf0448013d975b4b9ac5b2921359706a8fe92423",
+      "size": 20377
     },
     {
       "executable": false,
@@ -2793,7 +2793,7 @@
     {
       "executable": false,
       "path": "VERSION.txt",
-      "sha256": "cb45fcac7b1d98ab1ff86ba8d04eaec8ade98c62c319592cc037f8f7750ff52f",
+      "sha256": "d779947303a81114da63c215250b4ab11c6f2797230840da72608284888aeafe",
       "size": 20
     },
     {
@@ -2864,5 +2864,5 @@
     }
   ],
   "product": "Skyrim Forge",
-  "version": "6.20.1"
+  "version": "6.20.2"
 }

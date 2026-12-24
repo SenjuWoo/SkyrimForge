@@ -1,13 +1,13 @@
 {
   "SPDXID": "SPDXRef-DOCUMENT",
   "creationInfo": {
-    "created": "2026-12-22T22:49:26Z",
+    "created": "2026-12-22T22:53:58Z",
     "creators": [
-      "Tool: Skyrim Forge validator 6.20.1"
+      "Tool: Skyrim Forge validator 6.20.2"
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.20.1/b4d0a5a4a36f",
+  "documentNamespace": "https://github.com/SenjuWoo/SkyrimForge/spdx/6.20.2/fd6f5a370e0c",
   "files": [
     {
       "SPDXID": "SPDXRef-File-.editorconfig",
@@ -104,7 +104,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "296467f6242df70b05565dc43fbc5aaa2d3447a2862b8614f2f388c695c8780c"
+          "checksumValue": "dc6f381b82fda7d576f4b59d1978faee1b200fc1c042254e20a4beb5a7fe1767"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -224,7 +224,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "e004c21711e0fa5349f3ff101cbde52caee670aacca17bfa3d260bcbfc7875f4"
+          "checksumValue": "5a5bd0883ca6fca286b050729addaabae65280ba724b369f4ad067a535f427ef"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -239,7 +239,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "9f48d082731eb6de2b6b8cb0cd8e3b3d6e0c6ae0364886ac1595d1f70eb8c291"
+          "checksumValue": "e930beb59a0a555378b89ee0a373edb401b2b8db63f6a4976e9f7d54c0813e22"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -2684,7 +2684,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "bd8eb7c4d9f98d22823e8a513c8c10c748b36ed25f99bbfcfeebe33d5e904464"
+          "checksumValue": "65af462b3028da97389df060a3ec86786489ebdf5f58918521d7d8e73025ff17"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3254,7 +3254,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "d72ee7e40097c056d034045e5f35b5072f3a770501f0a8190904dbc0ab61dc60"
+          "checksumValue": "571e39f95412206b4bbbfeda37efd04dd3cc534ae54b0f22cde6b755ab32aba7"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3269,7 +3269,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "d7427b5ff1cf722f3df94e2f521a1d1e5db2c7b1d33579dfee96af956dfcfc47"
+          "checksumValue": "56d4ffd2593b5b461bf25c2d8b8632f9da52f46c29d4fa88d89b90e7319817df"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3284,7 +3284,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "a90b83fbb8de895ac038fbd063ab999c509328b5a3ec1403e34281a7e4efa0f8"
+          "checksumValue": "0773d1ff63542e15a3ee39816ba5ed259b8acdedd2d91af0eff5bd1ad650d4bc"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3839,7 +3839,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "2bd428c0ef1aae53c68ab9b45581c799290ff581bd740c3040603d6b0bc1144d"
+          "checksumValue": "e3bedb7683c1658ba66e791838b2efbe150bdd525a099ffc6972a8306300df9a"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -3959,7 +3959,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "0bb38df99fbbef748db5b5a9c0b49fe52d52f212960f4632a1139cb6b0378a17"
+          "checksumValue": "7adbf53ee618e121402560e61123cba0cb4dea9d330e8aef98c9c8713c4405b5"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5639,7 +5639,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "d8438d89b6350ffbbe5cbd9bba2bd529d03786ab55bcd352666320d1437f508d"
+          "checksumValue": "6a67f75d4ce0418115a132ffa5de7a0133b0406f037a3669a8624bf6a17cadba"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5714,7 +5714,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "4daa889f6f96ce74e9129b05a3d5739bdd6dcc2e9e1939e9ba490978169de354"
+          "checksumValue": "dc4189a64a5bf450fbed0ac8c25d206f29e7ea7ffa6314d1bd1af461a620b046"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -5729,7 +5729,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "4764d45b899109a7066f30ee8d66d242dcb2346d726568d8d81d55cd620cc1e1"
+          "checksumValue": "c9e977e8872a318f2c702e3fa6a22abb424635f58400468c48fc6452063eeeba"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -6719,7 +6719,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "6a9f2846367c4fcba755b35ac563acda793aa397aaef90081a39060d89dfec50"
+          "checksumValue": "ac24e97e118ce09d7ad0a3cfaf0448013d975b4b9ac5b2921359706a8fe92423"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -6989,7 +6989,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "cb45fcac7b1d98ab1ff86ba8d04eaec8ade98c62c319592cc037f8f7750ff52f"
+          "checksumValue": "d779947303a81114da63c215250b4ab11c6f2797230840da72608284888aeafe"
         }
       ],
       "copyrightText": "NOASSERTION",
@@ -7165,7 +7165,7 @@
       ]
     }
   ],
-  "name": "Skyrim-Forge-6.20.1",
+  "name": "Skyrim-Forge-6.20.2",
   "packages": [
     {
       "SPDXID": "SPDXRef-Package-Forge",
@@ -7179,9 +7179,9 @@
       ],
       "name": "Skyrim Forge",
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "06c3f6b09f3a7f421e580c41285fcd751b020315"
+        "packageVerificationCodeValue": "c111c0238e485afcaf67ff3b714b8241329928f3"
       },
-      "versionInfo": "6.20.1"
+      "versionInfo": "6.20.2"
     },
     {
       "SPDXID": "SPDXRef-Package-HouseCARL-Skills",
@@ -7197,7 +7197,7 @@
       "packageVerificationCode": {
         "packageVerificationCodeValue": "a66ee2731053ac80b6af4db6500b3af052e227de"
       },
-      "versionInfo": "6.20.1"
+      "versionInfo": "6.20.2"
     },
     {
       "SPDXID": "SPDXRef-Package-SPDX-Schema",

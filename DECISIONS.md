@@ -98,7 +98,7 @@ Forge owns Skyrim skills/tools. The Starter Bundle owns shared compilers and pro
 
 ## 6.2.0 standalone toolchain
 
-The bundle owns the general ai-tooling-stack name; Forge owns skyrim-tooling-stack. Only prior Forge ledger digest proof can retire an unchanged old Forge copy; personal/unowned copies remain and backups stay outside provider skill indexes.
+The bundle owns the general ai-tooling-stack name; Forge owns skyrim-tooling-stack. Only prior Forge ledger digest proof can retire an unchanged old Forge copy; personal/unowned copies remain and backups stay outside provider skill indexes. Since 6.20.2 a folder of that name that Forge's ledger does not own is passed over without a warning.
 
 The official Python install manager owns shared base interpreters. Forge honors process/user UABS_PYTHON, preserves healthy venvs, updates only a proven managed base's existing feature line, and bootstraps the shared default only when no compatible base exists. Build-only SDKs remain optional, with project pins intact.
 

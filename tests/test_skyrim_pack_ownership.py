@@ -200,13 +200,30 @@ function Move-Item {
     def test_edited_old_tooling_name_is_preserved(self):
         target=self.prepare_old_tooling()
         (target/'SKILL.md').write_text('personal changes\n',encoding='utf-8')
-        self.good(self.run_install())
+        first=self.run_install()
+        self.good(first)
+        self.assertIn('Edited or unowned legacy skill preserved',first.stdout+first.stderr)
+        self.assertEqual((target/'SKILL.md').read_text(),'personal changes\n')
+        # Said once: from then on the folder is no longer in Forge's ledger, so later runs pass it over.
+        again=self.run_install()
+        self.good(again)
+        self.assertNotIn('ai-tooling-stack',again.stdout+again.stderr)
         self.assertEqual((target/'SKILL.md').read_text(),'personal changes\n')
 
-    def test_unowned_old_tooling_name_is_preserved(self):
+    def test_the_bundles_current_tooling_skill_is_passed_over_silently(self):
+        # The name belongs to the Starter Bundle now; every run used to warn about its current skill.
         target=self.prepare_old_tooling(owned=False)
+        before=(target/'SKILL.md').read_bytes()
         self.good(self.run_install())
-        self.assertTrue((target/'SKILL.md').is_file())
+        ledger=next((self.local/'Skyrim-Forge/managed-skills').glob('claude-*.json'))
+        doc=json.loads(ledger.read_text(encoding='utf-8'))
+        doc['preserved']=[{'name':'ai-tooling-stack','digest':'A'*64}]  # as earlier versions recorded it
+        ledger.write_text(json.dumps(doc),encoding='utf-8')
+        result=self.run_install()
+        self.good(result)
+        self.assertNotIn('ai-tooling-stack',result.stdout+result.stderr)
+        self.assertEqual((target/'SKILL.md').read_bytes(),before)
+        self.assertNotIn('ai-tooling-stack',ledger.read_text(encoding='utf-8'))
 
     def test_migration_rolls_back_if_ledger_commit_fails(self):
         target=self.prepare_old_tooling()

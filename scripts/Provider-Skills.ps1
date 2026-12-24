@@ -55,6 +55,9 @@ $ForgeHouseCarlSkillNames = @('kid-authoring','mutagen-reference','open-animatio
     'skse-plugin-authoring','skypatcher-authoring','spid-authoring','texture-reference')
 # Former pack names with no successor of the same name (oar-authoring is houseCARL's open-animation-replacer).
 $ForgeRetiredSkillNames = @('oar-authoring')
+# A former pack name the Starter Bundle uses for its own current skill. Only a copy in Forge's own ledger is Forge's to
+# retire; any other folder of that name is somebody else's and is passed over without a word.
+$ForgeReassignedSkillNames = @('ai-tooling-stack')
 # The pack's own skills: a houseCARL folder of the same name never replaces one of these.
 $ForgePackSkillsRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'integrations\skyrim-pack\skills'
 
@@ -244,9 +247,13 @@ function Sync-ForgeProviderSkills {
         }
         # Retire a name Forge no longer ships only with this owner's previous digest proof.
         $retiring = @($Retire | Where-Object { $_ -and $dirs.Name -notcontains $_ })
-        if ($dirs.Name -contains 'skyrim-tooling-stack') { $retiring += 'ai-tooling-stack' }
+        if ($dirs.Name -contains 'skyrim-tooling-stack') { $retiring += $ForgeReassignedSkillNames }
         foreach ($oldName in $retiring) {
             $oldTarget = Join-Path $skillsRoot $oldName
+            if ($ForgeReassignedSkillNames -contains $oldName -and -not $owned.ContainsKey($oldName)) {
+                if (-not $Check) { [void]$preserved.Remove($oldName) }
+                continue
+            }
             if (Test-Path -LiteralPath $oldTarget) {
                 # A link the user put at a retired name is theirs: leave it, do not stop the install.
                 if ((Get-Item -LiteralPath $oldTarget -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {

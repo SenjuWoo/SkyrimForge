@@ -17,6 +17,7 @@ Read and manipulate Skyrim SE/AE NIF (`NetImmerse Format`, version `20.2.0.7`, B
    - Runs `dmscan` / `NIFAnalyzer` for mesh validation, `SSE NIF Optimizer` / `Cathedral Assets Optimizer` for LE-to-SE conversion and headpart/BSTriShape optimization, and `bsarch` for BSA extraction/packing.
 3. **Blender + PyNifly / NifTools** or **NifSkope**:
    - Required for creating new geometry from scratch, editing vertices/UVs, or re-rigging skin weights.
+   - Judge an exported mesh from every side, not one render: `eyeproof model FILE.glb` (Starter Bundle, when installed; `.blend` and `.fbx` work too, a `.nif` is imported with PyNifly and exported as GLB first).
 
 ---
 
