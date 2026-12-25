@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 6.20.5
-Commit: 1aae1a5
+Version: 6.20.6
+Commit: a15804e
 Date: 2026-12-25
-Assessor: maintainer pass on 6.20.5 before release (new native library pin built from source, corrected texture-slot table, checked by a second reviewer whose five text findings were fixed); the rest stands as assessed on 6.20.0 to 6.20.4; earlier evidence is in RELEASE-LOG.md
+Assessor: maintainer pass on 6.20.6 before release (6.20.5 plus one updater fix; 6.20.5: new native library pin built from source, corrected texture-slot table, checked by a second reviewer whose five text findings were fixed); the rest stands as assessed on 6.20.0 to 6.20.4; earlier evidence is in RELEASE-LOG.md
 Verdict: usable-with-gaps
 Bar: the fleet AI-first contract (bounded listings with --full, --json usage envelope on stdout with next, installed-skill drift by content hash, one release path ending at the live install) plus this repo's own RELEASING.md gate
 
@@ -18,7 +18,7 @@ Bar: the fleet AI-first contract (bounded listings with --full, --json usage env
 | Robustness (errors, edge cases, bad input, other mods/apps) | 3 | run: a failed native build names the compiler's error lines and keeps the log; worker answers past 20,000 characters parse; wrong commands exit 2 with a suggestion; an unknown record field lists the real ones. Gap: no in-game runtime proof (PLAN G1) |
 | Code and data health (structure, no dead or copied leftovers) | 4 | run: `scripts/bump_version.py --check` without drift, byte-identical packaged references checked by the gate, four copied provider files and ten copies of one adapter block removed from the skill pack, two stale docs removed |
 | Install, docs and packaging (a stranger can use it) | 4 | run: `tests/test_release_inventory.py` builds ZIP, wheel and sdist and finds every named file; PowerShell installer tests on Windows PowerShell 5.1. 6.20.2 is installed live with `Update-Forge.ps1`, doctor PASS; `tests/test_skyrim_pack_ownership.py` (22 tests on real folders) passes on 6.20.2 |
-| Evidence (what was really run or seen, not assumed) | 4 | run: full gate with reports PASS, preflight PASS, new tests shown to fail on the broken behaviour (KID folder, light flag, truncated worker answer, Grok profile folder). For 6.20.5: 130 affected tests and preflight pass, the upgrade notes compile as static assertions against the v22.4.0 headers, the new slot test fails on the old table; the full gate runs in CI, not here |
+| Evidence (what was really run or seen, not assumed) | 4 | run: full gate with reports PASS, preflight PASS, new tests shown to fail on the broken behaviour (KID folder, light flag, truncated worker answer, Grok profile folder). For 6.20.6: the 27 installer tests pass, one of them holds a file open for eight seconds during the rename back. For 6.20.5: 130 affected tests and preflight pass, the upgrade notes compile as static assertions against the v22.4.0 headers, the new slot test fails on the old table; the full gate runs in CI, not here |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
