@@ -1413,8 +1413,8 @@
     {
       "executable": false,
       "path": "RELEASE-LOG.md",
-      "sha256": "4e4f78a67e5156aaf47d069389a8efc0a2e16246a9f6d4cac91b77304f53dd16",
-      "size": 100186
+      "sha256": "083609067142a10070fea267f6a4709c10828d7477c2dec2a83fd9dd33ed9666",
+      "size": 101232
     },
     {
       "executable": false,
@@ -2289,8 +2289,8 @@
     {
       "executable": false,
       "path": "STATE.md",
-      "sha256": "ff835716e851d4d7a8a581e2d99972f7a025dcd9b375818e10ce1773a7a07667",
-      "size": 5347
+      "sha256": "5967c58929b0897fb9fbb1c465c7d8c8c90f949de2101598215f68bbafd1b456",
+      "size": 5406
     },
     {
       "executable": false,

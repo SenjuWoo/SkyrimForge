@@ -2,6 +2,12 @@
 
 Verification record of each shipped release, kept out of `STATE.md` so a new session loads only the current state. Newest first. `CHANGELOG.md` records behaviour; this file records what was proven at the time.
 
+### Forge 6.20.6: the updater puts the install folder back (2026-12-25)
+- Defect: twice in three live updates the 6.20.4 and 6.20.5 updaters stopped with the install folder left under its probe name. An unused copy of the folder also refused a rename right after another one, with no Forge program running, so the lock comes from Windows or a scanner. The rename back now waits up to 60 seconds. The new test holds a file for eight seconds, longer than the old limit; all 27 installer tests pass.
+- Shipped: commits `a15804e` (fix), `00335f2` (QUALITY), tag v6.20.6 on `00335f2` by the release workflow (run 51841436577); alerts 0/0/0; assets equal to `SHA256SUMS.txt`, ZIP attestation verified. The local full gate was not run; CI's reproducible gate was.
+- Live install with the updater from this release: a first try, right after a rename by hand, stopped with "in use by another process" and changed nothing; the next one exit 0 in 76 s; doctor PASS 6.20.6. The wait itself was not needed in that run.
+- Not run: anything in game (PLAN G1).
+
 ### Forge 6.20.5: CommonLibSSE-NG v22.4.0, corrected True PBR slots (2026-12-25)
 - Proof before release: `native-scaffold` and `native-build` against a clean v22.4.0 checkout, exit 0 in 1227 s held to one compile job; PE audit and `release-validate` PASS; the return types, state values, new pure virtuals and field names in the upgrade notes compile as static assertions. 130 affected tests and preflight PASS; the slot test fails on the old table. A second reviewer found five wrong or too broad statements in the text; all were fixed before the push. The local full gate was not run; CI's reproducible gate was.
 - Shipped: commits `1aae1a5` (change), `71277a2` (QUALITY), tag v6.20.5 on `71277a2` by the release workflow (run 51840257590); every check on that SHA success; alerts 0/0/0; assets equal to `SHA256SUMS.txt`, ZIP attestation names that commit.
