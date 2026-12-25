@@ -1,3 +1,7 @@
+## 6.20.6 (2026-12-25)
+
+- Fixed: `Update-Forge.ps1` could stop with the install folder renamed away. Before the download it renames the folder and back to see whether an update can work; when another program, such as a virus scanner, read a file in it for more than five seconds, the rename back was given up. It now waits up to a minute and says so. Putting the old version back after a failed update waits the same way.
+
 ## 6.20.5 (2026-12-25)
 
 - Changed: new native plugins build against CommonLibSSE-NG v22.4.0. An existing v22.3.0 project needs a rebuild, and code changes where it overrides an engine function whose signature changed, derives from certain engine classes or names a renamed member; `docs/NATIVE-SOURCE-LOCK.md` names the common cases. The old version stays installed beside the new one.

@@ -39,8 +39,8 @@
     {
       "executable": false,
       "path": "CHANGELOG.md",
-      "sha256": "077318dc7ac3947e14a4b3f694fe74283391bf27cbb2e5bbd6bc85005f10ae99",
-      "size": 112549
+      "sha256": "ab9e0897b8cee47aff4dcd39f2206a2d8cc7a8ef13d299f7c4361e03f30fcdeb",
+      "size": 112972
     },
     {
       "executable": false,
@@ -87,7 +87,7 @@
     {
       "executable": false,
       "path": "CURRENT.txt",
-      "sha256": "1232648a70e6a39412e3b9a747a8196f67b3d152086dca63fabec8eec4583681",
+      "sha256": "511aea1ffc9f82c396f549eceb443811ce608f6a52e3e25700063f788018ba3c",
       "size": 7
     },
     {
@@ -1299,7 +1299,7 @@
     {
       "executable": false,
       "path": "pyproject.toml",
-      "sha256": "60218dcb1f85195f0e5f7b2f9e80a89b9810c9ad5355b693ed3cdba9a6fc5118",
+      "sha256": "39a251ce2fbef36d5486d8da2f1d337e49b549a7805564a57ac558563cbbe921",
       "size": 995
     },
     {
@@ -1311,7 +1311,7 @@
     {
       "executable": false,
       "path": "README.md",
-      "sha256": "7cd00031ebbde86ddd294b51618931a7d276aa74c3166285bcefc0dfd62fc5ba",
+      "sha256": "ab8129720e209b24e2ed591c7076e5efc72003e59d8825d885991f0dc9660cd9",
       "size": 19734
     },
     {
@@ -1413,8 +1413,8 @@
     {
       "executable": false,
       "path": "RELEASE-LOG.md",
-      "sha256": "03ddd87efefb056b16c31cad5b6ad4faa05d38e231ca130cf5a5660f379a5a9f",
-      "size": 98982
+      "sha256": "4e4f78a67e5156aaf47d069389a8efc0a2e16246a9f6d4cac91b77304f53dd16",
+      "size": 100186
     },
     {
       "executable": false,
@@ -1581,7 +1581,7 @@
     {
       "executable": false,
       "path": "server.json",
-      "sha256": "940fa7203ebb6797eed86facc4e4a35598d219cfe40f7db98f2cf3b62f00716a",
+      "sha256": "69bc773c1c4d224194aa50f65ae6b00671e2e0f2573ff0bc722aa42291f086a4",
       "size": 411
     },
     {
@@ -2253,7 +2253,7 @@
     {
       "executable": false,
       "path": "skyrim_forge/version.py",
-      "sha256": "37e59ae24adb72908784a0eef5713714e3dcfcc277ec11fa75380ff49c908058",
+      "sha256": "b81b205eba59e661eb63111c0779aa48f756fb30a8a2ba31ad44eb9ae52178c4",
       "size": 19
     },
     {
@@ -2283,14 +2283,14 @@
     {
       "executable": true,
       "path": "START-HERE.bat",
-      "sha256": "6251045aa8545960793cc170c96cdf0072246f7c0042b8d0cc62baae778ef011",
+      "sha256": "b11a7d4948e545d6ff285f18b17d811ad6dac92bde1d7285ad48751306502598",
       "size": 4809
     },
     {
       "executable": false,
       "path": "STATE.md",
-      "sha256": "302d3db9220ab64c6964b8ca14207cee34e8098510f364b63699e3aedf89f836",
-      "size": 5325
+      "sha256": "ff835716e851d4d7a8a581e2d99972f7a025dcd9b375818e10ce1773a7a07667",
+      "size": 5347
     },
     {
       "executable": false,
@@ -2691,8 +2691,8 @@
     {
       "executable": false,
       "path": "tests/test_standalone_toolchain.py",
-      "sha256": "cf6381b842b65847f78f3eb1f207169f4d4a0f02d782b76daff467890f19ce9c",
-      "size": 27433
+      "sha256": "940258779ab20cbb71e38ca6088b85f0d167d1c28528c619cae1464e1852e941",
+      "size": 29030
     },
     {
       "executable": false,
@@ -2775,8 +2775,8 @@
     {
       "executable": false,
       "path": "Update-Forge.ps1",
-      "sha256": "e8dc9d25bf13dff02203a7eb410cd24fc25868004e8e93054d7427b29db48688",
-      "size": 22461
+      "sha256": "dd340207aab3bcd14e61003a87cb0cbb79c49239e3bac3faf71a0f03ff52e31e",
+      "size": 23029
     },
     {
       "executable": false,
@@ -2793,7 +2793,7 @@
     {
       "executable": false,
       "path": "VERSION.txt",
-      "sha256": "3738fbc27752a14167d86e87ced9143088a7e356d758e7942158c1caf425a675",
+      "sha256": "b86fa52e415b3ff16d89fd14bf9508e99533a432beff10e39b6e1ab86d9b8407",
       "size": 20
     },
     {
@@ -2864,5 +2864,5 @@
     }
   ],
   "product": "Skyrim Forge",
-  "version": "6.20.5"
+  "version": "6.20.6"
 }

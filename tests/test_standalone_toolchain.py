@@ -7,6 +7,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import zipfile
@@ -391,6 +392,26 @@ Write-Host 'SURVIVED'
         self.assertFalse(list(self.base.glob('.forge-backup-*')))
         self.assertFalse(list(self.base.glob('*.forge-probe-*')))
         self.assertFalse(list(self.base.glob('.forge-stage-*')))
+
+    def test_a_file_held_for_seconds_does_not_leave_the_install_renamed_away(self):
+        # 2026-12-25: a program that read a file in the freshly renamed folder for more than five
+        # seconds made the updater give up, with the install folder still under its probe name.
+        script=self.base/'back.ps1'
+        script.write_text(r'''$ErrorActionPreference='Stop'
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile($args[0],[ref]$tokens,[ref]$errors)
+foreach($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$false)){Invoke-Expression $fn.Extent.Text}
+if ($args[3]) { Move-ForgeFolderBack $args[1] $args[2] ([int]$args[3]) } else { Move-ForgeFolderBack $args[1] $args[2] }
+''',encoding='utf-8')
+        away=self.base/'renamed-away'; self.owner.rename(away)
+        held=(away/'owner.txt').open('rb'); self.addCleanup(held.close)
+        short=self.run_ps(script,str(ROOT/'Update-Forge.ps1'),str(away),str(self.owner),'1')
+        self.assertNotEqual(short.returncode,0); self.assertIn('by hand',short.stderr); self.assertTrue(away.is_dir())
+        release=threading.Timer(8,held.close); release.start(); self.addCleanup(release.cancel)
+        result=self.run_ps(script,str(ROOT/'Update-Forge.ps1'),str(away),str(self.owner))
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertIn('Another program is reading the install folder',result.stdout)
+        self.assertEqual((self.owner/'owner.txt').read_text(),'8.0.0'); self.assertFalse(away.exists())
 
     def test_owner_swap_failure_restores_the_complete_previous_root(self):
         script=self.base/'fault.ps1'

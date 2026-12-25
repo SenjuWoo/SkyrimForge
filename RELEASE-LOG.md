@@ -2,6 +2,12 @@
 
 Verification record of each shipped release, kept out of `STATE.md` so a new session loads only the current state. Newest first. `CHANGELOG.md` records behaviour; this file records what was proven at the time.
 
+### Forge 6.20.5: CommonLibSSE-NG v22.4.0, corrected True PBR slots (2026-12-25)
+- Proof before release: `native-scaffold` and `native-build` against a clean v22.4.0 checkout, exit 0 in 1227 s held to one compile job; PE audit and `release-validate` PASS; the return types, state values, new pure virtuals and field names in the upgrade notes compile as static assertions. 130 affected tests and preflight PASS; the slot test fails on the old table. A second reviewer found five wrong or too broad statements in the text; all were fixed before the push. The local full gate was not run; CI's reproducible gate was.
+- Shipped: commits `1aae1a5` (change), `71277a2` (QUALITY), tag v6.20.5 on `71277a2` by the release workflow (run 51840257590); every check on that SHA success; alerts 0/0/0; assets equal to `SHA256SUMS.txt`, ZIP attestation names that commit.
+- Live install: the first `Update-Forge.ps1 -ReleaseVersion 6.20.5` stopped before the download with the install folder still under its probe name, because another program held a file in it for more than five seconds. Renamed back by hand, second run exit 0 in 104 s, doctor PASS 6.20.5. Fixed in 6.20.6.
+- Not run: anything in game (PLAN G1).
+
 ### Forge 6.20.4: the ecosystem check's tests need no network (2026-12-24)
 - Defect: `forge_release_checks` read the Reverse THIS! installer with the module's own fetcher, not the one it was given. CI run 51701094145 on `81560d6` failed on one HTTP error at GitHub (10 of 11 jobs passed). A new test forbids any real request: it fails on the old code and passes on the fix.
 - Shipped: commits `0abb8ab` (fix, version), `d70c233` (QUALITY), tag v6.20.4 on `d70c233` by the release workflow (run 51701974622); 17 of 17 checks success on that SHA; alerts 0/0/0; assets equal to `SHA256SUMS.txt`, ZIP attestation names that commit. The local full gate was not run; CI's reproducible gate was.

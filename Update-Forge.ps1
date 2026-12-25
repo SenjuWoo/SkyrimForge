@@ -34,16 +34,26 @@ function Get-ForgeRootInUseMessage([string]$Root) {
     $running=if ($holders.Count) { ' Programs running from it: '+($holders -join ', ')+'.' } else { '' }
     return "The Forge install folder is in use by another process, so the update cannot swap it: $Root. The usual cause is a shell or terminal whose working directory is inside that folder.$running Fix: change directory to a folder outside it (for example: cd `"$env:TEMP`"), close Explorer windows and programs started from it (a running forge MCP server included), then rerun Update-Forge.ps1. Nothing was changed."
 }
+function Move-ForgeFolderBack([string]$From,[string]$To,[int]$Seconds=60) {
+    # Without this rename there is no install at all, so outwait a virus scanner or an indexer that
+    # opened a file in the folder right after it was renamed.
+    $clock=[Diagnostics.Stopwatch]::StartNew(); $told=$false
+    while ($true) {
+        try { [IO.Directory]::Move($From,$To); return }
+        catch {
+            if ($clock.Elapsed.TotalSeconds -ge $Seconds) { throw "The Forge folder could not be renamed back in $Seconds seconds: rename $From to $To by hand. $($_.Exception.Message)" }
+            if (-not $told -and $clock.Elapsed.TotalSeconds -ge 3) { $told=$true; Write-Host "Another program is reading the install folder; waiting up to $Seconds seconds to put it back." }
+            Start-Sleep -Milliseconds 250
+        }
+    }
+}
 function Assert-ForgeRootMovable([string]$Root) {
     # The swap is a directory rename; a rename there and back proves it can happen now, in milliseconds.
     $probe=$Root+'.forge-probe-'+[guid]::NewGuid().ToString('N')
     try { [IO.Directory]::Move($Root,$probe) }
     catch [IO.IOException] { throw (Get-ForgeRootInUseMessage $Root) }
     catch [UnauthorizedAccessException] { throw (Get-ForgeRootInUseMessage $Root) }
-    for ($attempt=0; ; $attempt++) {
-        try { [IO.Directory]::Move($probe,$Root); return }
-        catch { if ($attempt -ge 20) { throw "Forge install folder probe could not be renamed back: rename $probe to $Root by hand. $($_.Exception.Message)" }; Start-Sleep -Milliseconds 250 }
-    }
+    Move-ForgeFolderBack $probe $Root
 }
 $rootParent=Split-Path -Parent $Root
 if (Test-ForgePathInside ([Environment]::CurrentDirectory) $Root) { [Environment]::CurrentDirectory=$rootParent }
@@ -277,7 +287,7 @@ try {
                     Move-Item -LiteralPath (Join-Path $Root $relative) -Destination $destination
                 }
                 if ($swapped -and (Test-Path -LiteralPath $Root)) { Move-Item -LiteralPath $Root -Destination ($stage+'-failed') }
-                Move-Item -LiteralPath $backup -Destination $Root
+                Move-ForgeFolderBack $backup $Root
                 foreach($name in $priorEnv.Keys) {
                     if ([Environment]::GetEnvironmentVariable($name,'User') -cne $priorEnv[$name]) { [Environment]::SetEnvironmentVariable($name,$priorEnv[$name],'User') }
                 }
