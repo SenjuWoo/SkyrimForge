@@ -174,7 +174,7 @@ def bundle_checks(fetch_json: Callable[[str], Any], fetch_text: Callable[[str], 
     return rows
 
 
-def forge_release_checks(fetch_json: Callable[[str], Any]) -> list[dict[str, str]]:
+def forge_release_checks(fetch_json: Callable[[str], Any], fetch_text: Callable[[str], str]) -> list[dict[str, str]]:
     try:
         release = fetch_json(API_LATEST.format(repo=FORGE_REPO))
         tag = str(release.get("tag_name", ""))
@@ -214,7 +214,7 @@ def run(root: Path = ROOT, offline: bool = False,
         fetch_json: Callable[[str], Any] = fetch_json, fetch_text: Callable[[str], str] = fetch_text) -> dict[str, Any]:
     checks = local_checks(root) + reverse_kit_checks(root)
     if not offline:
-        checks += bundle_checks(fetch_json, fetch_text) + forge_release_checks(fetch_json)
+        checks += bundle_checks(fetch_json, fetch_text) + forge_release_checks(fetch_json, fetch_text)
     counts: dict[str, int] = {}
     for row in checks:
         counts[row["status"]] = counts.get(row["status"], 0) + 1

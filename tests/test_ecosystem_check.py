@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import unittest
 from pathlib import Path
+from unittest import mock
 from urllib.error import URLError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,6 +80,17 @@ class EcosystemCheckTests(unittest.TestCase):
         report = module.run(ROOT, fetch_json=broken_json, fetch_text=broken_text)
         self.assertEqual(report["result"], "UNKNOWN")
         self.assertGreaterEqual(report["counts"].get("UNKNOWN", 0), 2)
+
+    def test_every_page_comes_from_the_given_fetchers(self):
+        # The Reverse THIS! installer was read with the module's own fetcher, so this suite needed
+        # the network and one failed request at GitHub turned CI red.
+        def real(url: str) -> bytes:
+            raise AssertionError(f"went to the network: {url}")
+
+        fetch_json, fetch_text = self._fetchers()
+        with mock.patch.object(module, "_get", real):
+            report = module.run(ROOT, fetch_json=fetch_json, fetch_text=fetch_text)
+        self.assertEqual(report["result"], "PASS", report["checks"])
 
     def test_offline_runs_only_local_checks(self):
         report = module.run(ROOT, offline=True)

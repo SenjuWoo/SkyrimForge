@@ -1,3 +1,7 @@
+## 6.20.4 (2026-12-24)
+
+- Fixed: the ecosystem check read the Reverse THIS! installer from the internet even in its own tests, so one failed request turned a test run red. Every page now comes from the fetcher the caller gives, and a test fails if one does not.
+
 ## 6.20.3 (2026-12-24)
 
 - Changed: example paths in the code, the tests and the older notes are neutral ones. The history was rewritten for that, so every commit id and tag before this version has a new id: clone the repository again instead of pulling. The files of an older version differ from before only in those paths.
