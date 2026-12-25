@@ -1,3 +1,8 @@
+## 6.20.3 (2026-12-24)
+
+- Changed: example paths in the code, the tests and the older notes are neutral ones. The history was rewritten for that, so every commit id and tag before this version has a new id: clone the repository again instead of pulling. The files of an older version differ from before only in those paths.
+- Removed: the downloads of 6.20.0 to 6.20.2. This version has the same behaviour as 6.20.2.
+
 ## 6.20.2 (2026-12-23)
 
 - Fixed: every install and update warned "Edited or unowned legacy skill preserved: ...ai-tooling-stack" for each provider. That name is the Starter Bundle's current skill. Forge now passes over a folder it did not install, drops it from its own ledger, and still retires an unchanged old Forge copy of that name.

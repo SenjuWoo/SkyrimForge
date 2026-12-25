@@ -4,13 +4,13 @@ Verification record of each shipped release, kept out of `STATE.md` so a new ses
 
 ### Forge 6.20.2: the Starter Bundle's `ai-tooling-stack` is left alone (2026-12-23)
 - Defect: the skill sync treated `ai-tooling-stack`, a former pack name, as a retired Forge skill and warned about it for every provider on every run. Two tests failed on the 6.20.1 script with that warning and pass on the fix; `tests.test_skyrim_pack_ownership` OK (22 tests, Windows PowerShell 5.1), preflight PASS. The local full gate was not run; CI's reproducible gate and the release workflow ran it.
-- Shipped: commits `a4d0afe` (fix), `307e450` (QUALITY), `fd84c2f` (a neutral example path in an old changelog entry), tag v6.20.2 on `fd84c2f` by the release workflow (run 51476862629); CI and CodeQL success on that SHA (16 of 16 checks); alerts 0/0/0; assets downloaded, every hash equal to `SHA256SUMS.txt`, ZIP attestation verified, private-word scan clean. `VALIDATION.json` and `BUILD-RECEIPT.json` in the tree are the published ones.
+- Shipped: commits `284eca3` (fix), `6283acf` (QUALITY), `8615046` (a neutral example path in an old changelog entry), tag v6.20.2 on `8615046` by the release workflow (run 51476862629); CI and CodeQL success on that SHA (16 of 16 checks); alerts 0/0/0; assets downloaded, every hash equal to `SHA256SUMS.txt`, ZIP attestation verified, private-word scan clean. `VALIDATION.json` and `BUILD-RECEIPT.json` in the tree are the published ones.
 - Live install: `Update-Forge.ps1 -ReleaseVersion 6.20.2` under Windows PowerShell 5.1 from outside the install folder, exit 0 in 50 s; its log no longer names `ai-tooling-stack`, the provider ledgers dropped it and the bundle's copies are still in place. Doctor PASS 6.20.2; warnings unchanged (edited Hermes profile copies, two houseCARL copies, no load-order source, external processes off).
 - 6.20.1 shipped on 2026-12-22 (tag v6.20.1, installed live) without an entry of its own here.
 - Not run: anything in game (PLAN G1).
 
 ### Forge 6.20.0 (2026-12-22)
-- Shipped: tag v6.20.0 on `1987516` by the release workflow; CI and CodeQL success on that SHA; alerts 0/0/0; assets downloaded, every hash equal to `SHA256SUMS.txt`; ZIP scanned for private words, none found. History was rewritten shortly before, so earlier ids in this file are historic; older GitHub releases were deleted (tags kept).
+- Shipped: tag v6.20.0 on `7a2c92a` by the release workflow; CI and CodeQL success on that SHA; alerts 0/0/0; assets downloaded, every hash equal to `SHA256SUMS.txt`; ZIP scanned for private words, none found. History was rewritten shortly before, so earlier ids in this file are historic; older GitHub releases were deleted (tags kept).
 - Live install: `Update-Forge.ps1 -ReleaseVersion 6.20.0` from outside the install folder, exit 0; `skyrim-forge doctor --json` PASS 6.20.0; `forge sdk-install commonlibsse_ng --approve` fetched `67a9b37`. `forge worker-build --approve` was not run: it needs `safety.allow_external_processes`, left off.
 - Not run: anything in game (PLAN G1).
 

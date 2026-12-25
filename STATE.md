@@ -4,7 +4,7 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Current state
 
-- Version: 6.20.2 (published, tag v6.20.2 on `fd84c2f`, installed live): the skill sync leaves the Starter Bundle's `ai-tooling-stack` alone; `worker-build` not run (needs `safety.allow_external_processes`).
+- Version: 6.20.3 (release in progress): behaves like 6.20.2; neutral example paths and a rewritten history. `worker-build` not run (needs `safety.allow_external_processes`).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
 - Installers: `Update-Forge.ps1` moves its own working directory out of the install folder and stops before any download when another process holds it; `Register-MCP.ps1` defers to the bundle toolbox (case-safe `~/.claude.json` read) and removes this install's own user-scope entry; houseCARL update backups live in `%LOCALAPPDATA%\Skyrim-Forge\backups\housecarl` (newest of each kind).
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
@@ -35,7 +35,7 @@ NEXT ACTION: `forge worker-build --approve` in the live install once the owner a
 ## Dead ends
 
 - Hashing `.github/` into `MANIFEST.json`: every Dependabot workflow PR failed the manifest test (6.15.0).
-- Rewriting Git history to drop old helper binaries: tags would move; `git gc` packs them instead.
+- Rewriting Git history to drop old helper binaries: tags would move; `git gc` packs them instead. The one rewrite so far (6.20.3, example paths, on the owner's order) changed every commit id: a clone from before it must be cloned again, never pushed.
 - A second changelog file (`CHANGELOG.txt`): nothing read it; removed in 6.19.0.
 
 ## Map
