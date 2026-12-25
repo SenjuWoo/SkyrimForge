@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 6.20.3
-Commit: 27b818b
+Commit: 1c4d84e
 Date: 2026-12-24
 Assessor: maintainer pass on 6.20.3 (example paths only; same behaviour as 6.20.2: the skill sync passes over the Starter Bundle's `ai-tooling-stack`; one line in `skyrim-nif`) before release, the rest stands as assessed on 6.20.0 and 6.20.1; earlier evidence is in RELEASE-LOG.md
 Verdict: usable-with-gaps
