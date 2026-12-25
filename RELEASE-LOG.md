@@ -2,6 +2,12 @@
 
 Verification record of each shipped release, kept out of `STATE.md` so a new session loads only the current state. Newest first. `CHANGELOG.md` records behaviour; this file records what was proven at the time.
 
+### Forge 6.20.4: the ecosystem check's tests need no network (2026-12-24)
+- Defect: `forge_release_checks` read the Reverse THIS! installer with the module's own fetcher, not the one it was given. CI run 51701094145 on `81560d6` failed on one HTTP error at GitHub (10 of 11 jobs passed). A new test forbids any real request: it fails on the old code and passes on the fix.
+- Shipped: commits `0abb8ab` (fix, version), `d70c233` (QUALITY), tag v6.20.4 on `d70c233` by the release workflow (run 51701974622); 17 of 17 checks success on that SHA; alerts 0/0/0; assets equal to `SHA256SUMS.txt`, ZIP attestation names that commit. The local full gate was not run; CI's reproducible gate was.
+- Live install: `Update-Forge.ps1 -ReleaseVersion 6.20.4` under Windows PowerShell 5.1 from outside the install folder, exit 0 in 113 s; doctor PASS 6.20.4.
+- Not run: anything in game (PLAN G1).
+
 ### Forge 6.20.3: neutral example paths, history rewritten (2026-12-24)
 - On the owner's order: old folder paths in the history became neutral examples of the same length. Two passes: the first (128 file versions) covered up to four backslashes, and a search of a fresh clone then found the path with eight in 16 old `VALIDATION.json` versions, so a second pass (18 file versions, which includes the folder name without its drive in an old setup script) followed the same evening. Every commit and tag before 6.20.3 has a new id; authors, dates and messages are identical.
 - Checked on the final history: no old path in any spelling in all objects and in the archives among them, every tag's `MANIFEST.json` matches its files, the files of 6.20.3 are identical before and after the second pass. The branch rule was off for a few seconds for each of the two atomic pushes and is active again.
