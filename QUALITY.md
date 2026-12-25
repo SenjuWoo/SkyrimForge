@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 6.20.3
-Commit: 1c4d84e
+Version: 6.20.4
+Commit: 0abb8ab
 Date: 2026-12-24
-Assessor: maintainer pass on 6.20.3 (example paths only; same behaviour as 6.20.2: the skill sync passes over the Starter Bundle's `ai-tooling-stack`; one line in `skyrim-nif`) before release, the rest stands as assessed on 6.20.0 and 6.20.1; earlier evidence is in RELEASE-LOG.md
+Assessor: maintainer pass on 6.20.4 (example paths and one maintainer check; same behaviour as 6.20.2: the skill sync passes over the Starter Bundle's `ai-tooling-stack`; one line in `skyrim-nif`) before release, the rest stands as assessed on 6.20.0 and 6.20.1; earlier evidence is in RELEASE-LOG.md
 Verdict: usable-with-gaps
 Bar: the fleet AI-first contract (bounded listings with --full, --json usage envelope on stdout with next, installed-skill drift by content hash, one release path ending at the live install) plus this repo's own RELEASING.md gate
 
