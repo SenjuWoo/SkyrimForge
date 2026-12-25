@@ -148,5 +148,20 @@ class TextureTests(unittest.TestCase):
         self.assertEqual(("bc5", True, 1), (info["format"], info["payload_matches"], len(info["warnings"])))
 
 
+
+class PbrSlotTable(unittest.TestCase):
+    def test_the_nif_skill_names_the_slots_true_pbr_reads(self):
+        """BSLightingShaderMaterialPBR.h at the commit FRAMEWORK-SOURCE-LOCK.json pins; slots count from 0."""
+        skill = Path(__file__).resolve().parents[1] / "integrations/skyrim-pack/skills/skyrim-nif/SKILL.md"
+        rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in skill.read_text(encoding="utf-8").splitlines()
+                if line.startswith("| ") and line[2:3].isdigit()]
+        pbr = {int(row[0]): row[4] for row in rows}
+        self.assertEqual(list(range(8)), sorted(pbr))
+        for slot, words in {2: ("Emissive",), 3: ("Displacement",), 4: ("Unused",), 5: ("RMAOS",),
+                            6: ("Coat normal", "fuzz colour"), 7: ("Subsurface colour", "coat colour")}.items():
+            for word in words:
+                self.assertIn(word, pbr[slot], f"slot {slot}")
+
+
 if __name__ == "__main__":
     unittest.main()

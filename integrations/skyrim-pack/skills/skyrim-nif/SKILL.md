@@ -42,16 +42,18 @@ Use `housecarl_nif_set` for texture-slot paths, header strings and names (or a t
 
 ## Texture Slot Reference (`BSShaderTextureSet`)
 
+Slots count from 0, as houseCARL and the NIF format do. Some guides count from 1, so check which map a guide means before you use its slot number. A texture-set record (`TXST`) orders its fields differently: `TX02` fills slot 5, `TX03` slot 2, `TX04` slot 3 and `TX05` slot 4.
+
 | Slot | Typical Suffix | Standard Shader | Skin / FaceGen Shader | PBR (Community Shaders) |
 |------|----------------|-----------------|-----------------------|-------------------------|
 | 0 | `_d` / none | Diffuse (Albedo + Alpha) | Diffuse | BaseColor |
 | 1 | `_n` / `_msn` | Tangent-space Normal (+ Specular in alpha) | Model-space Normal (`_msn`) | Tangent Normal |
 | 2 | `_g` / `_sk` | Glow / Emissive | Subsurface Skin Tint (`_sk`) | Emissive |
-| 3 | `_p` | Parallax Heightmap | Detail / Dirt map | Height / Displacement |
+| 3 | `_p` | Parallax Heightmap | Detail / Dirt map | Height / Displacement (green can hold fuzz roughness) |
 | 4 | `_e` | Environment Cube Map | Unused | Unused |
-| 5 | `_m` / `_em` | Environment Mask | Unused | Unused |
-| 6 | `_s` | Inner Layer / Multilayer | FaceTint (`actors\character\FaceGenData\FaceTint\...`) | RMAOS (Roughness, Metallic, AO, Specular) |
-| 7 | `_b` / `_s` | Backlight | Specular (`_s`) | Subsurface / Fuzz |
+| 5 | `_m` / `_em` | Environment Mask | Unused | RMAOS (Roughness, Metallic, AO, Specular) |
+| 6 | `_s` | Inner Layer / Multilayer | FaceTint (`actors\character\FaceGenData\FaceTint\...`) | Coat normal + coat roughness in alpha, or fuzz colour + fuzz weight in alpha |
+| 7 | `_b` / `_s` | Backlight | Specular (`_s`) | Subsurface colour + thickness in alpha, or coat colour + coat strength in alpha |
 
 ---
 

@@ -1,3 +1,9 @@
+## 6.20.5 (2026-12-25)
+
+- Changed: new native plugins build against CommonLibSSE-NG v22.4.0. An existing v22.3.0 project needs a rebuild, and code changes where it overrides an engine function whose signature changed, derives from certain engine classes or names a renamed member; `docs/NATIVE-SOURCE-LOCK.md` names the common cases. The old version stays installed beside the new one.
+- Fixed: the texture-slot table in the `skyrim-nif` skill put two True PBR maps one slot too high. RMAOS is slot 5 and the coat normal or fuzz map slot 6, counted from 0; slot 7 holds the subsurface or coat colour. A test keeps the table at these slots. `facegen-diagnostics` no longer says NifSkope counts from 1.
+- Changed: the Community Shaders facts are checked against v2.1.3.
+
 ## 6.20.4 (2026-12-24)
 
 - Fixed: the ecosystem check read the Reverse THIS! installer from the internet even in its own tests, so one failed request turned a test run red. Every page now comes from the fetcher the caller gives, and a test fails if one does not.

@@ -286,8 +286,8 @@ worse than a clear non-answer. Prefer the honest gap and the right external tool
 - **Pair everything.** Query, place, extract, and forward both the `.nif` (FaceGeom) and the `.dds`
   (FaceTint) for a FormKey — fixing one without the other still dark-faces.
 - **The two embedded `.nif` texture references are now READABLE *and* WRITABLE — via `nif_inspect` +
-  `nif_set`** — the FaceTint `.dds` path (binary slot 6 / NifSkope slot 7) and the skin diffuse/normal paths
-  (binary slots 0/1 / NifSkope 1/2). Read to *see which slot holds what*, then rewrite the wrong one in place
+  `nif_set`** — the FaceTint `.dds` path (slot 6, counted from 0) and the skin diffuse/normal paths
+  (slots 0/1). Read to *see which slot holds what*, then rewrite the wrong one in place
   with `nif_set set_path texture_slot=<n>` (verified before it lands). This absorbs the embedded-path step
   the community tools leave to NifSkope: a stale FaceTint path (slot 6) — the FaceGenEslify manual step — is
   now houseCARL-doable; a wrong skin diffuse/normal path (slot 0/1) — the NPC Facegen Patcher edit — is now

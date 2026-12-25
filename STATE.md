@@ -4,16 +4,16 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Current state
 
-- Version: 6.20.4 (published, tag v6.20.4 on `d70c233`, installed live): behaves like 6.20.2; neutral example paths, a rewritten history and an ecosystem check whose tests need no network. `worker-build` not run (needs `safety.allow_external_processes`).
+- Version: 6.20.5 (release pending): CommonLibSSE-NG v22.4.0, corrected True PBR slot table, Community Shaders facts checked against v2.1.3. `worker-build` not run (needs `safety.allow_external_processes`).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
 - Installers: `Update-Forge.ps1` moves its own working directory out of the install folder and stops before any download when another process holds it; `Register-MCP.ps1` defers to the bundle toolbox (case-safe `~/.claude.json` read) and removes this install's own user-scope entry; houseCARL update backups live in `%LOCALAPPDATA%\Skyrim-Forge\backups\housecarl` (newest of each kind).
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
-- Pins: houseCARL 2.2.3, CommonLibSSE-NG v22.3.0 (`67a9b37`), Mutagen 0.55.0, PyNifly V30.4.0, SPID 7.3.3 (`5baaaf4`), KID 5.0.1, BOS 4.0.0, Community Shaders v2.0.8, xEdit/BSArch 4.1.5f, Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0.
+- Pins: houseCARL 2.2.3, CommonLibSSE-NG v22.4.0 (`fe7388c`), Mutagen 0.55.0, PyNifly V30.4.0, SPID 7.3.3 (`5baaaf4`), KID 5.0.1, BOS 4.0.0, Community Shaders v2.1.3, xEdit/BSArch 4.1.5f, Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0.
 
 ## Verified by execution (6.20.0, 2026-12-22)
 
 - Full gate: `python scripts/validate_repository.py --scope full --write-reports` (`VALIDATION.json`) and `python scripts/preflight.py`.
-- Native path: `native-scaffold` then `native-build` against CommonLibSSE-NG v22.3.0 from source, PE audit and `release-validate` PASS on the DLL; 10 m 07 s with MSBuild one file at a time, 4 m 34 s with the parallel switches 6.20.0 adds.
+- Native path (6.20.5, 2026-12-25): `native-scaffold` then `native-build` against CommonLibSSE-NG v22.4.0 from source, PE audit and `release-validate` PASS on the DLL; 20 m 27 s held to one compile job, 4 m 34 s with the normal parallel switches (measured on v22.3.0).
 - Records worker 1.1.0 on Mutagen 0.55.0: `records-show --fields` on Skyrim.esm (weapon, spell, magic effect, NPC with scripts, the MQ101 quest) and the round trip in `tests/test_records_worker.py`.
 - `runtime-logs` on a real log folder (399 files, 370 DLLs) in about 5 s.
 - Texture output: BC7 at 49 to 55 dB PSNR against the source art, tiling generators, DX10 headers read back.

@@ -312,7 +312,7 @@ the slot number it prints is the **binary** index), and **`housecarl_nif_set set
 (pass `texture_slot` + the new `path`; verified before it lands) — both the old "can read neither" and the
 "can read, can't write" boundaries are retired:
 
-1. **The per-NPC FaceTint `.dds`** — **binary slot 6** (NifSkope slot 7, the subsurface/tint slot). This is
+1. **The per-NPC FaceTint `.dds`** — **slot 6**, counted from 0 (the subsurface/tint slot). This is
    the FaceGenEslify target. `nif_inspect` prints it as `tex[6]: …\facetint\<DefiningMaster>\<00…ID>.dds` —
    e.g. the real Lucien read: `tex[6]: textures\...\facetint\lucien.esp\00005900.dds` — and `nif_set
    op=set_path target=<shape> texture_slot=6 path=<new>` rewrites it.

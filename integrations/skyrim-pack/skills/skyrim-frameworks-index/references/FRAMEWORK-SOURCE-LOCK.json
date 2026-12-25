@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0.0",
-  "audited": "2026-12-22",
+  "audited": "2026-12-25",
   "policy": "Exact installed parser/source and runtime logs outrank static profiles. Unknown version-specific syntax is unverified, not automatically rewritten.",
   "spid": {
     "upstream_version": "7.3.3",
@@ -87,15 +87,17 @@
   },
   "community_shaders": {
     "source_repository": "community-shaders/skyrim-community-shaders",
-    "source_commit": "e01d426d2fe1a5f692f29f73efe2efb9f7ede26a",
+    "source_commit": "7b5c3123d4f68911fd4b040bde7db411a79256d5",
     "source_files": [
       "src/Feature.cpp",
-      "src/Features/IBL.h"
+      "src/Features/IBL.h",
+      "src/TruePBR/BSLightingShaderMaterialPBR.h"
     ],
     "locked_claims": [
       "Feature descriptors are loaded from Data/Shaders/Features/<ShortName>.ini.",
       "A failed descriptor load disables the feature.",
-      "Image Based Lighting uses the short name ImageBasedLighting."
+      "Image Based Lighting uses the short name ImageBasedLighting.",
+      "True PBR meshes read emissive from texture slot 2, displacement from 3, RMAOS from 5, FeaturesTexture1 (coat normal or fuzz) from 6 and FeaturesTexture0 (subsurface or coat colour) from 7, counted from 0."
     ]
   },
   "flm": {
