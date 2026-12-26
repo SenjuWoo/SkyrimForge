@@ -1305,8 +1305,8 @@
     {
       "executable": false,
       "path": "QUALITY.md",
-      "sha256": "16893ec3d6f71b7bd1983f3af741cf1cda98512f109a4088c23bb96bba41bee2",
-      "size": 4007
+      "sha256": "9973b3f353e2f5078a4849196268cb7ba1228b03c0a2e9df454ae460cb82b1b1",
+      "size": 4362
     },
     {
       "executable": false,
@@ -1661,6 +1661,12 @@
       "path": "skyrim_forge/bin/win-x64/SkyrimForge.Native.exe",
       "sha256": "3113fed837638760176b03037f35b5551c8b1e6714f22ddf4bea519d1b26d758",
       "size": 3025408
+    },
+    {
+      "executable": false,
+      "path": "skyrim_forge/bodyslide.py",
+      "sha256": "bf883ae7515d282cea2131a3f5c6baf9feb71f582eb5499082b447b93fbb6299",
+      "size": 30587
     },
     {
       "executable": false,
@@ -2186,6 +2192,12 @@
     },
     {
       "executable": false,
+      "path": "skyrim_forge/source_pack.py",
+      "sha256": "a639d8fc283a198940d08ede8f6343a60a27aba561642d122fd3b628cd11b26d",
+      "size": 12193
+    },
+    {
+      "executable": false,
       "path": "skyrim_forge/spriggit.py",
       "sha256": "615a353eb5a77619954afa689f6002cf59461144eb8e7cc815be0dc8e1a7f63c",
       "size": 4243
@@ -2333,6 +2345,12 @@
       "path": "tests/test_backup_retention.py",
       "sha256": "f532278d63d405b447e4d6c13ddf0a4464cbe2a10e4c39b6bb92558e7d2682ef",
       "size": 3326
+    },
+    {
+      "executable": false,
+      "path": "tests/test_bodyslide_oracle.py",
+      "sha256": "c2e7f53eaa861e01d8368b42a627b45d5bba2c0217e835f8b5a44e274a248666",
+      "size": 19457
     },
     {
       "executable": false,
@@ -2687,6 +2705,12 @@
       "path": "tests/test_skyrim_pack_ownership.py",
       "sha256": "ac24e97e118ce09d7ad0a3cfaf0448013d975b4b9ac5b2921359706a8fe92423",
       "size": 20377
+    },
+    {
+      "executable": false,
+      "path": "tests/test_source_pack.py",
+      "sha256": "a2744d08bc08f77e8fcc570ded36cae2688b353898b035c6bb7c2d044948d8f1",
+      "size": 8518
     },
     {
       "executable": false,
