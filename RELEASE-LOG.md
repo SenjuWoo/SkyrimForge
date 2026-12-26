@@ -2,6 +2,13 @@
 
 Verification record of each shipped release, kept out of `STATE.md` so a new session loads only the current state. Newest first. `CHANGELOG.md` records behaviour; this file records what was proven at the time.
 
+### Forge 6.21.0: BodySlide build comparison, native source archive, Mantella check (2026-12-25)
+- Proof before release: `native-scaffold` and `native-build` against CommonLibSSE-NG v22.4.1 from source; ten runs of `bodyslide-oracle` with the real BodySlide 6.2.0 (identical files pass, eight kinds of damage fail or are refused, nothing left behind); the whole suite, 685 tests, OK. A second reviewer tried to break the new commands in two rounds and found 16 defects with own inputs; 15 are fixed with a test, one is intended (a missing preset file exits 2 with the file's name).
+- First push `5ed69c8` failed in CI: a new test wrote sample user paths into a tracked file, which the hygiene test forbids. Only part of the suite had been run before it. No release came from that commit.
+- Shipped: commits `4087bfc` and `02cf32d` (change), `53f5739` (QUALITY), tag v6.21.0 on `53f5739` by the release workflow (run 51883489332); 16 of 16 checks success on that SHA; alerts 0/0/0; assets equal to `SHA256SUMS.txt`, ZIP attestation verified, the unpacked copy answers 6.21.0.
+- Live install: `Update-Forge.ps1 -ReleaseVersion 6.21.0` under Windows PowerShell 5.1 from outside the install folder, exit 0 in under a minute; doctor PASS 6.21.0; `sdk-install commonlibsse_ng` moved the vault to v22.4.1 and kept v22.4.0.
+- Not run: anything in game (PLAN G1).
+
 ### Forge 6.20.6: the updater puts the install folder back (2026-12-25)
 - Defect: twice in three live updates the 6.20.4 and 6.20.5 updaters stopped with the install folder left under its probe name. An unused copy of the folder also refused a rename right after another one, with no Forge program running, so the lock comes from Windows or a scanner. The rename back now waits up to 60 seconds. The new test holds a file for eight seconds, longer than the old limit; all 27 installer tests pass.
 - Shipped: commits `a15804e` (fix), `00335f2` (QUALITY), tag v6.20.6 on `00335f2` by the release workflow (run 51841436577); alerts 0/0/0; assets equal to `SHA256SUMS.txt`, ZIP attestation verified. The local full gate was not run; CI's reproducible gate was.
