@@ -2349,8 +2349,8 @@
     {
       "executable": false,
       "path": "tests/test_bodyslide_oracle.py",
-      "sha256": "c2e7f53eaa861e01d8368b42a627b45d5bba2c0217e835f8b5a44e274a248666",
-      "size": 19457
+      "sha256": "33298335442c99379e91da2b7228d2bfccde18f07be80bd5cfb97139fdf419df",
+      "size": 19450
     },
     {
       "executable": false,

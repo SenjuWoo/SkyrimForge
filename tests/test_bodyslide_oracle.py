@@ -258,7 +258,7 @@ class OracleTests(unittest.TestCase):
         for path in paths:
             path.chmod(0o444 if path.is_file() else 0o555)
         try:
-            self.assertEqual(self.run_oracle("again")["result"], "PASS")
+            self.assertEqual(self.run_oracle()["result"], "PASS")
             self.assertEqual([path.name for path in self.workspace.iterdir()], ["check"])
         finally:
             for path in reversed(paths):
