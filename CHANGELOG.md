@@ -1,3 +1,11 @@
+## 6.21.0 (2026-12-25)
+
+- Added: `bodyslide-oracle` builds a mod's BodySlide outfits with a private copy of your installed BodySlide and compares the result with the meshes and morphs the mod ships. It finds what BodySlide itself does not report: an outfit built without its sliders, slider data the project names but does not have, moved vertices, a swapped or missing weight mesh, a damaged mesh or morph file, a missing slider link, a preset name that does not exist. The installed BodySlide and the game folder are not written. It needs `tool-configure bodyslide` and `allow_external_processes`.
+- Added: `nexus-source-pack` zips the source of an SKSE plugin made with `native-scaffold`, with the exact CommonLibSSE-NG commit, the hash of the shipped DLL and build steps: the source archive that `nexus-audit` asks for under the GPL. It stops at key files and at files that name a Windows user folder, and lists what it left out.
+- Added: `data-validate` checks a Mantella `config.ini`. A prompt with a variable Mantella does not know (it then drops the whole prompt without a message in the game) and a chat model set as the Game Master decision model are errors. Variables and decision models your Mantella version documents in the file itself are accepted.
+- Changed: new native plugins build against CommonLibSSE-NG v22.4.1. It fixes a crash in `Actor::GetGoldAmount` and corrects the types of `BSBatchRenderer::renderPass` and `MapMenuMarker::customMarker`; a v22.4.0 project needs a rebuild, and an edit where it names one of these two fields (`docs/NATIVE-SOURCE-LOCK.md`). The old version stays installed beside the new one.
+- Fixed: `nif-info`, `nif-refs` and the other commands that read a mesh answer a damaged mesh with a message instead of an internal error.
+
 ## 6.20.6 (2026-12-25)
 
 - Fixed: `Update-Forge.ps1` could stop with the install folder renamed away. Before the download it renames the folder and back to see whether an update can work; when another program, such as a virus scanner, read a file in it for more than five seconds, the rename back was given up. It now waits up to a minute and says so. Putting the old version back after a failed update waits the same way.

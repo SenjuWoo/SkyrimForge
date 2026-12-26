@@ -14,7 +14,7 @@ Required sequence:
 6. Verify game terms, project/asset licences, collaborator credits, Donation Points compatibility, executable/network behaviour, adult-content classification, claim evidence, and AI assistance.
 7. The uploader must review and accept the attestation. An AI must never sign it or set `responsibility_accepted=true` without the user's explicit confirmation.
 8. Load `skyrim-nexus-publishing` and `visual-verification`. Produce the final BBCode, crop-safe hero, proof-oriented gallery/video, captions, alt text and media-rights inventory from the exact release. Do not substitute concept/generated art for gameplay evidence.
-9. Run `forge nexus-audit` and require `share_ready: true`. A normal ZIP, successful build, lint pass or xEdit pass is never sufficient for public sharing.
+9. For an SKSE plugin that links CommonLib, write its source archive with `forge nexus-source-pack` and publish it as `source_code_url`. Run `forge nexus-audit` and require `share_ready: true`. A normal ZIP, successful build, lint pass or xEdit pass is never sufficient for public sharing.
 10. Run `forge nexus-build` for the final tree, public rights documents, private audit and ZIP.
 11. Still require one real Vortex and MO2 installation test before publication.
 

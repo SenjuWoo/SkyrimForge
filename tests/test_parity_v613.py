@@ -168,6 +168,62 @@ class DataKindTests(unittest.TestCase):
             self.assertEqual([i["severity"] for i in issues], ["warning"])
 
 
+MANTELLA = """[LLM]
+model = deepseek/deepseek-chat
+game_master_use_decision_model = {use}
+game_master_decision_service = {service}
+; game_master_decision_model
+;   Options: perplexity/pplx-decider-v1.2, perplexity/pplx-decider-v1.3
+game_master_decision_model = {decider}
+
+[Prompts]
+; skyrim_prompt
+;                 name = the NPC's name
+;                 new_in_this_version = something a later version added
+;   default = You are {{name}}. {{reply_style}}
+skyrim_prompt = "You are {{name}} ; {prompt}"
+; radiant_start_prompt
+;   Variables are not supported.
+radiant_start_prompt = "{radiant}"
+"""
+
+
+class MantellaConfigTests(unittest.TestCase):
+    def check(self, *, use="True", service="OpenRouter", decider="perplexity/pplx-decider-v1.2", prompt="", radiant="Begin."):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "config.ini"
+            path.write_text(MANTELLA.format(use=use, service=service, decider=decider, prompt=prompt, radiant=radiant), encoding="utf-8")
+            report = datakinds.validate(path)
+        self.assertEqual((report["kind"], report["prompts"]), ("mantella-config", 2))
+        return report["result"], [(item["code"], item["severity"], item["line"]) for item in report["issues"]]
+
+    def test_known_documented_and_control_words_pass(self):
+        clean = "{if audio_tags or directions}{bio}{else}{weather}{end if} {reply_format} {new_in_this_version} {reply_style}"
+        self.assertEqual(self.check(prompt=clean), ("PASS", []))
+
+    def test_unknown_variable_drops_the_prompt(self):
+        self.assertEqual(self.check(prompt="Today is {current_day}."), ("FAIL", [("MANTELLA-VARIABLE", "error", 14)]))
+        self.assertEqual(self.check(radiant="{name} begins."), ("FAIL", [("MANTELLA-VARIABLE", "error", 17)]))
+
+    def test_other_ways_to_write_the_same_ini(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "config.ini"
+            for prompt, old, new, line in (("{current_day}", "skyrim_prompt = ", "Skyrim_Prompt: ", 14),
+                                           ("", '"Begin."', '"Begin.\n    Now {current_day}."', 17),
+                                           ("", '"Begin."', '"Begin.\n\n    ; {no_variable}\n    Now {current_day}."', 17)):
+                text = MANTELLA.format(use="True", service="OpenRouter", decider="perplexity/pplx-decider-v1.2", prompt=prompt, radiant="Begin.")
+                path.write_text(text.replace("\n" + old if line == 14 else old, "\n" + new if line == 14 else new), encoding="utf-8")
+                report = datakinds.validate(path)
+                self.assertEqual([(item["code"], item["line"]) for item in report["issues"]], [("MANTELLA-VARIABLE", line)])
+
+    def test_decision_model(self):
+        self.assertEqual(self.check(decider="deepseek/deepseek-chat"), ("FAIL", [("MANTELLA-DECISION-MODEL", "error", 7)]))
+        self.assertEqual(self.check(decider="liquid/d1.3"), ("PASS", [("MANTELLA-DECISION-MODEL", "warning", 7)]))
+        self.assertEqual(self.check(decider="perplexity/pplx-decider-v1.3"), ("PASS", []))
+        self.assertEqual(self.check(decider="deepseek/deepseek-chat", use="False"), ("PASS", []))
+        self.assertEqual(self.check(decider="my-model", service="http://localhost:8009/v1/systemone"), ("PASS", []))
+
+
 def write_fake_tool(path: Path, body: str) -> Path:
     path.write_text("import sys, shutil, pathlib\n" + body, encoding="utf-8")
     return path

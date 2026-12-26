@@ -142,7 +142,8 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
     "forge_nif_info": {"description": "Read NIF header/block inventory natively.", "inputSchema": _schema({"path": _string()}, ["path"])},
     "forge_nif_refs": {"description": "Resolve a NIF's texture/mesh references against data roots and archives.", "inputSchema": _schema({"path": _string(), "data_roots": _array(), "archives": _array()}, ["path"])},
     "forge_nif_blender": {"description": "Run the pinned PyNifly/Blender bridge for one NIF conversion mode into workspace staging.", "inputSchema": _schema({"mode": _string(), "source": _string(), "output": _string(), "approved": _boolean()}, ["mode", "source", "output", "approved"])},
-    "forge_data_validate": {"description": "Validate loose data files (DDS, NIF, WAV/FUZ, PEX headers) by content kind.", "inputSchema": _schema({"paths": _array()}, ["paths"])},
+    "forge_bodyslide_oracle": {"description": "Build a mod's BodySlide outfits with a private copy of the pinned BodySlide and compare meshes and morphs with the files the mod ships.", "inputSchema": _schema({"mod": _string(), "output": _string(), "outfits": _array(), "shipped": _string(), "preset": _string(), "preset_name": _string(), "approved": _boolean()}, ["mod", "output", "approved"])},
+    "forge_data_validate": {"description": "Validate BodySlide presets and slider groups, INI files and a Mantella config.ini (prompt variables, decision model).", "inputSchema": _schema({"paths": _array()}, ["paths"])},
     "forge_audio_encode": {"description": "Encode a WAV to XWM through the pinned tools into workspace staging.", "inputSchema": _schema({"wav": _string(), "output": _string(), "bitrate": _integer(), "approved": _boolean()}, ["wav", "output", "approved"])},
     "forge_audio_lip": {"description": "Generate a LIP file for a WAV from text through the pinned tools.", "inputSchema": _schema({"wav": _string(), "text": _string(), "output": _string(), "language": _string(), "approved": _boolean()}, ["wav", "text", "output", "approved"])},
     "forge_voice_generate": {"description": "Generate voice WAV + LIP from text through the pinned tools into workspace staging.", "inputSchema": _schema({"wav": _string(), "text": _string(), "output": _string(), "language": _string(), "bitrate": _integer(), "approved": _boolean()}, ["wav", "text", "output", "approved"])},
@@ -153,6 +154,7 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
     "forge_verify": {"description": "One fast health verdict: self-test fixtures, plus doctor unless quick.", "inputSchema": _schema({"quick": _boolean()})},
     "forge_nexus_find": {"description": "Search Nexus Mods for a mod by name (read-only web lookup).", "inputSchema": _schema({"name": _string(), "game": _string(), "limit": _integer()}, ["name"])},
     "forge_nexus_mod": {"description": "Read one Nexus mod page summary (read-only web lookup).", "inputSchema": _schema({"mod_id": _integer(), "game": _string(), "description": _boolean()}, ["mod_id"])},
+    "forge_nexus_source_pack": {"description": "Zip an SKSE plugin's source with the exact CommonLib commit, the shipped DLL's hash and build steps into the workspace.", "inputSchema": _schema({"project": _string(), "output": _string(), "binary": _string(), "commonlib_commit": _string(), "approved": _boolean()}, ["project", "output", "approved"])},
     "forge_nexus_changelog": {"description": "Render the plain-text Nexus/Vortex changelog box entry for a version; optionally write it inside the workspace.", "inputSchema": _schema({"changelog": _string(), "version": _string(), "output": _string(), "approved": _boolean()}, ["changelog"])},
     "forge_tools_lock_status": {"description": "Report pinned tool lock state against the catalog.", "inputSchema": _schema()},
     "forge_tools_sync": {"description": "Install/sync the pinned Spriggit, Caprica, Champollion and PyNifly tools (keeps self-configured ones).", "inputSchema": _schema({"only": _array(), "approved": _boolean()}, ["approved"])},
@@ -231,11 +233,11 @@ COMPACT_GROUPS: dict[str, set[str]] = {
         "forge_fomod_scaffold", "forge_fomod_build", "forge_fomod_test_install", "forge_plugin_build",
         "forge_automation_run", "forge_audio_extract_fuz", "forge_audio_create_fuz", "forge_texture_generate", "forge_maintain",
         "forge_performance_ingest", "forge_bsa_extract", "forge_bsa_pack", "forge_audio_encode", "forge_audio_lip",
-        "forge_voice_generate", "forge_nif_blender", "forge_records_override", "forge_records_new",
+        "forge_voice_generate", "forge_nif_blender", "forge_bodyslide_oracle", "forge_records_override", "forge_records_new",
         "forge_spriggit_export", "forge_spriggit_build", "forge_spriggit_roundtrip", "forge_sdk_install",
         "forge_tools_sync", "forge_worker_build",
     },
-    "release": {"forge_release_build", "forge_nexus_scaffold", "forge_nexus_build", "forge_nexus_page_render", "forge_nexus_changelog"},
+    "release": {"forge_release_build", "forge_nexus_scaffold", "forge_nexus_build", "forge_nexus_page_render", "forge_nexus_changelog", "forge_nexus_source_pack"},
 }
 
 
@@ -410,6 +412,7 @@ def _call(service: ForgeService, name: str, args: dict[str, Any]) -> Any:
         case "forge_nif_info": return service.nif_info(args["path"])
         case "forge_nif_refs": return service.nif_refs(args["path"], args.get("data_roots") or None, args.get("archives") or None)
         case "forge_nif_blender": return service.nif_blender(args["mode"], args["source"], args["output"], approved)
+        case "forge_bodyslide_oracle": return service.bodyslide_oracle(args["mod"], args["output"], approved, args.get("outfits") or None, args.get("shipped") or None, args.get("preset") or None, args.get("preset_name", ""))
         case "forge_data_validate": return service.data_validate(args["paths"])
         case "forge_audio_encode": return service.audio_encode(args["wav"], args["output"], approved, (int(args["bitrate"]) if args.get("bitrate") is not None else None))
         case "forge_audio_lip": return service.audio_lip(args["wav"], args["text"], args["output"], approved, args.get("language", "USEnglish"))
@@ -421,6 +424,7 @@ def _call(service: ForgeService, name: str, args: dict[str, Any]) -> Any:
         case "forge_verify": return service.verify(bool(args.get("quick", False)))
         case "forge_nexus_find": return service.nexus_find(args["name"], args.get("game", "skyrimspecialedition"), int(args.get("limit", 10)))
         case "forge_nexus_mod": return service.nexus_mod(int(args["mod_id"]), args.get("game", "skyrimspecialedition"), bool(args.get("description", False)))
+        case "forge_nexus_source_pack": return service.nexus_source_pack(args["project"], args["output"], approved, args.get("binary") or None, args.get("commonlib_commit", ""))
         case "forge_nexus_changelog": return service.nexus_changelog(args["changelog"], args.get("version") or None, args.get("output") or None, approved)
         case "forge_tools_lock_status": return service.tools_lock_status()
         case "forge_tools_sync": return service.tools_sync(args.get("only") or None, approved)

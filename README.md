@@ -2,7 +2,7 @@
 
 ![Skyrim Forge: the ice-blue Forge mark beside the tagline 'Typed, safety-first Skyrim SE/AE mod engineering for AI agents. Offline, free, MCP-ready.' and the note that game Data, saves and mod-manager staging stay read-only](docs/presentation/hero.png)
 
-# Skyrim Forge 6.20.6
+# Skyrim Forge 6.21.0
 
 [![CI](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/SkyrimForge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/SkyrimForge?label=release&color=8EC8E8&labelColor=0d1117)](https://github.com/SenjuWoo/SkyrimForge/releases/latest)
@@ -78,6 +78,7 @@ Setup bootstraps a durable Python runtime, installs the Forge skill and the 43-s
 | Static findings vs framework logs | `framework-correlate-logs` | `RUNTIME_VERIFIED_PASS` only for a named file and row |
 | FOMOD 5.0 generation and simulation | `fomod-*` | Every `SelectExactlyOne`/`SelectAtMostOne` branch extracted into an MO2/Vortex-shaped sandbox; other group types are reported as uncovered, never claimed as tested |
 | Archives, release trees, deterministic ZIPs | `bsarch-*`, `release-*` | Payload hashes and manifest |
+| BodySlide outfits against BodySlide itself | `bodyslide-oracle` | Rebuilt by a private copy of the pinned BodySlide; vertices, morphs and slider links compared; skinning and clipping not judged |
 | Nexus publication gate | `nexus-*` | File-level rights, credits, licences, AI disclosure; the uploader signs |
 | Voice containers and generation | `audio-*`, `voice-generate`, `voice-path-validate` | Container bytes; WAV -> XWM + LIP -> FUZ with the Creation Kit's own encoder and lip generator; playback not tested |
 | Typed records through Mutagen | `worker-build`, `records-find/show/override/new/conflicts/overlap/validate/index` | Forge-built .NET worker; new quests with a script and Start Game Enabled without opening the Creation Kit |

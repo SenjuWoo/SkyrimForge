@@ -1,4 +1,5 @@
-"""Small data kinds: BodySlide slider presets and slider groups (XML) and INI files (game tweaks and SKSE plugin INIs).
+"""Small data kinds: BodySlide slider presets and slider groups (XML), INI files (game tweaks and SKSE plugin INIs)
+and the Mantella config.ini, whose prompts and decision model fail quietly at run time.
 
 Quirks the game or the plugin tolerates are warnings, not errors: keys before any [Section] (many SKSE plugins
 read flat key=value files), values that do not match the Bethesda type prefix (bFoo, iFoo, fFoo, uFoo, sFoo).
@@ -17,6 +18,16 @@ from .errors import ValidationError
 FRAMEWORK_SUFFIXES = ("_distr.ini", "_kid.ini", "_swap.ini", "_flm.ini")
 PREFIX_RX = {"b": re.compile(r"^[01]$|^(true|false)$", re.I), "i": re.compile(r"^-?\d+$"), "u": re.compile(r"^\d+$"),
              "f": re.compile(r"^-?\d+(\.\d*)?([eE][-+]?\d+)?$|^-?\.\d+$")}
+
+
+# Prompt variables of the Mantella Remake (config.ini comments and default prompts, 2026-12-25). A config also
+# documents its own variables in the comment above each prompt; those count too, so a newer version stays valid.
+MANTELLA_VARIABLES = frozenset(
+    "player_name player_description player_equipment game name names names_w_player bio bios trust equipment location weather "
+    "time time_group language conversation_summary conversation_summaries bios_and_summaries private_thoughts actions lorebook "
+    "reply_format voice_sounds voice_moods voice_styles".split())
+MANTELLA_TOKEN = re.compile(r"\{([^{}\r\n]*)\}")
+MANTELLA_NO_VARIABLES = {"radiant_start_prompt"}
 
 
 def _issue(severity: str, code: str, message: str, line: int = 0) -> dict[str, Any]:
@@ -84,6 +95,66 @@ def slider_groups(path: Path) -> dict[str, Any]:
     return _report(path, "slider-group", issues, groups=len(groups))
 
 
+def _mantella(parser: configparser.RawConfigParser, text: str) -> list[dict[str, Any]]:
+    """Mantella checks these two when a conversation starts and only its log says so: a prompt with an unknown
+    {variable} is replaced by the built-in prompt, and a chat model as decision model fails every speaker choice."""
+    lines = text.splitlines()
+    places: dict[str, int] = {}
+    notes: dict[str, str] = {}
+    prompts: dict[str, str] = {}  # read from the lines: the INI reader cuts a value at " ;"
+    comment: list[str] = []
+    section = last = ""
+    for number, line in enumerate(lines, 1):
+        if line.startswith((";", "#")):
+            comment.append(line[1:].strip())
+            continue
+        if not line.strip() or line.strip().startswith((";", "#")):  # neither ends the value above it
+            comment = []
+            continue
+        if line[:1].isspace():  # an indented line continues the value above it
+            if last in prompts:
+                prompts[last] += "\n" + line
+            continue
+        if re.fullmatch(r"\[[^\]]+\]", line.strip()):
+            section = line.strip()[1:-1]
+        found = re.match(r"([^=:]+)[=:](.*)", line)  # the INI reader takes "key: value" too and ignores the case of keys
+        key, value = (found[1].strip().casefold(), found[2]) if found else ("", "")
+        last = key if section == "Prompts" else ""
+        if key:
+            if section == "Prompts" and key.endswith("_prompt"):
+                prompts[key] = value
+            places.setdefault(key, number)
+            notes.setdefault(key, "\n".join(comment))
+        comment = []
+    issues = []
+    for key, value in prompts.items():
+        documented = set(re.findall(r"^(\w+) = ", notes.get(key, ""), re.M)) | set(MANTELLA_TOKEN.findall(notes.get(key, "")))
+        allowed = MANTELLA_VARIABLES | documented
+        # {if ...}, {else}, {else if ...} and {end if} are the prompt language's own words, not variables.
+        used = {token for token in MANTELLA_TOKEN.findall(value) if not re.match(r"(if|else|end if|elif)\b", token.strip())}
+        if key in MANTELLA_NO_VARIABLES:
+            if used:
+                issues.append(_issue("error", "MANTELLA-VARIABLE", f"{key} supports no variables, it has: {', '.join(sorted(used))}", places.get(key, 0)))
+            continue
+        unknown = sorted(used - allowed)
+        if unknown:
+            issues.append(_issue("error", "MANTELLA-VARIABLE", f"{key} uses unknown variable(s) {', '.join('{' + name + '}' for name in unknown)}: "
+                                 "Mantella then drops the whole prompt for its built-in one", places.get(key, 0)))
+    settings = {name.casefold(): value for name, value in parser.items("LLM")}
+    key = "game_master_decision_model"
+    model, service = settings.get(key, "").strip(), settings.get("game_master_decision_service", "").strip()
+    if model and settings.get("game_master_use_decision_model", "").strip().casefold() == "true" and not service.casefold().startswith("http"):
+        listed = {item.strip() for row in re.findall(r"^Options: (.+)$", notes.get(key, ""), re.M) for item in row.split(",")}
+        chat = sorted(name for name, value in settings.items() if name != key and name.endswith("model") and value.strip() == model)
+        if model not in listed and chat:
+            issues.append(_issue("error", "MANTELLA-DECISION-MODEL", f"{key} = {model} is a chat model (also set as {chat[0]}); a decision model picks "
+                                 "the next speaker and a chat model fails every such call", places.get(key, 0)))
+        elif model not in listed:
+            issues.append(_issue("warning", "MANTELLA-DECISION-MODEL", f"{key} = {model} is not in the list Mantella loaded; check that "
+                                 f"{service or 'the service'} offers it as a decision model (OpenRouter: output type 'decisions')", places.get(key, 0)))
+    return issues
+
+
 def ini(path: Path) -> dict[str, Any]:
     issues: list[dict[str, Any]] = []
     text = Path(path).read_bytes().decode("utf-8-sig", errors="replace")
@@ -105,6 +176,9 @@ def ini(path: Path) -> dict[str, Any]:
             rule = PREFIX_RX.get(key[:1]) if len(key) > 1 and key[1:2].isupper() else None
             if rule and not rule.match(value.strip()):
                 issues.append(_issue("warning", "INI-TYPE", f"[{section}] {key}={value}: value does not match its {key[0]!r} prefix"))
+    if parser.has_section("Prompts") and parser.has_section("LLM") and any(key.casefold().endswith("_prompt") for key in parser.options("Prompts")):
+        issues += _mantella(parser, text)
+        return _report(path, "mantella-config", issues, sections=len(parser.sections()), keys=keys, prompts=len(parser.options("Prompts")))
     return _report(path, "ini", issues, sections=len([s for s in parser.sections() if s != "__top__"]), keys=keys)
 
 

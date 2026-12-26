@@ -74,7 +74,9 @@ def read(path: Path) -> dict[str, Any]:
         strings = [reader.sized() for _ in range(strings_count)]
         groups = reader.take("I")  # read first: "index += 4 * take()" would lose take()'s own 4-byte advance
         reader.index += 4 * groups
-    except struct.error as exc:
+        if any(index & 0x7FFF >= len(types) for index in type_index):
+            raise ValidationError(f"{Path(path).name}: a block names a type the header does not list")
+    except (struct.error, IndexError) as exc:
         raise ValidationError(f"{Path(path).name}: header truncated ({exc})") from exc
     blocks, position = [], reader.index
     for index, size in zip(type_index, sizes):
@@ -107,10 +109,13 @@ def textures(path: Path) -> list[str]:
     for block in nif["blocks"]:
         if block["type"] == "BSShaderTextureSet":
             reader = _Reader(nif["_data"], block["offset"])
-            for _ in range(max(0, reader.take("i"))):
-                value = reader.sized()
-                if value:
-                    found.append(value)
+            try:
+                for _ in range(max(0, reader.take("i"))):
+                    value = reader.sized()
+                    if value:
+                        found.append(value)
+            except struct.error as exc:
+                raise ValidationError(f"{Path(path).name}: texture set truncated ({exc})") from exc
     return sorted(set(found))
 
 

@@ -386,6 +386,11 @@ class ForgeService:
         plan_path = self._read(plan)
         return audit_nexus_plan(load_nexus_plan(plan_path), self._read(release_root), evidence_base=plan_path.parent)
 
+    def nexus_source_pack(self, project: str, output: str, approved: bool, binary: str | None = None, commonlib_commit: str = "") -> dict[str, Any]:
+        from .source_pack import build_source_pack
+        return build_source_pack(self._read(project), require_within(Path(output), self.config.workspace_root), self.config.workspace_root,
+                                 approved=approved, binary=self._read(binary) if binary else None, commonlib_commit=commonlib_commit)
+
     def nexus_build(self, plan: str, release_root: str, output_root: str, approved: bool) -> dict[str, Any]:
         return build_publication_bundle(self._read(plan), self._read(release_root), Path(output_root), self.config.workspace_root, approved=approved)
 
@@ -536,6 +541,12 @@ class ForgeService:
     def nif_blender(self, mode: str, source: str, output: str, approved: bool) -> dict[str, Any]:
         from . import nif
         return nif.blender(self.config, mode, self._read(source), Path(output), approved=approved)
+
+    def bodyslide_oracle(self, mod: str, output: str, approved: bool, outfits: list[str] | None = None, shipped: str | None = None,
+                         preset: str | None = None, preset_name: str = "") -> dict[str, Any]:
+        from .bodyslide import oracle
+        return oracle(self.config, self._read(mod), Path(output), approved=approved, outfits=outfits, shipped=self._read(shipped) if shipped else None,
+                      preset=self._read(preset) if preset else None, preset_name=preset_name)
 
     def data_validate(self, paths: list[str]) -> dict[str, Any]:
         from . import datakinds

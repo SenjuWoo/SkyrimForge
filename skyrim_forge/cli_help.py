@@ -91,7 +91,8 @@ COMMANDS: dict[str, tuple[str, list[str]]] = {
     "nif-info": ("Read a NIF: header, block types and string table.", ["nif-info", MOD + r"\Data\meshes\my mod\rock.nif"]),
     "nif-refs": ("List the textures a NIF names and whether each exists in the given folders or BSAs.", ["nif-refs", MOD + r"\Data\meshes\my mod\rock.nif", "--data", MOD + r"\Data", "--archive", DATA + r"\Skyrim - Textures0.bsa"]),
     "nif-blender": ("Import, export or round-trip a NIF through headless Blender with PyNifly.", ["nif-blender", "roundtrip", MOD + r"\Data\meshes\my mod\rock.nif", WS + r"\Blender\rock.nif", "--approve"]),
-    "data-validate": ("Validate BodySlide presets, slider groups and INI files.", ["data-validate", MOD + r"\Data\SKSE\Plugins\MyMod.ini"]),
+    "bodyslide-oracle": ("Build a mod's BodySlide outfits with a private copy of the pinned BodySlide and compare meshes and morphs with the files the mod ships.", ["bodyslide-oracle", MOD, WS + r"\BodySlide Check", "--outfit", "My Armor - 3BA", "--approve"]),
+    "data-validate": ("Validate BodySlide presets, slider groups, INI files and a Mantella config.", ["data-validate", MOD + r"\Data\SKSE\Plugins\MyMod.ini"]),
     # Papyrus
     "papyrus-analyze": ("Static Papyrus review: script identity, inheritance cycles, import conflicts, performance hints.", ["papyrus-analyze", MOD + r"\Source\Scripts\MyMod_Quest.psc", "--import", DATA + r"\Source\Scripts"]),
     "papyrus-compile": ("Compile Papyrus sources with the hash-pinned Bethesda compiler into the workspace.", ["papyrus-compile", MOD + r"\Source\Scripts\MyMod_Quest.psc", MOD + r"\Data\Scripts", "--import", DATA + r"\Source\Scripts", "--flags-file", DATA + r"\Source\Scripts\TESV_Papyrus_Flags.flg", "--approve"]),
@@ -127,6 +128,7 @@ COMMANDS: dict[str, tuple[str, list[str]]] = {
     "nexus-plan-validate": ("Validate a Nexus publication plan's structure; with --release-root also audit the tree.", ["nexus-plan-validate", MOD + r"\nexus-plan.json", "--release-root", MOD + r"\Release"]),
     "nexus-audit": ("Audit rights, credits, permissions, claims, binaries and file coverage for Nexus sharing.", ["nexus-audit", MOD + r"\nexus-plan.json", MOD + r"\Release"]),
     "nexus-build": ("Build the final Nexus release tree, rights documents and ZIP once the audit passes.", ["nexus-build", MOD + r"\nexus-plan.json", MOD + r"\Release", WS + r"\Dist\My Mod Nexus", "--approve"]),
+    "nexus-source-pack": ("Zip an SKSE plugin's source with the exact CommonLib commit and build steps: the source archive its GPL licence asks for.", ["nexus-source-pack", WS + r"\My Plugin", WS + r"\Dist\My Plugin 1.0.0 source.zip", "--binary", WS + r"\My Plugin\build\Release\MyPlugin.dll", "--approve"]),
     "nexus-changelog": ("Turn one version of a changelog file into the Nexus \"Add changelog\" box text: one change per line, because Nexus and Vortex draw a bullet for every line.", ["nexus-changelog", MOD + r"\CHANGELOG.txt", "--mod-version", "1.2.0"]),
     "nexus-page-render": ("Render the Nexus mod-page BBCode from a publication plan (printed, or written with --output).", ["nexus-page-render", MOD + r"\nexus-plan.json", "--output", MOD + r"\nexus-page.bbcode", "--approve"]),
     "nexus-mod": ("Look up one Nexus mod by id through the public read-only API.", ["nexus-mod", "12604", "--description"]),

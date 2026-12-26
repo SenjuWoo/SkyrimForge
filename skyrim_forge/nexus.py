@@ -533,7 +533,8 @@ def _audit_commonlib_licence(root: Path, binaries: list[str], plan: dict[str, An
         if COMMONLIB_MARKER.search(data):
             errors.append(f"SKSE plugin {rel} links a CommonLib (GPL-3.0-or-later with the Modding and Linking "
                           f"exceptions) but is declared {declared}; declare the DLL GPL-3.0-or-later and give its "
-                          "corresponding source (plugin source plus the exact CommonLib commit and build steps) as source_code_url")
+                          "corresponding source (plugin source plus the exact CommonLib commit and build steps) as source_code_url; "
+                          "`forge nexus-source-pack` writes that archive for a native-scaffold project")
         else:
             warnings.append(f"SKSE plugin {rel} is declared {declared}; if it statically links CommonLibSSE-NG, libxse or "
                             "powerof3 CommonLibSSE (all GPL-3.0-or-later), the DLL must be GPL-3.0-or-later with corresponding source")

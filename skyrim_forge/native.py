@@ -325,8 +325,10 @@ def audit_project(project_root: Path) -> dict[str, Any]:
             errors.append(f"Missing native project file: {path.relative_to(root)}")
     if errors:
         return {"result": "FAIL", "errors": errors, "warnings": warnings}
-    cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8-sig")
-    cpp = (root / "src" / "plugin.cpp").read_text(encoding="utf-8-sig")
+    try:
+        cmake, cpp, registry = (path.read_text(encoding="utf-8-sig") for path in (required[0], required[3], required[2]))
+    except UnicodeDecodeError as exc:
+        return {"result": "FAIL", "errors": [f"a native project file is not UTF-8 text: {exc}"], "warnings": warnings}
     if "add_commonlibsse_plugin" not in cmake:
         errors.append("CMake project does not use add_commonlibsse_plugin")
     strategies = sum(token in cmake for token in ("USE_ADDRESS_LIBRARY", "USE_SIGNATURE_SCANNING", "COMPATIBLE_RUNTIMES"))
@@ -341,7 +343,7 @@ def audit_project(project_root: Path) -> dict[str, Any]:
             errors.append(f"Native entry point is missing required lifecycle token: {token}")
     if re.search(r"REL::Relocation\s*<[^>]+>\s*\([^)]*0x[0-9A-Fa-f]+", cpp):
         warnings.append("Source contains an apparent hardcoded relocation address; verify the runtime strategy and signature/address-library evidence")
-    if "colorglass" in (root / "vcpkg-configuration.json").read_text(encoding="utf-8-sig").casefold():
+    if "colorglass" in registry.casefold():
         warnings.append("vcpkg-configuration.json resolves CommonLibSSE-NG through the frozen colorglass registry (CharmedBaryon lineage); the maintained library is alandtse/CommonLibSSE-NG in the Forge SDK vault")
     if "std::thread" in cpp or "CreateThread" in cpp:
         warnings.append("Source starts a thread; review shutdown, synchronization, and game-thread API access")

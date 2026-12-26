@@ -4,16 +4,17 @@ Current truth only. Per-release verification records: `RELEASE-LOG.md`. Behaviou
 
 ## Current state
 
-- Version: 6.20.6 (published, tag v6.20.6 on `00335f2`, installed live): CommonLibSSE-NG v22.4.0, corrected True PBR slot table, Community Shaders facts checked against v2.1.3, a patient rename back in `Update-Forge.ps1`. `worker-build` not run (needs `safety.allow_external_processes`).
+- Version: 6.21.0 (release candidate): CommonLibSSE-NG v22.4.1, `bodyslide-oracle`, `nexus-source-pack`, the Mantella config check in `data-validate`. `worker-build` not run (needs `safety.allow_external_processes`).
 - Interface: one CLI (`forge`; `skyrim-forge` through the bundle shim). JSON on stdout; exit 0 ok, 1 findings, 2 named failure, 3 Forge defect. `--json` anywhere selects the compact form; a usage error under `--json` is one stdout envelope with `next`. `doctor`, `capabilities` and `facts` answer bounded by default and take `--full`. Opt-in typed MCP server (`forge mcp`; `forge guide mcp` reads the live tool count and CLI-only list) and the lean bridge `forge_mcp.py` (plan, capabilities, doctor, run). Agent contract: `AGENTS.md`.
 - Installers: `Update-Forge.ps1` moves its own working directory out of the install folder and stops before any download when another process holds it; `Register-MCP.ps1` defers to the bundle toolbox (case-safe `~/.claude.json` read) and removes this install's own user-scope entry; houseCARL update backups live in `%LOCALAPPDATA%\Skyrim-Forge\backups\housecarl` (newest of each kind).
 - Pack: the Forge skills in `integrations/skyrim-pack/skills`; houseCARL's own skills come from the installed houseCARL release through `Install-Skyrim-Pack.ps1`. `doctor` reports drift of installed copies by content hash.
-- Pins: houseCARL 2.2.3, CommonLibSSE-NG v22.4.0 (`fe7388c`), Mutagen 0.55.0, PyNifly V30.4.0, SPID 7.3.3 (`5baaaf4`), KID 5.0.1, BOS 4.0.0, Community Shaders v2.1.3, xEdit/BSArch 4.1.5f, Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0.
+- Pins: houseCARL 2.2.3, CommonLibSSE-NG v22.4.1 (`0ba31b6`), Mutagen 0.55.0, PyNifly V30.4.0, SPID 7.3.3 (`5baaaf4`), KID 5.0.1, BOS 4.0.0, Community Shaders v2.1.3, xEdit/BSArch 4.1.5f, Go 1.27.5, native helper `NATIVE_VERSION` 6.18.0.
 
 ## Verified by execution (6.20.0, 2026-12-22)
 
 - Full gate: `python scripts/validate_repository.py --scope full --write-reports` (`VALIDATION.json`) and `python scripts/preflight.py`.
-- Native path (6.20.5, 2026-12-25): `native-scaffold` then `native-build` against CommonLibSSE-NG v22.4.0 from source, PE audit and `release-validate` PASS on the DLL; 20 m 27 s held to one compile job, 4 m 34 s with the normal parallel switches (measured on v22.3.0).
+- Native path (6.21.0, 2026-12-25): `native-scaffold` then `native-build` against CommonLibSSE-NG v22.4.1 from source, PE audit and `release-validate` PASS on the DLL; 283 s with four compile jobs.
+- `bodyslide-oracle` with the real BodySlide 6.2.0: three installed outfits (5 to 10 shapes, up to 30,857 vertices and 611 morphs) equal the rebuild exactly; so does an outfit with a dynamic cloth shape. One moved vertex (also in the dynamic shape), a swapped, cut-off or missing weight mesh, a damaged `.osd` and a preset name that does not exist each fail. In a sample of 1,168 installed projects about 2% name slider data that is not there.
 - Records worker 1.1.0 on Mutagen 0.55.0: `records-show --fields` on Skyrim.esm (weapon, spell, magic effect, NPC with scripts, the MQ101 quest) and the round trip in `tests/test_records_worker.py`.
 - `runtime-logs` on a real log folder (399 files, 370 DLLs) in about 5 s.
 - Texture output: BC7 at 49 to 55 dB PSNR against the source art, tiling generators, DX10 headers read back.

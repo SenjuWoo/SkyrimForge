@@ -17,6 +17,8 @@ forge nexus-build NEXUS-PUBLICATION-PLAN.json <release-root> <workspace-output> 
 
 For the "Add changelog" box on the mod page, run `forge nexus-changelog <CHANGELOG file> --mod-version <x.y.z>` and paste its `entry`. Nexus and Vortex draw a bullet for every line of that box, so the entry is one whole change per line with its group in front (`Fixed: ...`), with no blank lines, bullet marks or heading lines.
 
+For an SKSE plugin that links CommonLibSSE-NG, `nexus-audit` wants the DLL declared GPL-3.0-or-later with a `source_code_url`. `forge nexus-source-pack <project> <workspace>\source.zip --binary <shipped DLL> --approve` writes the archive to publish there: the project's source, the exact CommonLibSSE-NG commit, the DLL's hash and build steps. Build output stays out, and the report lists what was left out. A key file, or a file that names a Windows user folder, stops the command: take it out of the project first. The command takes projects made with `forge native-scaffold`; for another layout, pack the same three things yourself: source, exact CommonLib commit, build steps.
+
 `nexus-build` creates:
 
 - a final release tree;
