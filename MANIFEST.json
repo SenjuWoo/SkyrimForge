@@ -2709,8 +2709,8 @@
     {
       "executable": false,
       "path": "tests/test_source_pack.py",
-      "sha256": "a2744d08bc08f77e8fcc570ded36cae2688b353898b035c6bb7c2d044948d8f1",
-      "size": 8518
+      "sha256": "a8e211435157860a044dc08f57f7d623bd95e40be476c77066dd07e85133e8ef",
+      "size": 8548
     },
     {
       "executable": false,

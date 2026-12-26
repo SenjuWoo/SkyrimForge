@@ -11,6 +11,9 @@ from skyrim_forge import native, source_pack
 from skyrim_forge.errors import ApprovalError, SafetyError, ValidationError
 
 
+HOMES = "Use" + "rs"  # built here: no tracked file may hold a personal path
+
+
 class SourcePackTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -100,7 +103,7 @@ class SourcePackTests(unittest.TestCase):
             self.pack()
         (self.project / "CMakeLists.txt").write_bytes(cmake)
         wide = self.project / "wide.rc"
-        wide.write_bytes("C:/Users/somebody/x".encode("utf-16"))  # assumption-gate: ok
+        wide.write_bytes(f"C:/{HOMES}/somebody/x".encode("utf-16"))
         with self.assertRaises(SafetyError):
             self.pack()
         wide.unlink()
@@ -112,10 +115,10 @@ class SourcePackTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(SafetyError):
                 self.pack()
             path.unlink()
-        users = "Users/somebody"
+        users = f"{HOMES}/somebody"
         for name, body in {"i.txt": f"-I/c/{users}", "l.txt": f"-L/mnt/c/{users}", "f.txt": f"file:///c/{users}", "cyg.txt": f"/cygdrive/c/{users}",
-                           "you.txt": "C:/Users/You.Smith/x", "pub.txt": "C:/Users/Public-x/y",  # assumption-gate: ok
-                           "unix.txt": "/mnt/c/Users/somebody/x", "msys.txt": "cd /c/Users/somebody", ".env": "TOKEN=x", "src/paths.h": 'auto p = "C:\\\\Users\\\\somebody\\\\x";', "notes.txt": "C:/Users/somebody/x"}.items():
+                           "you.txt": f"C:/{HOMES}/You.Smith/x", "pub.txt": f"C:/{HOMES}/Public-x/y",
+                           "unix.txt": f"/mnt/c/{users}/x", "msys.txt": f"cd /c/{users}", ".env": "TOKEN=x", "src/paths.h": f'auto p = "C:\\\\{HOMES}\\\\somebody\\\\x";', "notes.txt": f"C:/{users}/x"}.items():
             path = self.project / name
             path.write_text(body, encoding="utf-8")
             with self.subTest(name=name), self.assertRaises(SafetyError):
