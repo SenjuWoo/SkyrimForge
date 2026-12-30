@@ -2,6 +2,11 @@
 
 Verification record of each shipped release, kept out of `STATE.md` so a new session loads only the current state. Newest first. `CHANGELOG.md` records behaviour; this file records what was proven at the time.
 
+### Forge 6.21.1: configured load order, follower routing (2026-12-29)
+- Shipped: commit `9250fcc`, tag v6.21.1 by the release workflow (run 52650743988) after CI 52650452519 and CodeQL 52650451874; alerts 0/0/0; assets equal to the listed digests (ZIP sha256 `31460ba6...`), ZIP attestation verified, the unpacked copy answers 6.21.1.
+- Live install: `Update-Forge.ps1 -ReleaseVersion 6.21.1`, exit 0; doctor PASS 6.21.1.
+- The local full gate did not finish (stopped after 15 minutes in the Go build); only `MANIFEST.json` was refreshed locally, CI's reproducible gate and the release workflow ran the gate.
+
 ### Forge 6.21.0: BodySlide build comparison, native source archive, Mantella check (2026-12-25)
 - Proof before release: `native-scaffold` and `native-build` against CommonLibSSE-NG v22.4.1 from source; ten runs of `bodyslide-oracle` with the real BodySlide 6.2.0 (identical files pass, eight kinds of damage fail or are refused, nothing left behind); the whole suite, 685 tests, OK. A second reviewer tried to break the new commands in two rounds and found 16 defects with own inputs; 15 are fixed with a test, one is intended (a missing preset file exits 2 with the file's name).
 - First push `5ed69c8` failed in CI: a new test wrote sample user paths into a tracked file, which the hygiene test forbids. Only part of the suite had been run before it. No release came from that commit.
