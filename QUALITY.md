@@ -4,15 +4,16 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 6.21.0
-Commit: 02cf32d
-Date: 2026-12-25
+Version: 6.21.1
+Commit: 99098c9b2a99
+Date: 2026-12-29
 Assessor: maintainer pass on 6.21.0 before release, then two rounds by an independent checker who tried to break the new commands with own inputs; every reproduced defect is fixed and has a test. The rest stands as assessed on 6.20.0 to 6.20.6; earlier evidence is in RELEASE-LOG.md
 Verdict: usable-with-gaps
 Bar: the fleet AI-first contract (bounded listings with --full, --json usage envelope on stdout with next, installed-skill drift by content hash, one release path ending at the live install) plus this repo's own RELEASING.md gate
 
 | Dimension | Score | Evidence |
 |---|---|---|
+| Configured load order (6.21.1) | 4 | run: `load-order` without arguments resolves 182 full and 2,750 light plugins on a real install, where 6.21.0 stopped; cmd: `test_conflicts_seq` 11 OK. |
 | Works as asked (every requested feature, end to end) | 4 | run: typed plans to a delivered ZIP through the command line (plugin, KID 5 config, BC7 and BC1 textures, FOMOD, archive bytes checked); `plan` routes read for 16 plain-language requests; `native-scaffold` and `native-build` on CommonLibSSE-NG v22.4.1 from source with PE audit and `release-validate` PASS; `bodyslide-oracle` with the real BodySlide 6.2.0 on installed outfits (identical files pass; a moved vertex, a swapped or cut-off mesh, a missing weight mesh and three kinds of damaged slider data each fail); `nexus-source-pack` and the Mantella check on real and damaged input; `records-show --fields` on Skyrim.esm for a weapon, spell, magic effect, NPC with scripts and the MQ101 quest; `runtime-logs` on a real log folder of 399 files |
 | Output quality (look, feel, sound, craft against the bar) | 4 | run: BC7 textures at 49 to 55 dB PSNR against the source PNG, generated patterns tile without a seam, uncompressed DDS no longer swaps red and blue; listings stay under 8 KB (doctor, capabilities, runtime-logs 5.7 KB, a 170 KB quest summed up in 6 KB) |
 | Robustness (errors, edge cases, bad input, other mods/apps) | 3 | run: a failed native build names the compiler's error lines and keeps the log; worker answers past 20,000 characters parse; wrong commands exit 2 with a suggestion; an unknown record field lists the real ones. Gap: no in-game runtime proof (PLAN G1) |

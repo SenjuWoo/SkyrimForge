@@ -27,6 +27,8 @@ when_to_use: Use for build or repair a shareable skyrim follower from a racemenu
 
 ## Workflow
 
+FollowerForge builds the whole follower from a RaceMenu head export: when its `fforge` command is there (`uabs owners` names its folder), run `fforge doctor`, then `fforge character new`, `validate` and `build --zip`, and use the steps below to check and extend what it made. FaceForge turns a picture into the RaceMenu preset; the head export itself (RaceMenu, Export Head) is done in the game.
+
 1. Freeze the asset and dependency plan before plugin authoring.
 2. Create NPC, race/head-part, outfit, faction, relationship, package, and voice records through `skyrim-plugin-authoring`.
 3. Generate FaceGen using a verified authoring path. Do not fake FaceGen by copying unrelated meshes.

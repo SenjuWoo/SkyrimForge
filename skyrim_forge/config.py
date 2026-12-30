@@ -14,6 +14,13 @@ DEFAULT_HOME = Path.home() / ".skyrim-forge"
 DEFAULT_CONFIG = DEFAULT_HOME / "config.toml"
 
 
+def default_plugins_file() -> Path | None:
+    """The list the game and its launcher keep, when it exists."""
+    local = os.environ.get("LOCALAPPDATA")
+    path = Path(local) / "Skyrim Special Edition" / "plugins.txt" if local else None
+    return path if path is not None and path.is_file() else None
+
+
 @dataclass(slots=True)
 class ToolConfig:
     executable: Path | None = None
@@ -57,7 +64,7 @@ class ForgeConfig:
             Path.home() / "Downloads",
             Path(__file__).resolve().parents[1],
             self.skyrim_data,
-            self.plugins_file.parent if self.plugins_file else None,
+            self.plugins_file.parent if self.plugins_file else default.parent if (default := default_plugins_file()) else None,
             self.loadorder_file.parent if self.loadorder_file else None,
             self.mo2_profiles_root,
             self.vortex_staging,

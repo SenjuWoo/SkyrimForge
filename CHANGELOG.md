@@ -1,3 +1,8 @@
+## 6.21.1 (2026-12-29)
+
+- Fixed: `load-order` and every `records-*` command ignored the `plugins_file` you configured and stopped with "Give mo2_instance, or plugins_file". They now use the configured MO2 instance or list, and otherwise the game's own `plugins.txt`.
+- Follower work is pointed at FollowerForge (`fforge`) and FaceForge in the follower and router skills. Until now only the by-hand route was named.
+
 ## 6.21.0 (2026-12-25)
 
 - Added: `bodyslide-oracle` builds a mod's BodySlide outfits with a private copy of your installed BodySlide and compares the result with the meshes and morphs the mod ships. It finds what BodySlide itself does not report: an outfit built without its sliders, slider data the project names but does not have, moved vertices, a swapped or missing weight mesh, a damaged mesh or morph file, a missing slider link, a preset name that does not exist. The installed BodySlide and the game folder are not written. It needs `tool-configure bodyslide` and `allow_external_processes`.

@@ -6,7 +6,7 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any, Callable
 
-from .config import ForgeConfig, configure_value, load_config, save_config
+from .config import ForgeConfig, configure_value, default_plugins_file, load_config, save_config
 from .errors import ApprovalError, SafetyError, ValidationError
 from .strictjson import dumps, load
 from .version import VERSION
@@ -166,6 +166,14 @@ class ForgeService:
         return {"path": str(target), "plugins": plain(parse_plugins_file(require_read(target, self.config.allowed_read_roots)))}
 
     def _load_order(self, mo2_instance: str | None, plugins_file: str | None, roots: list[str] | None) -> dict[str, Any]:
+        if not mo2_instance and not plugins_file:
+            # Nothing named: the configured sources, then the game's own list.
+            mo2_instance = str(self.config.mo2_instance) if self.config.mo2_instance else None
+            named = self.config.plugins_file or default_plugins_file()
+            if not mo2_instance and named:
+                plugins_file = str(named)
+                if not roots and self.config.skyrim_data:
+                    roots = [str(self.config.skyrim_data)]
         if mo2_instance:
             source = mo2_sources(self._read(mo2_instance))
             plugins, search = source["plugins_file"], source["roots"]
@@ -175,10 +183,10 @@ class ForgeService:
                 raise ValidationError(f"No plugins.txt or loadorder.txt in profile {source['profile_dir']}")
         else:
             if not plugins_file:
-                raise ValidationError("Give mo2_instance, or plugins_file with at least one root")
+                raise ValidationError("No load order: give mo2_instance or plugins_file, or set one with `forge config-set plugins_file <path>`")
             plugins, search = self._read(plugins_file), [self._read(root) for root in (roots or [])]
             if not search:
-                raise ValidationError("plugins_file needs at least one root (a Data folder or mod folder)")
+                raise ValidationError("plugins_file needs at least one root (a Data folder or mod folder): pass --root, or set it with `forge config-set skyrim_data <path>`")
         return resolve_load_order(plugins, search)
 
     def load_order(self, mo2_instance: str | None = None, plugins_file: str | None = None, roots: list[str] | None = None) -> dict[str, Any]:

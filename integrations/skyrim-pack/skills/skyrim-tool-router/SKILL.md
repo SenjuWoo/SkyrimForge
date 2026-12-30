@@ -70,7 +70,7 @@ These hold for every Skyrim task. Hosts no longer copy them into an always-on in
 | Not sure which command or skill | Forge `plan "<goal>"`: commands, skills and the facts they depend on | `facts <topic>`; `capabilities` lists every command |
 | Player-facing menu, HUD, preview, or visual polish | `skyrim-mod-development` or `skyrim-mod-reworking` | `visual-verification`; exact UI-framework docs/tools |
 | OAR, BFCO, Nemesis, Pandora, behavior | `skyrim-animation-behaviors` | crash diagnostics or DLL work |
-| Follower from RaceMenu preset | `skyrim-racemenu-followers` | plugin, Papyrus, assets; facegen diagnostics |
+| Follower from RaceMenu preset | `skyrim-racemenu-followers` | FaceForge (picture to preset), FollowerForge `fforge` (preset to follower mod); plugin, Papyrus, assets; facegen diagnostics |
 | Dark/grey/black face | `facegen-diagnostics` | houseCARL VFS + mesh |
 | Dialogue authoring (data layer) | `dialogue-authoring` | houseCARL; voiced dialogue for assets |
 | Biped slot / equip slot audit | `biped-slot-reference` | houseCARL |

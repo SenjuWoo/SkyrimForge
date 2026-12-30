@@ -58,6 +58,20 @@ class LoadOrderTests(unittest.TestCase):
         self.assertEqual([p.load_index for p in order["plugins"]], ["00", "01", "02", "FE000"])
         self.assertIn("skyrim.esm", [m.casefold() for m in order["missing"]])
 
+    def test_the_configured_list_is_used_when_none_is_named(self):
+        from unittest import mock
+        from skyrim_forge.config import ForgeConfig
+        from skyrim_forge.errors import ValidationError
+        from skyrim_forge.service import ForgeService
+        config = ForgeConfig(workspace_root=self.dir, config_path=self.dir / "forge.toml", audit_log=self.dir / "audit.log")
+        config.plugins_file, config.skyrim_data = self.dir / "plugins.txt", self.dir
+        self.assertEqual([row["plugin"] for row in ForgeService(config).load_order()["plugins"]], ["A.esm", "C.esp", "B.esp", "L.esl"])
+        config.plugins_file = None
+        with mock.patch("skyrim_forge.service.default_plugins_file", return_value=self.dir / "plugins.txt"):
+            self.assertEqual(ForgeService(config).load_order()["light"], 1)
+        with mock.patch("skyrim_forge.service.default_plugins_file", return_value=None), self.assertRaises(ValidationError):
+            ForgeService(config).load_order()
+
     def test_winner_chain_and_changed_subrecords(self):
         result = find_records(self.order(), editor_id="kwa", signature="KYWD")
         row = result["records"][0]
