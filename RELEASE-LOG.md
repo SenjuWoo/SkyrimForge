@@ -2,6 +2,12 @@
 
 Verification record of each shipped release, kept out of `STATE.md` so a new session loads only the current state. Newest first. `CHANGELOG.md` records behaviour; this file records what was proven at the time.
 
+### Forge 6.21.2: CommonLibSSE-NG v22.7.0, Community Shaders facts at v2.2.2 (2026-12-30)
+- Proof before release: `native-scaffold` and `native-build` against a clean v22.7.0 checkout, 547 of 547 steps, exit 0 in 833 s with two compile jobs; PE audit and `release-validate` PASS; the upgrade notes compile as static assertions on the new headers and fail on v22.4.1. The three locked Community Shaders files are the same blobs in v2.1.3 and v2.2.2. Full local gate PASS (686 tests, 12 skipped); the updater took a scratch copy from 6.21.1 to 6.21.2.
+- Shipped: commits `b5d8ca2` (change), `b08612e` (QUALITY), tag v6.21.2 on `b08612e` by the release workflow (run 52897208112) after CI 52896890256; 17 of 17 checks success; alerts 0/0/0; assets equal to `SHA256SUMS.txt` (ZIP sha256 `e6519a00...`), ZIP attestation verified, the unpacked copy answers 6.21.2.
+- Live install: `Update-Forge.ps1 -ReleaseVersion 6.21.2`, exit 0; doctor PASS 6.21.2; `sdk-install commonlibsse_ng` moved the vault to v22.7.0 and kept v22.4.1.
+- Not run: anything in game (PLAN G1). The behavior-file and console notes rest on logs and notes of an earlier game session and on the executable's import table.
+
 ### Forge 6.21.1: configured load order, follower routing (2026-12-29)
 - Shipped: commit `9250fcc`, tag v6.21.1 by the release workflow (run 52650743988) after CI 52650452519 and CodeQL 52650451874; alerts 0/0/0; assets equal to the listed digests (ZIP sha256 `31460ba6...`), ZIP attestation verified, the unpacked copy answers 6.21.1.
 - Live install: `Update-Forge.ps1 -ReleaseVersion 6.21.1`, exit 0; doctor PASS 6.21.1.
