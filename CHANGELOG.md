@@ -1,3 +1,10 @@
+## 6.21.2 (2026-12-30)
+
+- Changed: new native plugins build against CommonLibSSE-NG v22.7.0. It fixes angles that came back mirrored (`NiFastATan2`, and with it `TESObjectREFR::GetHeadingAngle` and `NiMatrix3::ToEulerAnglesXYZ`), `ShadowSceneNode::AddLight` with one argument, and `VertexDesc::GetSize` for terrain. A v22.4.1 project needs a rebuild, and an edit where it names `MapMenuMarker::fullName`, the `light` of a `Projectile`, `ShadowSceneNode`'s `unk190` or an `unk49..` field of `LoadedLandData` (`docs/NATIVE-SOURCE-LOCK.md`). The old version stays installed beside the new one.
+- Changed: the Community Shaders facts are checked against v2.2.2; none of them changed.
+- Added: `skyrim-animation-behaviors` says how an SKSE plugin can hand the game another behavior file through the game's own file imports, and what that does not cover.
+- Added: `skyrim-runtime-log-forensics` says how console text reaches a running game (one key press per character, window in front) and why the logs come first; the router points there.
+
 ## 6.21.1 (2026-12-29)
 
 - Fixed: `load-order` and every `records-*` command ignored the `plugins_file` you configured and stopped with "Give mo2_instance, or plugins_file". They now use the configured MO2 instance or list, and otherwise the game's own `plugins.txt`.

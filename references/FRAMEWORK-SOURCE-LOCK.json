@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0.0",
-  "audited": "2026-12-25",
+  "audited": "2026-12-30",
   "policy": "Exact installed parser/source and runtime logs outrank static profiles. Unknown version-specific syntax is unverified, not automatically rewritten.",
   "spid": {
     "upstream_version": "7.3.3",
@@ -87,7 +87,7 @@
   },
   "community_shaders": {
     "source_repository": "community-shaders/skyrim-community-shaders",
-    "source_commit": "7b5c3123d4f68911fd4b040bde7db411a79256d5",
+    "source_commit": "226b1bad2fb5fd588d8129a27297bf14166aa924",
     "source_files": [
       "src/Feature.cpp",
       "src/Features/IBL.h",

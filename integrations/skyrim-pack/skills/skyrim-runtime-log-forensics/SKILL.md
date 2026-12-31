@@ -6,7 +6,7 @@ compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; exa
   be verified
 metadata:
   version: 4.3.0
-  updated: '2026-12-22'
+  updated: '2026-12-30'
   library: overseer-skyrim-agent-skills
   error_registry_revision: 4.3.0
 ---
@@ -20,6 +20,18 @@ documentation before recommending a change.
 Start with `forge runtime-logs`: which DLLs SKSE refused in the last launch and why, whether it crashed, and
 every plugin's error lines grouped, in one read of the whole log folder. `--plugin <name>` adds the end of that
 plugin's log. A line marked critical is only what its author marked: some plugins log progress that way.
+
+## Driving a running game
+
+Prefer the logs above to operating the game: they say what loaded, and a run by
+hand often proves nothing. `coc qasmoke` from the main menu of a large load order
+gave only a flat green screen, cause unknown; it is not a visual test.
+
+When a console command is really needed, the game window must be in front and
+under full-screen control. Skyrim reads the keyboard through DirectInput, so keys
+sent to it in the background never arrive, and a "type this text" action that
+sends Unicode characters leaves the console empty. Send every character as its
+own key press, then look at the console line before pressing Enter.
 
 ## Required workflow
 

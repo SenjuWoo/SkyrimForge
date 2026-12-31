@@ -6,7 +6,7 @@ compatibility: Windows 10/11; Skyrim Special Edition or Anniversary Edition; Pow
   are used
 metadata:
   version: 5.2.0
-  updated: '2026-12-22'
+  updated: '2026-12-30'
   library: overseer-skyrim-agent-skills
   error_registry_revision: 4.3.0
 ---
@@ -56,6 +56,7 @@ These hold for every Skyrim task. Hosts no longer copy them into an always-on in
 | Framework lint / cross-check | `skyrim-distr-kid-validation` | |
 | Conceptual framework pick only | `skyrim-frameworks-index` | then one exact syntax owner |
 | SKSE/framework logs without a crash | `skyrim-runtime-log-forensics` | exact framework or native specialist |
+| Console command or keys into a running game | `skyrim-runtime-log-forensics` (Driving a running game) | logs first |
 | SKSE or CommonLib DLL | `skyrim-skse-commonlib` or `skse-plugin-authoring` | crash diagnostics |
 | Crash log or startup failure | `skyrim-crash-diagnostics` | SKSE, animation, assets, or reworking after diagnosis |
 | Read-only code/config review | `skyrim-code-review` | domain specialist |

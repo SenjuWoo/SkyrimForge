@@ -1,6 +1,6 @@
 {
   "schema": "skyrim-forge-sdk-lock/1",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-30",
   "policy": "Forge fetches each SDK by full commit SHA into the private sdk-vault on explicit approval. Public Forge releases contain no SDK source or binaries, and an existing vault directory that is not the pinned commit is never overwritten. Move a pin only after reading the upstream diff and rebuilding a real plugin; a ref name is a label, the commit is the contract.",
   "sdks": [
     {
@@ -8,8 +8,8 @@
       "default": true,
       "role": "CommonLibSSE-NG (alandtse ng lineage): C++23 SKSE plugin library for SE, AE and VR from one DLL. Read include/RE, include/REL and include/SKSE for exact API; consume with CMake add_subdirectory or xmake.",
       "repository": "https://github.com/alandtse/CommonLibSSE-NG.git",
-      "ref": "v22.4.1",
-      "commit": "0ba31b68f7a52fdf7c6aa7d1837ad6f693be6a5e",
+      "ref": "v22.7.0",
+      "commit": "2893e6b72fb5682dd462582dfdbdba4b832e8156",
       "submodules": true,
       "probe": "include/RE/Skyrim.h",
       "license": "GPL-3.0-or-later with Modding Exception and Linking Exception (COPYING.txt, EXCEPTIONS.md)"

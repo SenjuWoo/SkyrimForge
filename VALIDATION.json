@@ -6,12 +6,12 @@
         "json": 71,
         "pascal": 4,
         "powershell": 20,
-        "python": 179,
+        "python": 183,
         "toml": 2,
         "xml": 1,
         "yaml": 8
       },
-      "file_count": 485,
+      "file_count": 489,
       "result": "PASS",
       "third_party_binary_bundling": "disabled"
     },
@@ -86,10 +86,10 @@
         "forge://schemas/nexus-publication-plan"
       ],
       "result": "PASS",
-      "tools": 115
+      "tools": 117
     },
     "native": {
-      "executed_platform": "linux",
+      "executed_platform": "windows",
       "hashes": {
         "linux": "02f7bf0aff58b3e50735d45eb50af331899606bea9f052baa710f6667ab275c5",
         "windows": "3113fed837638760176b03037f35b5551c8b1e6714f22ddf4bea519d1b26d758"
@@ -103,7 +103,7 @@
       "result": "PASS",
       "self_test": {
         "command": [
-          "<REPOSITORY_ROOT>/writer/published/linux-x64/SkyrimForge.Native",
+          "<REPOSITORY_ROOT>\\writer\\published\\win-x64\\SkyrimForge.Native.exe",
           "self-test"
         ],
         "returncode": 0,
@@ -112,7 +112,7 @@
       },
       "version": {
         "command": [
-          "<REPOSITORY_ROOT>/writer/published/linux-x64/SkyrimForge.Native",
+          "<REPOSITORY_ROOT>\\writer\\published\\win-x64\\SkyrimForge.Native.exe",
           "version"
         ],
         "returncode": 0,
@@ -125,23 +125,23 @@
       "result": "PASS",
       "sdist": {
         "result": "PASS",
-        "sha256": "056129c840499943176bfaec77bc846ed7ad7a13bb735a4e2ae92785d5924b16",
-        "size": 6938225
+        "sha256": "c949b86dbb5182a50bb1b38c81df42ecb0e9613c47616959ca5f931da4b863db",
+        "size": 6983992
       },
       "wheel": {
         "result": "PASS",
-        "sha256": "08ec34792bbc6b10de862f33981408b5030d4cf4991ce4fe672ba5bb67b6226e",
-        "size": 2962160
+        "sha256": "ca091c3ce3591a6f6e2bf8d17400c9c7f04c56dd34516b15c391881f38ef22a7",
+        "size": 2988787
       }
     },
     "powershell": {
       "batch_files": [
         "Forge Doctor.bat",
         "Run Tests.bat",
-        "START-HERE.bat",
         "Skyrim Forge GUI.bat",
         "Skyrim Forge MCP.bat",
         "Skyrim Forge.bat",
+        "START-HERE.bat",
         "Uninstall Forge.bat",
         "Update Forge.bat",
         "forge.cmd"
@@ -153,8 +153,8 @@
         "Install-AI-Bridge.ps1",
         "Install-Forge-Skill.ps1",
         "Install-HouseCarl.ps1",
-        "Install-Skyrim-Pack.ps1",
         "Install-or-Update.ps1",
+        "Install-Skyrim-Pack.ps1",
         "PowerShell-Parse-Gate.ps1",
         "Register-MCP.ps1",
         "Uninstall-Forge.ps1",
@@ -172,18 +172,18 @@
       "self_test": {
         "returncode": 0
       },
-      "test_count": 658,
+      "test_count": 686,
       "tests": {
         "errors": 0,
         "failures": 0,
         "returncode": 0,
-        "skipped": 86,
-        "tests": 658
+        "skipped": 12,
+        "tests": 686
       }
     },
     "sbom": {
-      "files": 477,
-      "relationships": 480,
+      "files": 481,
+      "relationships": 484,
       "result": "PASS",
       "schema": "SPDX-2.3",
       "violations": 0
@@ -196,26 +196,25 @@
       },
       "result": "PASS",
       "sources": {
-        "CURRENT.txt": "6.20.2",
-        "README.md": "6.20.2",
-        "START-HERE.bat": "6.20.2",
-        "START-HERE.bat (echo  SKYRIM FORGE)": "6.20.2",
-        "VERSION.txt": "6.20.2",
-        "integrations/skyrim-pack/skills/skyrim-forge/SKILL.md (series)": "6.20",
-        "pyproject.toml": "6.20.2",
-        "server.json": "6.20.2",
-        "skyrim_forge/version.py": "6.20.2"
+        "CURRENT.txt": "6.21.2",
+        "README.md": "6.21.2",
+        "START-HERE.bat": "6.21.2",
+        "START-HERE.bat (echo  SKYRIM FORGE)": "6.21.2",
+        "VERSION.txt": "6.21.2",
+        "integrations/skyrim-pack/skills/skyrim-forge/SKILL.md (series)": "6.21",
+        "pyproject.toml": "6.21.2",
+        "server.json": "6.21.2",
+        "skyrim_forge/version.py": "6.21.2"
       },
-      "version": "6.20.2"
+      "version": "6.21.2"
     }
   },
   "errors": [],
   "product": "Skyrim Forge",
   "result": "PASS",
   "scope": "full",
-  "version": "6.20.2",
+  "version": "6.21.2",
   "warnings": [
-    "PowerShell syntax is statically screened here; Windows CI executes the shipped parser gate, the exact START-HERE batch startup path, and every skill-provider installation",
-    "PyYAML unavailable; workflow YAML syntax parsing skipped"
+    "PowerShell syntax is statically screened here; Windows CI executes the shipped parser gate, the exact START-HERE batch startup path, and every skill-provider installation"
   ]
 }

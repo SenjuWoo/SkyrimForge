@@ -76,10 +76,10 @@
       "forge://schemas/nexus-publication-plan"
     ],
     "result": "PASS",
-    "tools": 115
+    "tools": 117
   },
   "native": {
-    "executed_platform": "linux",
+    "executed_platform": "windows",
     "hashes": {
       "linux": "02f7bf0aff58b3e50735d45eb50af331899606bea9f052baa710f6667ab275c5",
       "windows": "3113fed837638760176b03037f35b5551c8b1e6714f22ddf4bea519d1b26d758"
@@ -93,7 +93,7 @@
     "result": "PASS",
     "self_test": {
       "command": [
-        "<REPOSITORY_ROOT>/writer/published/linux-x64/SkyrimForge.Native",
+        "<REPOSITORY_ROOT>\\writer\\published\\win-x64\\SkyrimForge.Native.exe",
         "self-test"
       ],
       "returncode": 0,
@@ -102,7 +102,7 @@
     },
     "version": {
       "command": [
-        "<REPOSITORY_ROOT>/writer/published/linux-x64/SkyrimForge.Native",
+        "<REPOSITORY_ROOT>\\writer\\published\\win-x64\\SkyrimForge.Native.exe",
         "version"
       ],
       "returncode": 0,
@@ -113,5 +113,5 @@
   },
   "product": "Skyrim Forge",
   "result": "PASS",
-  "version": "6.20.2"
+  "version": "6.21.2"
 }

@@ -39,8 +39,8 @@
     {
       "executable": false,
       "path": "CHANGELOG.md",
-      "sha256": "19a9ac41531e526c46b57938b78036bd765f299608cfcc2719d11475d0654a2d",
-      "size": 115165
+      "sha256": "7283ec7fb52576f7dcc0554a50120c26ae069f3c77fc8d2b903cf4f9401f108f",
+      "size": 116201
     },
     {
       "executable": false,
@@ -87,7 +87,7 @@
     {
       "executable": false,
       "path": "CURRENT.txt",
-      "sha256": "20dc8502818944a33a29d624767008866029187362df28aadbca5664d6ded300",
+      "sha256": "31e876026fc954829964d7ffa4b3193ee4e744bc5d1dd4d06528fe312b822beb",
       "size": 7
     },
     {
@@ -225,8 +225,8 @@
     {
       "executable": false,
       "path": "docs/NATIVE-SOURCE-LOCK.md",
-      "sha256": "dd13528aedb971938956f9086eb73d8313d5035ab17456a03bd84c3a6fbc604e",
-      "size": 10895
+      "sha256": "ecf82bfb1f798ae25a05eeb9721f8219bcf9fbef52a3e27375c0216380193680",
+      "size": 12539
     },
     {
       "executable": false,
@@ -753,8 +753,8 @@
     {
       "executable": false,
       "path": "integrations/skyrim-pack/skills/skyrim-animation-behaviors/SKILL.md",
-      "sha256": "38ef558ffa95d8859ae62f2abae0d19ca8f92238caab376a43fd1ba2507d744e",
-      "size": 3423
+      "sha256": "434b757790758ca552534f2534825e461c55348a49619c0baa8f685996687f3d",
+      "size": 4893
     },
     {
       "executable": false,
@@ -981,7 +981,7 @@
     {
       "executable": false,
       "path": "integrations/skyrim-pack/skills/skyrim-frameworks-index/references/FRAMEWORK-SOURCE-LOCK.json",
-      "sha256": "d78ef847c84693dd53fb4f4151a46441ccb6f6ee835be1fb240f01353a81453d",
+      "sha256": "25f13421c670c85a91114bf1cfaeb4907a9775b1f5d75a174b8464fddb75f7a5",
       "size": 6525
     },
     {
@@ -1161,8 +1161,8 @@
     {
       "executable": false,
       "path": "integrations/skyrim-pack/skills/skyrim-runtime-log-forensics/SKILL.md",
-      "sha256": "f18d5414939294031499b5ec3dec5c965474b449eaa7f1ba63d8951d56445810",
-      "size": 4586
+      "sha256": "27cad0281471ed9566d626a460185ed3577f082a68f2c1938a77fd1ba9f24811",
+      "size": 5233
     },
     {
       "executable": false,
@@ -1233,8 +1233,8 @@
     {
       "executable": false,
       "path": "integrations/skyrim-pack/skills/skyrim-tool-router/SKILL.md",
-      "sha256": "af0377e03ae168a222860f74442b8d2e162162ddaf4855120fc8df43d14c7d31",
-      "size": 12212
+      "sha256": "d97cfd40d44eb9f13dcb6442c65d8df40fabcec997969f69f50bb90541575ade",
+      "size": 12331
     },
     {
       "executable": false,
@@ -1299,19 +1299,19 @@
     {
       "executable": false,
       "path": "pyproject.toml",
-      "sha256": "451518402e1f44e2d3fed3d2c1bc429dde3e1f9c7d9e29f5c38b0d0c8ee50756",
+      "sha256": "71e08be060406f22fbbbf42bfa579ef2c5d8847a4b607345ae4ecae9a08bf7a1",
       "size": 995
     },
     {
       "executable": false,
       "path": "QUALITY.md",
-      "sha256": "29b63e3bb226ddb4a121bb2cc9cd0fbf7ee32442efd40a7118be035b6ddffb62",
-      "size": 4560
+      "sha256": "2ac518feebfcbb19b4d4293b77d91a6ef545ab368713186d20984302a6d83376",
+      "size": 5254
     },
     {
       "executable": false,
       "path": "README.md",
-      "sha256": "45cd612701aa567e8431a22196c21d4bd54e590b42b7d45f5186258333fc95a8",
+      "sha256": "0fd0816832b1ee0ece6994521569b0fd7ae867e1ec13c5e9400a872710993192",
       "size": 19932
     },
     {
@@ -1335,14 +1335,14 @@
     {
       "executable": false,
       "path": "references/FRAMEWORK-SOURCE-LOCK.json",
-      "sha256": "d78ef847c84693dd53fb4f4151a46441ccb6f6ee835be1fb240f01353a81453d",
+      "sha256": "25f13421c670c85a91114bf1cfaeb4907a9775b1f5d75a174b8464fddb75f7a5",
       "size": 6525
     },
     {
       "executable": false,
       "path": "references/NATIVE-SOURCE-LOCK.json",
-      "sha256": "a19491f326fa0f8dfe39bcd063608968e88036b8695bbd0dea7933cbb99610e4",
-      "size": 11138
+      "sha256": "1d1a6e5e560bab7ec11d0d2182ea7a05210b9754aa951e9b20f3958a94062c71",
+      "size": 12242
     },
     {
       "executable": false,
@@ -1359,7 +1359,7 @@
     {
       "executable": false,
       "path": "references/SDK-LOCK.json",
-      "sha256": "e83089e2c24e80187bcc95a443125656e3fbaed0c8f8941518dc7498f5405c4c",
+      "sha256": "5d4590bf50d05ca77da080ad212da249de971cd33eafe1b333bde576f3757662",
       "size": 3320
     },
     {
@@ -1371,7 +1371,7 @@
     {
       "executable": false,
       "path": "references/SKYRIM-KNOWLEDGE.json",
-      "sha256": "9b33efdaa96090a416eeba55abd33e6771caf10ff6605a058a66f14c56a9a3aa",
+      "sha256": "629cfcc4f6fae13ee6972687a26989ae935dc84c577430f2159e8e79d2f94733",
       "size": 11389
     },
     {
@@ -1581,7 +1581,7 @@
     {
       "executable": false,
       "path": "server.json",
-      "sha256": "3ef70afc1adffc3b8cf735fd2783db8af11b329d15a7afdcf4466a1101055df7",
+      "sha256": "ddce9e87a0be4bc362f8db46da3553ae940004ccc00bdc6675d889666b5064e2",
       "size": 411
     },
     {
@@ -1785,8 +1785,8 @@
     {
       "executable": false,
       "path": "skyrim_forge/docs/NATIVE-SOURCE-LOCK.md",
-      "sha256": "dd13528aedb971938956f9086eb73d8313d5035ab17456a03bd84c3a6fbc604e",
-      "size": 10895
+      "sha256": "ecf82bfb1f798ae25a05eeb9721f8219bcf9fbef52a3e27375c0216380193680",
+      "size": 12539
     },
     {
       "executable": false,
@@ -2019,14 +2019,14 @@
     {
       "executable": false,
       "path": "skyrim_forge/references/FRAMEWORK-SOURCE-LOCK.json",
-      "sha256": "d78ef847c84693dd53fb4f4151a46441ccb6f6ee835be1fb240f01353a81453d",
+      "sha256": "25f13421c670c85a91114bf1cfaeb4907a9775b1f5d75a174b8464fddb75f7a5",
       "size": 6525
     },
     {
       "executable": false,
       "path": "skyrim_forge/references/NATIVE-SOURCE-LOCK.json",
-      "sha256": "a19491f326fa0f8dfe39bcd063608968e88036b8695bbd0dea7933cbb99610e4",
-      "size": 11138
+      "sha256": "1d1a6e5e560bab7ec11d0d2182ea7a05210b9754aa951e9b20f3958a94062c71",
+      "size": 12242
     },
     {
       "executable": false,
@@ -2043,7 +2043,7 @@
     {
       "executable": false,
       "path": "skyrim_forge/references/SDK-LOCK.json",
-      "sha256": "e83089e2c24e80187bcc95a443125656e3fbaed0c8f8941518dc7498f5405c4c",
+      "sha256": "5d4590bf50d05ca77da080ad212da249de971cd33eafe1b333bde576f3757662",
       "size": 3320
     },
     {
@@ -2265,7 +2265,7 @@
     {
       "executable": false,
       "path": "skyrim_forge/version.py",
-      "sha256": "ffbecbf036dbf7a6537add4846f46690d5f9f3ab2c75d6358904084f5afd406b",
+      "sha256": "c6e4eece16a51b1fee0750a81d487bb43ca3c8b6754810706a37427883102544",
       "size": 19
     },
     {
@@ -2295,14 +2295,14 @@
     {
       "executable": true,
       "path": "START-HERE.bat",
-      "sha256": "cf4a9c92136c8b4ac5b24ee6806a6834671270a3984598d4e028a0b536dd286e",
+      "sha256": "5703425096da93528693d856650c5492b8a53c3f654686643e8a79c80c68a8c8",
       "size": 4809
     },
     {
       "executable": false,
       "path": "STATE.md",
-      "sha256": "3ee14ffc172bd4a03984d42c7fe28d9670c2c38eccafad60ecff4fd80110c4e4",
-      "size": 5904
+      "sha256": "072d6a98c160de1986c6ac3a1882ac11cbb6991b0210f3a545ada3c6eb47a5b1",
+      "size": 5956
     },
     {
       "executable": false,
@@ -2805,7 +2805,7 @@
     {
       "executable": false,
       "path": "upstreams.json",
-      "sha256": "bc23a062c3c6268c7d6af1b64062e9cba24a77bc751cc363ba4d895906ce0b03",
+      "sha256": "7d27b7e40f466895cf21f9b9e9494d71a41d0b09ac43fba6a032a24c7142f439",
       "size": 7905
     },
     {
@@ -2817,7 +2817,7 @@
     {
       "executable": false,
       "path": "VERSION.txt",
-      "sha256": "5136eddcfc727cd304ab77699c03c44c78fc6fe92a4a0ad406bf388f8309c7d1",
+      "sha256": "d392cbc0a16cba75df093fd7fb5819bc5262d6bf5cda2d5f3bf42ca96bab88d0",
       "size": 20
     },
     {
@@ -2888,5 +2888,5 @@
     }
   ],
   "product": "Skyrim Forge",
-  "version": "6.21.1"
+  "version": "6.21.2"
 }
